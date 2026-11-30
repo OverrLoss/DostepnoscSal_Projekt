@@ -646,6 +646,18 @@ class _RoomMainScreenState extends State<RoomMainScreen> {
   }
 
   Future<void> _setAllFloorAvailability(bool isAvailable) async {
+    final sync = RoomSyncService.instance;
+    if (!sync.isAdmin) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Tylko administrator może zmieniać wszystkie sale.')),
+        );
+      }
+      return;
+    }
+    for (final room in _rooms) {
+      await sync.changeRoomStatus(room.number, isAvailable ? 'free' : 'occupied');
+    }
     await RoomDatabaseHelper.instance.setAllAvailabilityForFloor(
       floor: _selectedFloor,
       isAvailable: isAvailable,
@@ -1675,17 +1687,17 @@ class _RoomMainScreenState extends State<RoomMainScreen> {
                     Text('Zwolnij wszystkie na tym piętrze', style: TextStyle(color: Colors.white)),
                   ],
                 ),
-              ),
-              const PopupMenuItem(
-                value: 'occupy_all',
-                child: Row(
-                  children: [
-                    Icon(Icons.cancel_outlined, color: AppColors.danger, size: 18),
-                    SizedBox(width: 10),
-                    Text('Zajmij wszystkie na tym piętrze', style: TextStyle(color: Colors.white)),
-                  ],
                 ),
-              ),
+                const PopupMenuItem(
+                  value: 'occupy_all',
+                  child: Row(
+                    children: [
+                      Icon(Icons.cancel_outlined, color: AppColors.danger, size: 18),
+                      SizedBox(width: 10),
+                      Text('Zajmij wszystkie na tym piętrze', style: TextStyle(color: Colors.white)),
+                    ],
+                  ),
+                ),
               const PopupMenuDivider(),
               const PopupMenuItem(
                 value: 'reset',
