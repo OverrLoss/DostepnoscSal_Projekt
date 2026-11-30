@@ -7,6 +7,7 @@ import '../models/room_model.dart';
 import '../services/room_database_helper.dart';
 import '../services/room_sync_service.dart';
 import '../widgets/interactive_floor_map.dart';
+import '../widgets/single_room_panel.dart';
 import '../widgets/room_detail_sheet.dart';
 import '../widgets/diagnostics_dialog.dart';
 import '../widgets/esp_devices_dialog.dart';
@@ -2627,11 +2628,16 @@ class _RoomMainScreenState extends State<RoomMainScreen> {
           ),
         ),
 
-        // Interactive Map
+        // Widok jednej sali w stylu panelu operatora albo mapa/lista
         Expanded(
-          child: isAllFloors
-              ? _buildAllFloorsMapView()
-              : _buildSingleFloorMapView(_selectedFloor),
+          child: _singleRoom != null
+              ? SingleRoomPanel(
+                  roomNumber: _singleRoom!,
+                  onChanged: () => _loadRooms(showLoading: false),
+                )
+              : (isAllFloors
+                  ? _buildAllFloorsMapView()
+                  : _buildSingleFloorMapView(_selectedFloor)),
         ),
       ],
     );

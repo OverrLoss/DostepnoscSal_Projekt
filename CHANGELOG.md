@@ -22,3 +22,5 @@ Wpisy w sekcji bieżącej wersji opisują zmiany wprowadzone bez podnoszenia num
 - Licznik czasu na ekranie oprowadzającego odświeża się co sekundę z czasu serwera i dodatkowo co 10 s przywraca stan z API oraz po odblokowaniu ekranu.
 - Pole liczby osób w grupie (bez oprowadzającego) przy przydziale; kilka grup może współdzielić salę w ramach `capacity`, sesje ręczne/ESP pozostają wyłączne.
 - Wydarzenia w salach z harmonogramem (sala, godzina, czas trwania) — w oknie wydarzenia przydział kieruje wszystkich oprowadzających do tej sali, z zachowaniem limitu osób. Panel wydarzeń w menu administratora.
+- „Jedna sala" wyświetla na całym ekranie panel w stylu operatora (status, przerwa, limit czasu) zamiast filtrować mapę.
+- Jednorazowa blokada (`lock_status`, `lock_info`, `lock_layout`) sal 1–7, Portierni, Kafeterii, 24–32, 18–20, 123–125, 109 i 107 — zmiany może wykonać tylko administrator.

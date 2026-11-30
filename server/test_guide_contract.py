@@ -265,5 +265,22 @@ class TestGuideContract(unittest.TestCase):
         self._release_all()
 
 
+    def test_12_locked_rooms_are_seeded(self):
+        conn = get_db_direct()
+        ids = [str(i) for i in range(1, 8)] + ["Portiernia", "Kafeteria"] + \
+              [str(i) for i in range(24, 33)] + [str(i) for i in range(18, 21)] + \
+              ["123", "124", "125", "109", "107"]
+        marks = ",".join("?" for _ in ids)
+        rows = conn.execute(
+            f"SELECT id, lock_status, lock_info, lock_layout FROM rooms WHERE id IN ({marks})", ids
+        ).fetchall()
+        conn.close()
+        self.assertEqual(len(rows), len(ids))
+        for row in rows:
+            self.assertEqual(row[1], 1, row[0])
+            self.assertEqual(row[2], 1, row[0])
+            self.assertEqual(row[3], 1, row[0])
+
+
 if __name__ == "__main__":
     unittest.main()

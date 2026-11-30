@@ -168,6 +168,8 @@ Wyniki wpisuj w tabelę na końcu pliku albo w osobny arkusz: identyfikator scen
 | GUIDE-12 | Dwie grupy po 20 osób, sala ma `capacity=40` | Obie dostają tę samą salę; trzecia grupa jej nie dostaje |
 | GUIDE-13 | Wydarzenie w sali Aula 111 w aktywnym oknie czasu | Przydział wszystkich oprowadzających wskazuje Aulę 111; przy braku miejsca 409 `EVENT_ROOM_FULL` |
 | GUIDE-14 | Ręczne zajęcie sali przez operatora/ESP | Oprowadzający nie dostaje tej sali |
+| GUIDE-15 | Włączenie „Jedna sala" | Treść główna pokazuje panel sali ze statusem, przyciskami i limitem czasu |
+| GUIDE-16 | Próba zmiany zablokowanej sali przez operatora/gościa | 403 lub komunikat o blokadzie; admin może zmienić |
 
 ---
 

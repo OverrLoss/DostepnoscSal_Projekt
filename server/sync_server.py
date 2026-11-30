@@ -199,6 +199,9 @@ def svg_polygon_ids(floor: str) -> List[str]:
         return []
 
 
+def db_setting_exists(cursor: sqlite3.Cursor, key: str) -> bool:
+    return cursor.execute("SELECT 1 FROM system_settings WHERE key = ?", (key,)).fetchone() is not None
+
 def init_db():
     os.makedirs(os.path.dirname(DB_PATH), exist_ok=True)
     conn = get_db_direct()
@@ -669,6 +672,26 @@ def init_db():
                 VALUES (?, ?, ?, ?, 'free', 'Laboratorium', '', 0, ?, 99, ?, ?)
             """, (num, num, f"Poziom {floor}", floor, pid, now, now))
     conn.commit()
+
+    # Jednorazowa blokada sal, których nie powinien zmieniać nikt poza administratorem.
+    if not db_setting_exists(cursor, "locked_rooms_initialized"):
+        locked_rooms = (
+            [str(i) for i in range(1, 8)]
+            + ["Portiernia", "Kafeteria"]
+            + [str(i) for i in range(24, 33)]
+            + [str(i) for i in range(18, 21)]
+            + ["123", "124", "125", "109", "107"]
+        )
+        now = utc_now()
+        for room_id in locked_rooms:
+            cursor.execute(
+                "UPDATE rooms SET lock_status = 1, lock_info = 1, lock_layout = 1, updated_at = ? WHERE id = ?",
+                (now, room_id),
+            )
+        cursor.execute(
+            "INSERT OR IGNORE INTO system_settings (key, value) VALUES ('locked_rooms_initialized', '1')"
+        )
+        conn.commit()
 
     # Seed Default Administrator if no users
     cursor.execute("SELECT COUNT(*) FROM users")
