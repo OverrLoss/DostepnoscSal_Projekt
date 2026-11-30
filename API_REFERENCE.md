@@ -118,6 +118,8 @@ Błędy prostych endpointów (APK, firmware) zwracają `{"detail": "..."}`. Każ
 | `POST /api/v1/auth/logout` | Bearer opcjonalny | nagłówek `Authorization` | `{"status":"success","message":"Wylogowano pomyślnie."}`, usuwa token |
 | `POST /api/v1/auth/refresh` | ważny Bearer | nagłówek `Authorization` | nowy token, stary usuwany, nowy ważny 7 dni |
 | `GET /api/v1/auth/me` | user | brak | `id`, `username`, `display_name`, `role`, `room_id`, `is_active` |
+| `GET /api/v1/public/login-config` | publiczny | brak | `login_mode` (`classic` lub `tabbed`) oraz flagi dostępności haseł wspólnych |
+| `POST /api/v1/auth/role-login` | publiczny | `RoleLoginRequest` (`mode`, `password`, opcjonalnie `room_id`, `user_id`) | token jak przy `login`; wymaga `login_mode = tabbed`. `guide` przypisuje numer „Oprowadzający N" (ponowne logowanie z `user_id` wykorzystuje istniejące konto), `operator` używa wspólnego hasła i wybranej sali |
 
 ### 4.3. Sale, sesje i historia
 
@@ -143,8 +145,8 @@ Semantyka statusu:
 |---|---|---|---|
 | `PATCH` lub `POST /api/v1/rooms/{room_id}/alert-limit` | user lub device (wymagane jedno), blokada `lock_info` dla usera | `AlertLimitChangeRequest` | `status`, `room_id`, `default_alert_limit_seconds`, `active_session`; 401 `UNAUTHENTICATED` dla gościa, 400 `ALERT_LIMIT_EXCEEDS_MAXIMUM`; aktualizacja sali i sesji, audyt, WS |
 | `PATCH /api/v1/sessions/{session_id}/alert-limit` | admin | `AlertLimitChangeRequest` z wymaganym `alert_limit_seconds` | `status`, `session_id`, `alert_limit_seconds`, `alert_due_at`; audyt `session_limit_changed`, WS |
-| `GET /api/v1/admin/settings` | admin | brak | mapa `system_settings` z wartościami liczbowymi jako `int` |
-| `PATCH /api/v1/admin/settings` | admin | `SystemSettingsUpdateRequest` (także `guide_assignments_enabled: bool`) | `{"status":"success","settings":{...}}`; audyt `system_settings_updated` |
+| `GET /api/v1/admin/settings` | admin | brak | mapa `system_settings`; hasła wspólne zwracane jako flagi `*_password_configured`, nie wartości |
+| `PATCH /api/v1/admin/settings` | admin | `SystemSettingsUpdateRequest` (`guide_assignments_enabled`, `login_mode`, `guide_password`, `operator_password`) | `{"status":"success","settings":{...}}`; hasła w audycie są wyłączone |
 
 Domyślny limit: 900 s (15 min), maksymalny: 7200 s (2 h). Monitor sprawdza przekroczenia co 2 s i zapisuje alert `occupancy_limit_exceeded` z unikalnością na sesję. `guide_assignments_enabled` włącza/wyłącza przydział sal dla roli `guide` (domyślnie włączony).
 
@@ -153,13 +155,17 @@ Domyślny limit: 900 s (15 min), maksymalny: 7200 s (2 h). Monitor sprawdza prze
 | Metoda i ścieżka | Auth | Odpowiedź i efekty |
 |---|---|---|
 | `GET /api/v1/guide/me` | `guide` | `{"assignment": {"session", "room"} lub null, "feature_enabled": true}`; 403 `FEATURE_DISABLED` gdy funkcja wyłączona |
-| `POST /api/v1/guide/assign` | `guide` | idempotentnie zwraca aktualną salę albo przydziela wolną; 409 `NO_FREE_ROOM`; audyt `guide_assigned`, WS `room.updated` |
-| `POST /api/v1/guide/next` | `guide` | zwalnia obecną salę i przydziela kolejną (nie tę samą); audyt `guide_released` + `guide_assigned`, WS |
+| `POST /api/v1/guide/assign` | `guide` | `GuideAssignRequest` (`group_size`, liczba osób bez oprowadzającego); idempotentnie zwraca aktualną salę albo przydziela wolną; 409 `NO_FREE_ROOM` / `EVENT_ROOM_FULL`; audyt `guide_assigned`, WS `room.updated` |
+| `POST /api/v1/guide/next` | `guide` | `GuideAssignRequest`; zwalnia obecną salę i przydziela kolejną (nie tę samą); audyt `guide_released` + `guide_assigned`, WS |
 | `POST /api/v1/guide/release` | `guide` | zwalnia przypisaną salę; audyt `guide_released`, WS |
 | `GET /api/v1/admin/guides` | admin | lista kont `guide` z aktualnym przypisaniem |
 | `POST /api/v1/admin/guides/{guide_id}/release` | admin | ręczne zwolnienie sali oprowadzającego; audyt `guide_released`, WS |
+| `GET /api/v1/public/events` | publiczny | nadchodzące i aktywne wydarzenia (`title`, `room_name`, `starts_at`, `ends_at`) |
+| `GET /api/v1/admin/events` | admin | wszystkie wydarzenia (max 50) |
+| `POST /api/v1/admin/events` | admin | `GuideEventCreateRequest` (`room_id`, `title`, `starts_at` z strefą, `duration_minutes`); audyt `guide_event_created` |
+| `DELETE /api/v1/admin/events/{event_id}` | admin | usunięcie wydarzenia; audyt `guide_event_deleted` |
 
-Przydział to aktywna sesja w `occupancy_sessions` z wypełnionym `guide_id`; unikalny indeks częściowy gwarantuje co najwyżej jedną aktywną salę na oprowadzającego. Kandydaci to sale wolne, bez przerwy i bez aktywnej sesji; wybór faworyzuje sali nieodwiedzone od północy czasu warszawskiego, potem `sortOrder`. Gość nie może zwolnić sesji oprowadzającego ani zmienić jej nazwy (403).
+Przydział to aktywna sesja w `occupancy_sessions` z wypełnionym `guide_id`; unikalny indeks częściowy gwarantuje co najwyżej jedną aktywną salę na oprowadzającego. Kilka grup oprowadzających może współdzielić salę, jeśli suma ich `group_size` mieści się w `rooms.capacity` — oprowadzający nie jest liczony. Sesje ręczne/ESP pozostają wyłączne (osobny indeks częściowy). W oknie aktywnego wydarzenia przydział jest wymuszony do sali wydarzenia; gdy nie ma tam miejsca, zwracany jest 409 `EVENT_ROOM_FULL`. Poza wydarzeniem wybór faworyzuje sale nieodwiedzone od północy czasu warszawskiego, potem `sortOrder`. Gość nie może zwolnić sesji oprowadzającego ani zmienić jej nazwy (403).
 
 ### 4.5. Administracja salami i kontami
 

@@ -73,12 +73,12 @@ class TestGuideContract(unittest.TestCase):
 
     def test_02_assign_is_idempotent(self):
         self.client.post("/api/v1/guide/release", headers=self.guide_headers[0])
-        first = self.client.post("/api/v1/guide/assign", headers=self.guide_headers[0])
+        first = self.client.post("/api/v1/guide/assign", json={"group_size": 10}, headers=self.guide_headers[0])
         self.assertEqual(first.status_code, 200)
         self.assertTrue(first.json()["created"])
         room_id = first.json()["assignment"]["room"]["id"]
 
-        second = self.client.post("/api/v1/guide/assign", headers=self.guide_headers[0])
+        second = self.client.post("/api/v1/guide/assign", json={"group_size": 10}, headers=self.guide_headers[0])
         self.assertEqual(second.status_code, 200)
         self.assertFalse(second.json()["created"])
         self.assertEqual(second.json()["assignment"]["room"]["id"], room_id)
@@ -87,14 +87,14 @@ class TestGuideContract(unittest.TestCase):
     def test_03_two_guides_never_get_same_room(self):
         self.client.post("/api/v1/guide/release", headers=self.guide_headers[0])
         self.client.post("/api/v1/guide/release", headers=self.guide_headers[1])
-        a = self.client.post("/api/v1/guide/assign", headers=self.guide_headers[0]).json()
-        b = self.client.post("/api/v1/guide/assign", headers=self.guide_headers[1]).json()
+        a = self.client.post("/api/v1/guide/assign", json={"group_size": 10}, headers=self.guide_headers[0]).json()
+        b = self.client.post("/api/v1/guide/assign", json={"group_size": 10}, headers=self.guide_headers[1]).json()
         self.assertNotEqual(a["assignment"]["room"]["id"], b["assignment"]["room"]["id"])
 
     def test_04_next_changes_room(self):
         before = self.client.get("/api/v1/guide/me", headers=self.guide_headers[0]).json()
         old_room = before["assignment"]["room"]["id"]
-        res = self.client.post("/api/v1/guide/next", headers=self.guide_headers[0])
+        res = self.client.post("/api/v1/guide/next", json={"group_size": 10}, headers=self.guide_headers[0])
         self.assertEqual(res.status_code, 200)
         self.assertNotEqual(res.json()["assignment"]["room"]["id"], old_room)
 
@@ -128,6 +128,158 @@ class TestGuideContract(unittest.TestCase):
         self.assertEqual(res.status_code, 200)
         after = self.client.get("/api/v1/guide/me", headers=self.guide_headers[1]).json()
         self.assertIsNone(after["assignment"])
+
+    def test_08_tabbed_login_mode_and_role_login(self):
+        config = self.client.get("/api/v1/public/login-config").json()
+        self.assertEqual(config["login_mode"], "classic")
+
+        res = self.client.patch(
+            "/api/v1/admin/settings",
+            json={"login_mode": "tabbed"},
+            headers=self.admin_headers,
+        )
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual(self.client.get("/api/v1/public/login-config").json()["login_mode"], "tabbed")
+
+        bad = self.client.post(
+            "/api/v1/auth/role-login",
+            json={"mode": "guide", "password": "wrong"},
+        )
+        self.assertEqual(bad.status_code, 401)
+
+        first = self.client.post(
+            "/api/v1/auth/role-login",
+            json={"mode": "guide", "password": "guide123"},
+        )
+        self.assertEqual(first.status_code, 200)
+        self.assertEqual(first.json()["user"]["role"], "guide")
+        self.assertTrue(first.json()["user"]["display_name"].startswith("Oprowadzający "))
+
+        reused = self.client.post(
+            "/api/v1/auth/role-login",
+            json={"mode": "guide", "password": "guide123", "user_id": first.json()["user"]["id"]},
+        )
+        self.assertEqual(reused.status_code, 200)
+        self.assertEqual(reused.json()["user"]["id"], first.json()["user"]["id"])
+
+        room_id = self.client.get("/api/v1/public/rooms").json()[0]["id"]
+        operator = self.client.post(
+            "/api/v1/auth/role-login",
+            json={"mode": "operator", "password": "operator123", "room_id": room_id},
+        )
+        self.assertEqual(operator.status_code, 200)
+        self.assertEqual(operator.json()["user"]["role"], "operator")
+        self.assertEqual(operator.json()["user"]["room_id"], room_id)
+
+        self.client.patch(
+            "/api/v1/admin/settings",
+            json={"login_mode": "classic"},
+            headers=self.admin_headers,
+        )
+
+    def _release_all(self):
+        for headers in self.guide_headers:
+            self.client.post("/api/v1/guide/release", headers=headers)
+
+    def test_09_group_size_is_recorded_and_capacity_shared(self):
+        self._release_all()
+        a = self.client.post(
+            "/api/v1/guide/assign",
+            json={"group_size": 10},
+            headers=self.guide_headers[0],
+        ).json()
+        room_id = a["assignment"]["room"]["id"]
+        self.assertEqual(a["assignment"]["session"]["group_size"], 10)
+
+        res = self.client.patch(
+            f"/api/v1/admin/rooms/{room_id}",
+            json={"capacity": 40},
+            headers=self.admin_headers,
+        )
+        self.assertEqual(res.status_code, 200)
+
+        now = __import__("datetime").datetime.now(__import__("datetime").timezone.utc)
+        start = (now - __import__("datetime").timedelta(minutes=1)).strftime("%Y-%m-%dT%H:%M:%SZ")
+        event = self.client.post(
+            "/api/v1/admin/events",
+            json={"room_id": room_id, "title": "Wymuszenie testu", "starts_at": start, "duration_minutes": 30},
+            headers=self.admin_headers,
+        )
+        self.assertEqual(event.status_code, 200)
+
+        b = self.client.post(
+            "/api/v1/guide/assign",
+            json={"group_size": 20},
+            headers=self.guide_headers[1],
+        ).json()
+        self.assertEqual(b["assignment"]["room"]["id"], room_id)
+        self.assertEqual(b["assignment"]["session"]["group_size"], 20)
+
+        rooms = self.client.get("/api/v1/public/rooms").json()
+        self.assertEqual(next(r for r in rooms if r["id"] == room_id)["status"], "occupied")
+        self.client.delete(f"/api/v1/admin/events/{event.json()['id']}", headers=self.admin_headers)
+        self._release_all()
+
+    def test_10_event_overrides_room_choice(self):
+        self._release_all()
+        now = __import__("datetime").datetime.now(__import__("datetime").timezone.utc)
+        start = (now - __import__("datetime").timedelta(minutes=1)).strftime("%Y-%m-%dT%H:%M:%SZ")
+        event = self.client.post(
+            "/api/v1/admin/events",
+            json={"room_id": "Aula 111", "title": "Powitanie", "starts_at": start, "duration_minutes": 30},
+            headers=self.admin_headers,
+        )
+        self.assertEqual(event.status_code, 200)
+
+        assignment = self.client.post(
+            "/api/v1/guide/assign",
+            json={"group_size": 10},
+            headers=self.guide_headers[0],
+        ).json()
+        self.assertEqual(assignment["assignment"]["room"]["id"], "Aula 111")
+
+        events = self.client.get("/api/v1/public/events").json()
+        self.assertTrue(any(e["title"] == "Powitanie" for e in events))
+        self.client.delete(f"/api/v1/admin/events/{event.json()['id']}", headers=self.admin_headers)
+        self._release_all()
+
+    def test_11_manual_occupancy_blocks_guides(self):
+        self._release_all()
+        room_id = "Aula 111"
+        self.client.patch(
+            f"/api/v1/rooms/{room_id}/status",
+            json={"status": "occupied"},
+            headers=self.admin_headers,
+        )
+        assignment = self.client.post(
+            "/api/v1/guide/assign",
+            json={"group_size": 5},
+            headers=self.guide_headers[0],
+        ).json()
+        self.assertNotEqual(assignment["assignment"]["room"]["id"], room_id)
+        self.client.patch(
+            f"/api/v1/rooms/{room_id}/status",
+            json={"status": "free"},
+            headers=self.admin_headers,
+        )
+        self._release_all()
+
+
+    def test_12_locked_rooms_are_seeded(self):
+        conn = get_db_direct()
+        ids = [str(i) for i in range(1, 8)] + ["Portiernia", "Kafeteria"] + \
+              [str(i) for i in range(24, 33)] + [str(i) for i in range(18, 21)] + \
+              ["123", "124", "125", "109", "107"]
+        marks = ",".join("?" for _ in ids)
+        rows = conn.execute(
+            f"SELECT id, lock_status, lock_info, lock_layout FROM rooms WHERE id IN ({marks})", ids
+        ).fetchall()
+        conn.close()
+        self.assertEqual(len(rows), len(ids))
+        for row in rows:
+            self.assertEqual(row[1], 1, row[0])
+            self.assertEqual(row[2], 1, row[0])
+            self.assertEqual(row[3], 1, row[0])
 
 
 if __name__ == "__main__":

@@ -45,3 +45,11 @@ Wpisy w sekcji bieżącej wersji opisują zmiany wprowadzone bez podnoszenia num
 - Naprawa (zastana): nieistniejące `room_id` przy rejestracji i przypisaniu urządzenia zwraca `400`, nie `500`; API-32.
 - Naprawa (zastana): spójność operatora — `rooms.operator_id` synchronizowane z `users.room_id`, czyszczone przy zmianie roli/sali; operator w dashboardzie urządzenia czytany z aktualnych danych; domyślne konta seedują przypisanie.
 - Naprawa (zastana): `POST /api/v1/device/alert-limit` sprawdza `max_alert_limit_seconds` (`ALERT_LIMIT_EXCEEDS_MAXIMUM`); API-33; usunięto rozjazd w dokumentacji.
+- UI: ekran oprowadzającego z przydziałem sali, przyciskami „Następna sala"/„Zakończ" i „Nowy oprowadzający".
+- Logowanie w zakładkach włączane przez admina: oprowadzający (tylko hasło, numer przypisywany raz na urządzenie), operator (lista sal + wspólne hasło), admin (login + hasło). Tryb klasyczny z szybkimi profilami testowymi zachowany.
+- Ustawienia logowania (tryb i hasła wspólne) w panelu administracyjnym; hasła zapisywane jako hashe i nie zwracane w API.
+- Licznik czasu na ekranie oprowadzającego odświeża się co sekundę z czasu serwera i dodatkowo co 10 s przywraca stan z API oraz po odblokowaniu ekranu.
+- Pole liczby osób w grupie (bez oprowadzającego) przy przydziale; kilka grup może współdzielić salę w ramach `capacity`, sesje ręczne/ESP pozostają wyłączne.
+- Wydarzenia w salach z harmonogramem (sala, godzina, czas trwania) — w oknie wydarzenia przydział kieruje wszystkich oprowadzających do tej sali, z zachowaniem limitu osób. Panel wydarzeń w menu administratora.
+- „Jedna sala" wyświetla na całym ekranie panel w stylu operatora (status, przerwa, limit czasu) zamiast filtrować mapę.
+- Jednorazowa blokada (`lock_status`, `lock_info`, `lock_layout`) sal 1–7, Portierni, Kafeterii, 24–32, 18–20, 123–125, 109 i 107 — zmiany może wykonać tylko administrator.

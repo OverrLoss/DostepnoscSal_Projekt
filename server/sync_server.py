@@ -229,6 +229,9 @@ def svg_polygon_ids(floor: str) -> List[str]:
         return []
 
 
+def db_setting_exists(cursor: sqlite3.Cursor, key: str) -> bool:
+    return cursor.execute("SELECT 1 FROM system_settings WHERE key = ?", (key,)).fetchone() is not None
+
 def init_db():
     os.makedirs(os.path.dirname(DB_PATH), exist_ok=True)
     conn = get_db_direct()
@@ -244,6 +247,11 @@ def init_db():
     cursor.execute("INSERT OR IGNORE INTO system_settings (key, value) VALUES ('default_alert_limit_seconds', '900')")
     cursor.execute("INSERT OR IGNORE INTO system_settings (key, value) VALUES ('max_alert_limit_seconds', '7200')")
     cursor.execute("INSERT OR IGNORE INTO system_settings (key, value) VALUES ('guide_assignments_enabled', '1')")
+    cursor.execute("INSERT OR IGNORE INTO system_settings (key, value) VALUES ('login_mode', 'classic')")
+    cursor.execute("INSERT OR IGNORE INTO system_settings (key, value) VALUES ('guide_shared_password_hash', ?)",
+                   (hash_password("guide123"),))
+    cursor.execute("INSERT OR IGNORE INTO system_settings (key, value) VALUES ('operator_shared_password_hash', ?)",
+                   (hash_password("operator123"),))
 
     # 2. Check for migration from legacy rooms table
     cursor.execute("PRAGMA table_info(rooms)")
@@ -443,6 +451,29 @@ def init_db():
     cursor.execute("""
         CREATE UNIQUE INDEX IF NOT EXISTS idx_active_session_per_guide
         ON occupancy_sessions(guide_id) WHERE ended_at IS NULL AND guide_id IS NOT NULL
+    """)
+    # Migracja: rozmiar grupy oprowadzającego (oprowadzający nie jest liczony).
+    try:
+        cursor.execute("ALTER TABLE occupancy_sessions ADD COLUMN group_size INTEGER")
+    except sqlite3.OperationalError:
+        pass
+    # Kilka grup może współdzielić salę w ramach jej pojemności; sesje
+    # ręczne/ESP pozostają wyłączne.
+    cursor.execute("DROP INDEX IF EXISTS idx_active_session_per_room")
+    cursor.execute("""
+        CREATE UNIQUE INDEX idx_active_session_per_room
+        ON occupancy_sessions(room_id) WHERE ended_at IS NULL AND guide_id IS NULL
+    """)
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS guide_events (
+            id TEXT PRIMARY KEY,
+            room_id TEXT NOT NULL,
+            title TEXT NOT NULL,
+            starts_at TEXT NOT NULL,
+            ends_at TEXT NOT NULL,
+            created_at TEXT NOT NULL,
+            FOREIGN KEY (room_id) REFERENCES rooms(id) ON DELETE CASCADE
+        )
     """)
     # Migracja: rozmiar (skala) i obrót sali na planie
     for column in ("layout_scale REAL", "layout_angle REAL", "svg_id TEXT", "custom_path TEXT", "is_break INTEGER NOT NULL DEFAULT 0",
@@ -695,6 +726,26 @@ def init_db():
                 VALUES (?, ?, ?, ?, 'free', 'Laboratorium', '', 0, ?, 99, ?, ?)
             """, (num, num, f"Poziom {floor}", floor, pid, now, now))
     conn.commit()
+
+    # Jednorazowa blokada sal, których nie powinien zmieniać nikt poza administratorem.
+    if not db_setting_exists(cursor, "locked_rooms_initialized"):
+        locked_rooms = (
+            [str(i) for i in range(1, 8)]
+            + ["Portiernia", "Kafeteria"]
+            + [str(i) for i in range(24, 33)]
+            + [str(i) for i in range(18, 21)]
+            + ["123", "124", "125", "109", "107"]
+        )
+        now = utc_now()
+        for room_id in locked_rooms:
+            cursor.execute(
+                "UPDATE rooms SET lock_status = 1, lock_info = 1, lock_layout = 1, updated_at = ? WHERE id = ?",
+                (now, room_id),
+            )
+        cursor.execute(
+            "INSERT OR IGNORE INTO system_settings (key, value) VALUES ('locked_rooms_initialized', '1')"
+        )
+        conn.commit()
 
     # Seed Default Administrator if no users
     cursor.execute("SELECT COUNT(*) FROM users")
@@ -961,8 +1012,22 @@ def format_active_session(session_row: Optional[sqlite3.Row]) -> Optional[Dict[s
         "alert_due": is_alert_due,
         "occupant_name": _session_occupant(session_row),
         "guide_id": session_row["guide_id"] if "guide_id" in session_row.keys() else None,
+        "group_size": session_row["group_size"] if "group_size" in session_row.keys() else None,
     }
 
+
+def end_all_active_sessions(db: sqlite3.Connection, room_id: str, actor_str: str, now_iso: str):
+    """Kończy wszystkie aktywne sesje w sali (także kilka grup oprowadzających)."""
+    rows = db.execute(
+        "SELECT id FROM occupancy_sessions WHERE room_id = ? AND ended_at IS NULL",
+        (room_id,),
+    ).fetchall()
+    for row in rows:
+        db.execute(
+            "UPDATE occupancy_sessions SET ended_at = ?, ended_by = ? WHERE id = ?",
+            (now_iso, actor_str, row["id"]),
+        )
+    return rows
 
 def build_room_representation(r: sqlite3.Row, db: sqlite3.Connection) -> Dict[str, Any]:
     """Pełne dane sali w tym samym formacie co /api/v1/public/rooms.
@@ -1304,6 +1369,103 @@ def login(req: LoginRequest, db: sqlite3.Connection = Depends(get_db)):
         }
     }
 
+class RoleLoginRequest(BaseModel):
+    mode: str = Field(..., pattern="^(guide|operator)$")
+    password: str
+    room_id: Optional[str] = None
+    user_id: Optional[str] = None
+
+def _get_setting_value(db: sqlite3.Connection, key: str, default: Optional[str] = None) -> Optional[str]:
+    row = db.execute("SELECT value FROM system_settings WHERE key = ?", (key,)).fetchone()
+    return row["value"] if row else default
+
+def _issue_token_response(db: sqlite3.Connection, user: sqlite3.Row) -> Dict[str, Any]:
+    token = secrets.token_urlsafe(32)
+    expires_dt = datetime.now(timezone.utc) + timedelta(days=7)
+    db.execute(
+        "INSERT INTO auth_tokens (token, user_id, created_at, expires_at) VALUES (?, ?, ?, ?)",
+        (token, user["id"], utc_now(), expires_dt.strftime("%Y-%m-%dT%H:%M:%SZ")),
+    )
+    db.commit()
+    log_audit(db, "user", user["id"], "user_logged_in", "user", user["id"], {"mode": "role"})
+    return {
+        "access_token": token,
+        "token": token,
+        "token_type": "Bearer",
+        "user": {
+            "id": user["id"],
+            "username": user["username"],
+            "display_name": user["display_name"],
+            "role": user["role"],
+            "room_id": user["room_id"],
+        },
+    }
+
+@app.get("/api/v1/public/login-config", tags=["Auth"])
+def public_login_config(db: sqlite3.Connection = Depends(get_db)):
+    mode = _get_setting_value(db, "login_mode", "classic")
+    return {
+        "login_mode": mode,
+        "guide_available": bool(_get_setting_value(db, "guide_shared_password_hash")),
+        "operator_available": bool(_get_setting_value(db, "operator_shared_password_hash")),
+    }
+
+@app.post("/api/v1/auth/role-login", tags=["Auth"])
+def role_login(req: RoleLoginRequest, db: sqlite3.Connection = Depends(get_db)):
+    if _get_setting_value(db, "login_mode", "classic") != "tabbed":
+        raise DomainException(403, "FEATURE_DISABLED", "Logowanie w zakładkach jest wyłączone.")
+
+    if req.mode == "guide":
+        stored = _get_setting_value(db, "guide_shared_password_hash", "")
+        if not stored or not verify_password(req.password, stored):
+            raise DomainException(401, "UNAUTHENTICATED", "Niepoprawne hasło oprowadzającego.")
+        if req.user_id:
+            existing = db.execute(
+                "SELECT * FROM users WHERE id = ? AND role = 'guide' AND is_active = 1",
+                (req.user_id,),
+            ).fetchone()
+            if existing:
+                return _issue_token_response(db, existing)
+        numbers = []
+        for row in db.execute("SELECT username FROM users WHERE username LIKE 'guide_%'"):
+            suffix = row["username"].split("_")[-1]
+            if suffix.isdigit():
+                numbers.append(int(suffix))
+        number = (max(numbers) + 1) if numbers else 0
+        now = utc_now()
+        user_id = str(uuid.uuid4())
+        db.execute("""
+            INSERT INTO users (id, username, password_hash, display_name, role, room_id, is_active, created_at, updated_at)
+            VALUES (?, ?, ?, ?, 'guide', NULL, 1, ?, ?)
+        """, (user_id, f"guide_{number}", stored, f"Oprowadzający {number}", now, now))
+        db.commit()
+        user = db.execute("SELECT * FROM users WHERE id = ?", (user_id,)).fetchone()
+        return _issue_token_response(db, user)
+
+    stored = _get_setting_value(db, "operator_shared_password_hash", "")
+    if not stored or not verify_password(req.password, stored):
+        raise DomainException(401, "UNAUTHENTICATED", "Niepoprawne hasło operatora.")
+    if not req.room_id:
+        raise DomainException(400, "VALIDATION_ERROR", "Wybierz salę.")
+    room = db.execute("SELECT id FROM rooms WHERE id = ?", (req.room_id,)).fetchone()
+    if not room:
+        raise DomainException(404, "RESOURCE_NOT_FOUND", "Sala nie istnieje.")
+    user = db.execute(
+        "SELECT * FROM users WHERE role = 'operator' AND room_id = ? AND is_active = 1",
+        (req.room_id,),
+    ).fetchone()
+    if not user:
+        now = utc_now()
+        user_id = str(uuid.uuid4())
+        username = "operator_" + re.sub(r"[^A-Za-z0-9]+", "_", req.room_id).strip("_").lower()
+        db.execute("""
+            INSERT INTO users (id, username, password_hash, display_name, role, room_id, is_active, created_at, updated_at)
+            VALUES (?, ?, ?, ?, 'operator', ?, 1, ?, ?)
+        """, (user_id, username, stored, f"Operator Sali {req.room_id}", req.room_id, now, now))
+        db.commit()
+        user = db.execute("SELECT * FROM users WHERE id = ?", (user_id,)).fetchone()
+    return _issue_token_response(db, user)
+
 @app.post("/api/v1/auth/logout", tags=["Auth"])
 def logout(authorization: Optional[str] = Header(None), db: sqlite3.Connection = Depends(get_db)):
     if authorization and authorization.startswith("Bearer "):
@@ -1611,8 +1773,7 @@ async def change_room_status(
 
     elif target_status == "occupied" and target_break and (current_status != "occupied" or not current_break):
         # Przerwa = sala niedostępna, ale bez sesji, więc bez timera i alertu.
-        if active_session:
-            cursor.execute("UPDATE occupancy_sessions SET ended_at = ?, ended_by = ? WHERE id = ?", (now_iso, actor_str, active_session["id"]))
+        ended = end_all_active_sessions(db, room_id, actor_str, now_iso)
         cursor.execute("UPDATE rooms SET status = 'occupied', is_break = 1, updated_at = ? WHERE id = ?", (now_iso, room_id))
         db.commit()
         changed = True
@@ -1620,13 +1781,12 @@ async def change_room_status(
         log_audit(db, actor_type, actor_id, "break_started", "room", room_id)
 
     elif target_status == "free" and (current_status == "occupied" or current_break):
-        if active_session:
-            cursor.execute("UPDATE occupancy_sessions SET ended_at = ?, ended_by = ? WHERE id = ?", (now_iso, actor_str, active_session["id"]))
+        ended = end_all_active_sessions(db, room_id, actor_str, now_iso)
 
         cursor.execute("UPDATE rooms SET status = 'free', is_break = 0, updated_at = ? WHERE id = ?", (now_iso, room_id))
         db.commit()
         changed = True
-        log_audit(db, actor_type, actor_id, "session_ended", "room", room_id, {"session_id": active_session["id"] if active_session else None})
+        log_audit(db, actor_type, actor_id, "session_ended", "room", room_id, {"session_ids": [r["id"] for r in ended]})
         active_session = None
 
     # Broadcast event if changed
@@ -1672,29 +1832,68 @@ def _guide_assignment_payload(db: sqlite3.Connection, session_row):
         } if room else None,
     }
 
-def _guide_assign_room(db: sqlite3.Connection, guide_id: str, display_name: str, exclude_room_id: Optional[str] = None):
-    """Przydziela wolną salę w jednej transakcji. Idempotentny dla tej samej osoby."""
+def _active_guide_event(db: sqlite3.Connection):
+    now_iso = utc_now()
+    return db.execute("""
+        SELECT * FROM guide_events
+        WHERE starts_at <= ? AND ends_at >= ?
+        ORDER BY starts_at DESC LIMIT 1
+    """, (now_iso, now_iso)).fetchone()
+
+def _guide_assign_room(
+    db: sqlite3.Connection,
+    guide_id: str,
+    display_name: str,
+    group_size: int = 1,
+    exclude_room_id: Optional[str] = None,
+):
+    """Przydziela salę w jednej transakcji. Liczba osób grupy nie uwzględnia oprowadzającego."""
     existing = _guide_active_session(db, guide_id)
     if existing:
         return existing, False
 
-    warsaw_midnight = datetime.now(ZoneInfo("Europe/Warsaw")).replace(hour=0, minute=0, second=0, microsecond=0)
-    today_iso = warsaw_midnight.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-    candidates = db.execute("""
-        SELECT r.* FROM rooms r
-        LEFT JOIN occupancy_sessions s ON s.room_id = r.id AND s.ended_at IS NULL
-        WHERE r.status = 'free' AND COALESCE(r.is_break, 0) = 0 AND s.id IS NULL
-          AND (? IS NULL OR r.id != ?)
-        ORDER BY
-          CASE WHEN EXISTS (
-            SELECT 1 FROM occupancy_sessions h
-            WHERE h.guide_id = ? AND h.room_id = r.id AND h.started_at >= ?
-          ) THEN 1 ELSE 0 END,
-          r.sortOrder, r.id
-    """, (exclude_room_id, exclude_room_id, guide_id, today_iso)).fetchall()
-
     now_iso = utc_now()
     now_dt = parse_iso(now_iso)
+    event = _active_guide_event(db)
+    warsaw_midnight = datetime.now(ZoneInfo("Europe/Warsaw")).replace(hour=0, minute=0, second=0, microsecond=0)
+    today_iso = warsaw_midnight.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+    if event:
+        candidates = db.execute("""
+            SELECT r.* FROM rooms r
+            WHERE r.id = ? AND COALESCE(r.is_break, 0) = 0
+              AND NOT EXISTS (
+                SELECT 1 FROM occupancy_sessions s
+                WHERE s.room_id = r.id AND s.ended_at IS NULL AND s.guide_id IS NULL
+              )
+              AND COALESCE(r.capacity, 0) - COALESCE((
+                SELECT SUM(s.group_size) FROM occupancy_sessions s
+                WHERE s.room_id = r.id AND s.ended_at IS NULL AND s.guide_id IS NOT NULL
+              ), 0) >= ?
+        """, (event["room_id"], group_size)).fetchall()
+        full_error = "EVENT_ROOM_FULL"
+    else:
+        candidates = db.execute("""
+            SELECT r.* FROM rooms r
+            WHERE COALESCE(r.is_break, 0) = 0
+              AND NOT EXISTS (
+                SELECT 1 FROM occupancy_sessions s
+                WHERE s.room_id = r.id AND s.ended_at IS NULL AND s.guide_id IS NULL
+              )
+              AND COALESCE(r.capacity, 0) - COALESCE((
+                SELECT SUM(s.group_size) FROM occupancy_sessions s
+                WHERE s.room_id = r.id AND s.ended_at IS NULL AND s.guide_id IS NOT NULL
+              ), 0) >= ?
+              AND (? IS NULL OR r.id != ?)
+            ORDER BY
+              CASE WHEN EXISTS (
+                SELECT 1 FROM occupancy_sessions h
+                WHERE h.guide_id = ? AND h.room_id = r.id AND h.started_at >= ?
+              ) THEN 1 ELSE 0 END,
+              r.sortOrder, r.id
+        """, (group_size, exclude_room_id, exclude_room_id, guide_id, today_iso)).fetchall()
+        full_error = "NO_FREE_ROOM"
+
     actor_str = f"user:{guide_id}"
     occupant = " ".join((display_name or "").split())[:40] or None
 
@@ -1715,9 +1914,9 @@ def _guide_assign_room(db: sqlite3.Connection, guide_id: str, display_name: str,
                 db.execute("""
                     INSERT INTO occupancy_sessions
                         (id, room_id, started_at, ended_at, alert_limit_seconds, alert_due_at,
-                         alert_triggered_at, started_by, ended_by, occupant_name, guide_id)
-                    VALUES (?, ?, ?, NULL, ?, ?, NULL, ?, NULL, ?, ?)
-                """, (session_id, room["id"], now_iso, limit_val, due_iso, actor_str, occupant, guide_id))
+                         alert_triggered_at, started_by, ended_by, occupant_name, guide_id, group_size)
+                    VALUES (?, ?, ?, NULL, ?, ?, NULL, ?, NULL, ?, ?, ?)
+                """, (session_id, room["id"], now_iso, limit_val, due_iso, actor_str, occupant, guide_id, group_size))
                 db.execute(
                     "UPDATE rooms SET status = 'occupied', is_break = 0, updated_at = ? WHERE id = ?",
                     (now_iso, room["id"]),
@@ -1728,14 +1927,18 @@ def _guide_assign_room(db: sqlite3.Connection, guide_id: str, display_name: str,
                 db.execute("BEGIN IMMEDIATE")
                 continue
             session = db.execute("SELECT * FROM occupancy_sessions WHERE id = ?", (session_id,)).fetchone()
-            log_audit(db, "user", guide_id, "guide_assigned", "room", room["id"], {"session_id": session_id})
+            log_audit(db, "user", guide_id, "guide_assigned", "room", room["id"], {
+                "session_id": session_id, "group_size": group_size, "event": event["title"] if event else None,
+            })
             return session, True
         db.rollback()
     except Exception:
         if db.in_transaction:
             db.rollback()
         raise
-    raise DomainException(409, "NO_FREE_ROOM", "Brak wolnych sal.")
+    if event:
+        raise DomainException(409, full_error, "Sala wydarzenia nie ma już miejsca dla tej grupy.")
+    raise DomainException(409, full_error, "Brak wolnej sali dla tej grupy.")
 
 def _guide_release_room(db: sqlite3.Connection, guide_id: str, actor_id: str, actor_type: str = "user"):
     session = _guide_active_session(db, guide_id)
@@ -1760,14 +1963,21 @@ def _guide_release_room(db: sqlite3.Connection, guide_id: str, actor_id: str, ac
     log_audit(db, actor_type, actor_id, "guide_released", "room", session["room_id"], {"session_id": session["id"]})
     return session["room_id"], session["id"]
 
+class GuideAssignRequest(BaseModel):
+    group_size: int = Field(1, ge=1)
+
 @app.get("/api/v1/guide/me", tags=["Guide"])
 def guide_me(guide: sqlite3.Row = Depends(require_guide), db: sqlite3.Connection = Depends(get_db)):
     session = _guide_active_session(db, guide["id"])
     return {"assignment": _guide_assignment_payload(db, session), "feature_enabled": True}
 
 @app.post("/api/v1/guide/assign", tags=["Guide"])
-async def guide_assign(guide: sqlite3.Row = Depends(require_guide), db: sqlite3.Connection = Depends(get_db)):
-    session, created = _guide_assign_room(db, guide["id"], guide["display_name"])
+async def guide_assign(
+    req: GuideAssignRequest,
+    guide: sqlite3.Row = Depends(require_guide),
+    db: sqlite3.Connection = Depends(get_db),
+):
+    session, created = _guide_assign_room(db, guide["id"], guide["display_name"], group_size=req.group_size)
     if created:
         await ws_manager.broadcast("room.updated", {
             "room_id": session["room_id"],
@@ -1777,7 +1987,11 @@ async def guide_assign(guide: sqlite3.Row = Depends(require_guide), db: sqlite3.
     return {"assignment": _guide_assignment_payload(db, session), "created": created}
 
 @app.post("/api/v1/guide/next", tags=["Guide"])
-async def guide_next(guide: sqlite3.Row = Depends(require_guide), db: sqlite3.Connection = Depends(get_db)):
+async def guide_next(
+    req: GuideAssignRequest,
+    guide: sqlite3.Row = Depends(require_guide),
+    db: sqlite3.Connection = Depends(get_db),
+):
     current = _guide_active_session(db, guide["id"])
     previous_room_id = current["room_id"] if current else None
     if current:
@@ -1787,7 +2001,10 @@ async def guide_next(guide: sqlite3.Row = Depends(require_guide), db: sqlite3.Co
             "status": "free",
             "active_session": None,
         })
-    session, created = _guide_assign_room(db, guide["id"], guide["display_name"], exclude_room_id=previous_room_id)
+    session, created = _guide_assign_room(
+        db, guide["id"], guide["display_name"],
+        group_size=req.group_size, exclude_room_id=previous_room_id,
+    )
     if created:
         await ws_manager.broadcast("room.updated", {
             "room_id": session["room_id"],
@@ -1802,6 +2019,79 @@ async def guide_release(guide: sqlite3.Row = Depends(require_guide), db: sqlite3
     if room_id:
         await ws_manager.broadcast("room.updated", {"room_id": room_id, "status": "free", "active_session": None})
     return {"status": "success", "room_id": room_id, "session_id": session_id}
+
+class GuideEventCreateRequest(BaseModel):
+    room_id: str
+    title: str
+    starts_at: str
+    duration_minutes: int = Field(15, ge=1, le=480)
+
+def _event_payload(row, db):
+    room = db.execute("SELECT name FROM rooms WHERE id = ?", (row["room_id"],)).fetchone()
+    return {
+        "id": row["id"],
+        "room_id": row["room_id"],
+        "room_name": room["name"] if room else row["room_id"],
+        "title": row["title"],
+        "starts_at": row["starts_at"],
+        "ends_at": row["ends_at"],
+    }
+
+@app.get("/api/v1/public/events", tags=["Guide"])
+def public_events(db: sqlite3.Connection = Depends(get_db)):
+    rows = db.execute(
+        "SELECT * FROM guide_events WHERE ends_at >= ? ORDER BY starts_at LIMIT 20",
+        (utc_now(),),
+    ).fetchall()
+    return [_event_payload(r, db) for r in rows]
+
+@app.get("/api/v1/admin/events", tags=["Admin"])
+def admin_events(admin: sqlite3.Row = Depends(require_admin), db: sqlite3.Connection = Depends(get_db)):
+    rows = db.execute("SELECT * FROM guide_events ORDER BY starts_at DESC LIMIT 50").fetchall()
+    return [_event_payload(r, db) for r in rows]
+
+@app.post("/api/v1/admin/events", tags=["Admin"])
+def create_guide_event(
+    req: GuideEventCreateRequest,
+    admin: sqlite3.Row = Depends(require_admin),
+    db: sqlite3.Connection = Depends(get_db),
+):
+    if not db.execute("SELECT 1 FROM rooms WHERE id = ?", (req.room_id,)).fetchone():
+        raise DomainException(404, "RESOURCE_NOT_FOUND", "Sala nie istnieje.")
+    try:
+        start_dt = datetime.fromisoformat(req.starts_at.replace("Z", "+00:00"))
+    except ValueError:
+        raise DomainException(400, "VALIDATION_ERROR", "Nieprawidłowa data rozpoczęcia.")
+    if start_dt.tzinfo is None:
+        raise DomainException(400, "VALIDATION_ERROR", "Podaj datę ze strefą czasową.")
+    start_utc = start_dt.astimezone(timezone.utc)
+    end_utc = start_utc + timedelta(minutes=req.duration_minutes)
+    event_id = str(uuid.uuid4())
+    db.execute("""
+        INSERT INTO guide_events (id, room_id, title, starts_at, ends_at, created_at)
+        VALUES (?, ?, ?, ?, ?, ?)
+    """, (
+        event_id, req.room_id, req.title.strip(),
+        start_utc.strftime("%Y-%m-%dT%H:%M:%SZ"),
+        end_utc.strftime("%Y-%m-%dT%H:%M:%SZ"),
+        utc_now(),
+    ))
+    db.commit()
+    log_audit(db, "user", admin["id"], "guide_event_created", "room", req.room_id, {"event_id": event_id})
+    return {"status": "success", "id": event_id}
+
+@app.delete("/api/v1/admin/events/{event_id}", tags=["Admin"])
+def delete_guide_event(
+    event_id: str,
+    admin: sqlite3.Row = Depends(require_admin),
+    db: sqlite3.Connection = Depends(get_db),
+):
+    if not db.execute("SELECT 1 FROM guide_events WHERE id = ?", (event_id,)).fetchone():
+        raise DomainException(404, "RESOURCE_NOT_FOUND", "Wydarzenie nie istnieje.")
+    db.execute("DELETE FROM guide_events WHERE id = ?", (event_id,))
+    db.commit()
+    log_audit(db, "user", admin["id"], "guide_event_deleted", "system", event_id, {})
+    return {"status": "success"}
 
 @app.get("/api/v1/admin/guides", tags=["Admin"])
 def admin_list_guides(admin: sqlite3.Row = Depends(require_admin), db: sqlite3.Connection = Depends(get_db)):
@@ -1953,15 +2243,24 @@ def get_system_settings(admin: sqlite3.Row = Depends(require_admin), db: sqlite3
     cursor = db.cursor()
     cursor.execute("SELECT * FROM system_settings")
     rows = cursor.fetchall()
-    result = {r["key"]: int(r["value"]) if r["value"].isdigit() else r["value"] for r in rows}
+    hidden = {"guide_shared_password_hash", "operator_shared_password_hash"}
+    result = {
+        r["key"]: (int(r["value"]) if r["value"].isdigit() else r["value"])
+        for r in rows if r["key"] not in hidden
+    }
     if "guide_assignments_enabled" in result:
         result["guide_assignments_enabled"] = bool(result["guide_assignments_enabled"])
+    result["guide_password_configured"] = any(r["key"] == "guide_shared_password_hash" for r in rows)
+    result["operator_password_configured"] = any(r["key"] == "operator_shared_password_hash" for r in rows)
     return result
 
 class SystemSettingsUpdateRequest(BaseModel):
     default_alert_limit_seconds: Optional[int] = Field(None, ge=1)
     max_alert_limit_seconds: Optional[int] = Field(None, ge=1)
     guide_assignments_enabled: Optional[bool] = None
+    login_mode: Optional[str] = Field(None, pattern="^(classic|tabbed)$")
+    guide_password: Optional[str] = None
+    operator_password: Optional[str] = None
 
 @app.patch("/api/v1/admin/settings", tags=["Limits"])
 def update_system_settings(req: SystemSettingsUpdateRequest, admin: sqlite3.Row = Depends(require_admin), db: sqlite3.Connection = Depends(get_db)):
@@ -1975,9 +2274,22 @@ def update_system_settings(req: SystemSettingsUpdateRequest, admin: sqlite3.Row 
             "UPDATE system_settings SET value = ? WHERE key = 'guide_assignments_enabled'",
             ("1" if req.guide_assignments_enabled else "0",),
         )
+    if req.login_mode is not None:
+        cursor.execute("UPDATE system_settings SET value = ? WHERE key = 'login_mode'", (req.login_mode,))
+    if req.guide_password:
+        cursor.execute(
+            "UPDATE system_settings SET value = ? WHERE key = 'guide_shared_password_hash'",
+            (hash_password(req.guide_password),),
+        )
+    if req.operator_password:
+        cursor.execute(
+            "UPDATE system_settings SET value = ? WHERE key = 'operator_shared_password_hash'",
+            (hash_password(req.operator_password),),
+        )
     db.commit()
-    log_audit(db, "user", admin["id"], "system_settings_updated", "system", "settings", req.dict(exclude_none=True))
-    return {"status": "success", "settings": req.dict(exclude_none=True)}
+    safe_details = req.dict(exclude_none=True, exclude={"guide_password", "operator_password"})
+    log_audit(db, "user", admin["id"], "system_settings_updated", "system", "settings", safe_details)
+    return {"status": "success", "settings": safe_details}
 
 # ==============================================================================
 # 6.5 Administracja salami i kontami
@@ -2665,19 +2977,17 @@ async def set_device_room_status(
         log_audit(db, "device", device["id"], "session_started", "room", room_id, {"session_id": session_id})
 
     elif target_status == "occupied" and target_break and (current_status != "occupied" or not current_break):
-        if active_session:
-            cursor.execute("UPDATE occupancy_sessions SET ended_at = ?, ended_by = ? WHERE id = ?", (now_iso, actor_str, active_session["id"]))
+        ended = end_all_active_sessions(db, room_id, actor_str, now_iso)
         cursor.execute("UPDATE rooms SET status = 'occupied', is_break = 1, updated_at = ? WHERE id = ?", (now_iso, room_id))
         changed = True
         active_session = None
         log_audit(db, "device", device["id"], "break_started", "room", room_id)
 
     elif target_status == "free" and (current_status == "occupied" or current_break):
-        if active_session:
-            cursor.execute("UPDATE occupancy_sessions SET ended_at = ?, ended_by = ? WHERE id = ?", (now_iso, actor_str, active_session["id"]))
+        ended = end_all_active_sessions(db, room_id, actor_str, now_iso)
         cursor.execute("UPDATE rooms SET status = 'free', is_break = 0, updated_at = ? WHERE id = ?", (now_iso, room_id))
         changed = True
-        log_audit(db, "device", device["id"], "session_ended", "room", room_id, {"session_id": active_session["id"] if active_session else None})
+        log_audit(db, "device", device["id"], "session_ended", "room", room_id, {"session_ids": [r["id"] for r in ended]})
         active_session = None
 
     cursor.execute("UPDATE devices SET last_seen_at = ? WHERE id = ?", (now_iso, device["id"]))

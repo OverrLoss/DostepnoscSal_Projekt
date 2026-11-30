@@ -7,12 +7,14 @@ import '../models/room_model.dart';
 import '../services/room_database_helper.dart';
 import '../services/room_sync_service.dart';
 import '../widgets/interactive_floor_map.dart';
+import '../widgets/single_room_panel.dart';
 import '../widgets/room_detail_sheet.dart';
 import '../widgets/diagnostics_dialog.dart';
 import '../widgets/esp_devices_dialog.dart';
 import '../services/app_update_service.dart';
 import 'add_edit_room_screen.dart';
 import 'admin_device_dashboard_screen.dart';
+import 'guide_screen.dart';
 import 'tv_dashboard_screen.dart';
 import '../theme/app_theme.dart';
 import '../services/occupant_nick.dart';
@@ -794,10 +796,180 @@ class _RoomMainScreenState extends State<RoomMainScreen> {
     }
   }
 
+  Future<void> _showGuideEventsDialog() async {
+    final sync = RoomSyncService.instance;
+    if (!sync.isAdmin) return;
+    final dialogContext = context;
+    List<Map<String, dynamic>> events = await sync.fetchAdminEvents();
+    String? roomId;
+    final titleController = TextEditingController(text: 'Powitanie');
+    final durationController = TextEditingController(text: '15');
+    DateTime startsAt = DateTime.now().add(const Duration(minutes: 10));
+    bool busy = false;
+    String message = '';
+
+    await showDialog(
+      // ignore: use_build_context_synchronously
+      context: dialogContext,
+      builder: (dialogCtx) => StatefulBuilder(
+        builder: (ctx, setDialogState) {
+          Future<void> pickDateTime() async {
+            final date = await showDatePicker(
+              context: ctx,
+              initialDate: startsAt,
+              firstDate: DateTime.now().subtract(const Duration(days: 1)),
+              lastDate: DateTime.now().add(const Duration(days: 7)),
+            );
+            if (date == null || !ctx.mounted) return;
+            final time = await showTimePicker(
+              context: ctx,
+              initialTime: TimeOfDay.fromDateTime(startsAt),
+            );
+            if (time == null) return;
+            setDialogState(() {
+              startsAt = DateTime(date.year, date.month, date.day, time.hour, time.minute);
+            });
+          }
+
+          Future<void> reload() async {
+            events = await sync.fetchAdminEvents();
+            if (ctx.mounted) setDialogState(() {});
+          }
+
+          return AlertDialog(
+            backgroundColor: const Color(0xFF141414),
+            title: const Text('Wydarzenia dla oprowadzających',
+                style: TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.bold)),
+            content: SizedBox(
+              width: 380,
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const Text('W oknie wydarzenia przydział kieruje wszystkich do wybranej sali.',
+                        style: TextStyle(color: Colors.white70, fontSize: 12)),
+                    const SizedBox(height: 12),
+                    DropdownButton<String>(
+                      value: roomId,
+                      hint: const Text('Wybierz salę', style: TextStyle(color: Colors.white54)),
+                      dropdownColor: const Color(0xFF2A2A2A),
+                      isExpanded: true,
+                      style: const TextStyle(color: Colors.white),
+                      items: _rooms.map((r) => DropdownMenuItem<String>(value: r.number, child: Text(r.number))).toList(),
+                      onChanged: (v) => setDialogState(() => roomId = v),
+                    ),
+                    TextField(
+                      controller: titleController,
+                      style: const TextStyle(color: Colors.white),
+                      decoration: const InputDecoration(
+                        filled: true,
+                        fillColor: Colors.black,
+                        hintText: 'Nazwa wydarzenia (np. Powitanie)',
+                        hintStyle: TextStyle(color: Colors.white30),
+                        border: OutlineInputBorder(borderSide: BorderSide.none),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: OutlinedButton.icon(
+                            icon: const Icon(Icons.access_time, size: 16),
+                            label: Text(
+                              '${startsAt.hour.toString().padLeft(2, '0')}:${startsAt.minute.toString().padLeft(2, '0')} '
+                              '${startsAt.day}.${startsAt.month}.${startsAt.year}',
+                            ),
+                            onPressed: pickDateTime,
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        SizedBox(
+                          width: 70,
+                          child: TextField(
+                            controller: durationController,
+                            keyboardType: TextInputType.number,
+                            style: const TextStyle(color: Colors.white),
+                            decoration: const InputDecoration(
+                              filled: true,
+                              fillColor: Colors.black,
+                              hintText: 'min',
+                              hintStyle: TextStyle(color: Colors.white30),
+                              border: OutlineInputBorder(borderSide: BorderSide.none),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    ElevatedButton.icon(
+                      icon: const Icon(Icons.add, size: 16),
+                      label: const Text('Dodaj wydarzenie'),
+                      style: ElevatedButton.styleFrom(backgroundColor: AppColors.warning, foregroundColor: Colors.black),
+                      onPressed: roomId == null || busy
+                          ? null
+                          : () async {
+                              setDialogState(() => busy = true);
+                              final ok = await sync.createGuideEvent(
+                                roomId: roomId!,
+                                title: titleController.text.trim(),
+                                startsAt: startsAt,
+                                durationMinutes: int.tryParse(durationController.text.trim()) ?? 15,
+                              );
+                              if (!ctx.mounted) return;
+                              setDialogState(() {
+                                busy = false;
+                                message = ok ? 'Dodano.' : sync.lastErrorMessage;
+                              });
+                              if (ok) await reload();
+                            },
+                    ),
+                    if (message.isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 6),
+                        child: Text(message, style: const TextStyle(color: AppColors.success, fontSize: 11)),
+                      ),
+                    const SizedBox(height: 14),
+                    if (events.isEmpty)
+                      const Text('Brak zaplanowanych wydarzeń.', style: TextStyle(color: Colors.white54, fontSize: 12))
+                    else
+                      ...events.map((e) => Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  '${e['title']} · ${e['room_name']} · ${e['starts_at']}',
+                                  style: const TextStyle(color: Colors.white70, fontSize: 11),
+                                ),
+                              ),
+                              IconButton(
+                                icon: const Icon(Icons.delete_outline, color: AppColors.danger, size: 18),
+                                onPressed: () async {
+                                  await sync.deleteGuideEvent(e['id'].toString());
+                                  await reload();
+                                },
+                              ),
+                            ],
+                          )),
+                  ],
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
   Future<void> _showSyncSettingsDialog() async {
     final serverController = TextEditingController(text: RoomSyncService.instance.serverUrl);
+    final guidePasswordController = TextEditingController();
+    final operatorPasswordController = TextEditingController();
     bool isDetectingLan = false;
     bool hasAutoChecked = false;
+    bool settingsLoaded = false;
+    bool savingSettings = false;
+    String settingsMessage = '';
+    String loginMode = 'classic';
 
     await showDialog(
       context: context,
@@ -811,6 +983,17 @@ class _RoomMainScreenState extends State<RoomMainScreen> {
               if (dialogCtx.mounted) {
                 setDialogState(() => isDetectingLan = false);
               }
+            });
+          }
+
+          if (RoomSyncService.instance.isAdmin && !settingsLoaded) {
+            settingsLoaded = true;
+            Future.microtask(() async {
+              final settings = await RoomSyncService.instance.getAdminSettings();
+              if (settings == null || !dialogCtx.mounted) return;
+              setDialogState(() {
+                loginMode = settings['login_mode']?.toString() ?? 'classic';
+              });
             });
           }
 
@@ -1035,6 +1218,104 @@ class _RoomMainScreenState extends State<RoomMainScreen> {
                       ],
                     ),
                   ),
+                  if (RoomSyncService.instance.isAdmin) ...[
+                    const SizedBox(height: 16),
+                    Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: AppColors.warning.withValues(alpha: 0.12),
+                        borderRadius: BorderRadius.circular(5),
+                        border: Border.all(color: AppColors.warning.withValues(alpha: 0.5)),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          const Row(
+                            children: [
+                              Icon(Icons.login, color: AppColors.warning, size: 16),
+                              SizedBox(width: 6),
+                              Text('Tryb logowania (tylko admin)',
+                                  style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 12)),
+                            ],
+                          ),
+                          const SizedBox(height: 10),
+                          Wrap(
+                            spacing: 6,
+                            children: [
+                              ChoiceChip(
+                                label: const Text('Klasyczny', style: TextStyle(fontSize: 11)),
+                                selected: loginMode == 'classic',
+                                onSelected: (_) => setDialogState(() => loginMode = 'classic'),
+                              ),
+                              ChoiceChip(
+                                label: const Text('Zakładki', style: TextStyle(fontSize: 11)),
+                                selected: loginMode == 'tabbed',
+                                onSelected: (_) => setDialogState(() => loginMode = 'tabbed'),
+                              ),
+                            ],
+                          ),
+                          TextField(
+                            controller: guidePasswordController,
+                            obscureText: true,
+                            style: const TextStyle(color: Colors.white, fontSize: 12),
+                            decoration: const InputDecoration(
+                              filled: true,
+                              fillColor: Colors.black,
+                              hintText: 'Nowe hasło oprowadzających (zostaw puste, aby nie zmieniać)',
+                              hintStyle: TextStyle(color: Colors.white30),
+                              border: OutlineInputBorder(borderSide: BorderSide.none),
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          TextField(
+                            controller: operatorPasswordController,
+                            obscureText: true,
+                            style: const TextStyle(color: Colors.white, fontSize: 12),
+                            decoration: const InputDecoration(
+                              filled: true,
+                              fillColor: Colors.black,
+                              hintText: 'Nowe hasło operatorów (zostaw puste, aby nie zmieniać)',
+                              hintStyle: TextStyle(color: Colors.white30),
+                              border: OutlineInputBorder(borderSide: BorderSide.none),
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          ElevatedButton.icon(
+                            icon: const Icon(Icons.save, size: 16),
+                            label: const Text('Zapisz ustawienia logowania'),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: AppColors.warning,
+                              foregroundColor: Colors.black,
+                            ),
+                            onPressed: savingSettings
+                                ? null
+                                : () async {
+                                    setDialogState(() {
+                                      savingSettings = true;
+                                      settingsMessage = '';
+                                    });
+                                    final ok = await RoomSyncService.instance.updateAdminSettings(
+                                      loginMode: loginMode,
+                                      guidePassword: guidePasswordController.text.trim(),
+                                      operatorPassword: operatorPasswordController.text.trim(),
+                                    );
+                                    if (!dialogCtx.mounted) return;
+                                    setDialogState(() {
+                                      savingSettings = false;
+                                      settingsMessage = ok ? 'Zapisano.' : RoomSyncService.instance.lastErrorMessage;
+                                    });
+                                  },
+                          ),
+                          if (settingsMessage.isNotEmpty)
+                            Padding(
+                              padding: const EdgeInsets.only(top: 6),
+                              child: Text(settingsMessage,
+                                  style: const TextStyle(color: AppColors.success, fontSize: 11)),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ],
                 ],
               ),
             ),
@@ -1109,15 +1390,213 @@ class _RoomMainScreenState extends State<RoomMainScreen> {
     }
   }
 
+  Future<void> _showTabbedAuthDialog({
+    required Map<String, dynamic> config,
+    String? preselectedRoom,
+  }) async {
+    final sync = RoomSyncService.instance;
+    final guidePassword = TextEditingController();
+    final operatorPassword = TextEditingController();
+    final adminLogin = TextEditingController();
+    final adminPassword = TextEditingController();
+    String tab = 'guide';
+    String? selectedRoom = preselectedRoom;
+    bool busy = false;
+    String error = '';
+
+    Future<void> finish() async {
+      if (mounted) {
+        setState(() {});
+        await _loadRooms();
+      }
+    }
+
+    await showDialog(
+      context: context,
+      builder: (dialogCtx) => StatefulBuilder(
+        builder: (ctx, setDialogState) {
+          Future<void> doLogin(Future<bool> Function() action) async {
+            setDialogState(() {
+              busy = true;
+              error = '';
+            });
+            final ok = await action();
+            if (!ctx.mounted) return;
+            setDialogState(() => busy = false);
+            if (ok) {
+              Navigator.of(ctx).pop();
+              await finish();
+            } else {
+              setDialogState(() {
+                error = sync.lastErrorMessage.isNotEmpty
+                    ? sync.lastErrorMessage
+                    : 'Niepoprawne dane logowania.';
+              });
+            }
+          }
+
+          return AlertDialog(
+            backgroundColor: const Color(0xFF141414),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+            title: const Row(
+              children: [
+                Icon(Icons.login, color: AppColors.primary),
+                SizedBox(width: 10),
+                Text('Logowanie', style: TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.bold)),
+              ],
+            ),
+            content: SizedBox(
+              width: 360,
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      children: [
+                        ChoiceChip(
+                          label: const Text('Oprowadzający', style: TextStyle(fontSize: 11)),
+                          selected: tab == 'guide',
+                          onSelected: (_) => setDialogState(() => tab = 'guide'),
+                        ),
+                        const SizedBox(width: 6),
+                        ChoiceChip(
+                          label: const Text('Operator', style: TextStyle(fontSize: 11)),
+                          selected: tab == 'operator',
+                          onSelected: (_) => setDialogState(() => tab = 'operator'),
+                        ),
+                        const SizedBox(width: 6),
+                        ChoiceChip(
+                          label: const Text('Admin', style: TextStyle(fontSize: 11)),
+                          selected: tab == 'admin',
+                          onSelected: (_) => setDialogState(() => tab = 'admin'),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
+                    if (tab == 'guide') ...[
+                      const Text('Podaj hasło oprowadzającego — otrzymasz numer i wolną salę.',
+                          style: TextStyle(color: Colors.white70, fontSize: 12)),
+                      const SizedBox(height: 10),
+                      TextField(
+                        controller: guidePassword,
+                        obscureText: true,
+                        style: const TextStyle(color: Colors.white),
+                        decoration: const InputDecoration(
+                          filled: true,
+                          fillColor: Colors.black,
+                          hintText: 'Hasło oprowadzającego',
+                          hintStyle: TextStyle(color: Colors.white30),
+                          prefixIcon: Icon(Icons.lock, color: Colors.white54),
+                          border: OutlineInputBorder(borderSide: BorderSide.none),
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+                      ElevatedButton(
+                        style: ElevatedButton.styleFrom(backgroundColor: AppColors.primary, foregroundColor: Colors.black),
+                        onPressed: busy ? null : () => doLogin(() => sync.roleLogin('guide', guidePassword.text.trim())),
+                        child: const Text('Zaloguj się jako oprowadzający'),
+                      ),
+                    ] else if (tab == 'operator') ...[
+                      const Text('Wybierz salę i podaj wspólne hasło operatorów.',
+                          style: TextStyle(color: Colors.white70, fontSize: 12)),
+                      const SizedBox(height: 10),
+                      DropdownButton<String>(
+                        value: selectedRoom,
+                        hint: const Text('Wybierz salę', style: TextStyle(color: Colors.white54)),
+                        dropdownColor: const Color(0xFF2A2A2A),
+                        isExpanded: true,
+                        style: const TextStyle(color: Colors.white),
+                        items: _rooms.map((r) => DropdownMenuItem<String>(value: r.number, child: Text(r.number))).toList(),
+                        onChanged: (v) => setDialogState(() => selectedRoom = v),
+                      ),
+                      const SizedBox(height: 10),
+                      TextField(
+                        controller: operatorPassword,
+                        obscureText: true,
+                        style: const TextStyle(color: Colors.white),
+                        decoration: const InputDecoration(
+                          filled: true,
+                          fillColor: Colors.black,
+                          hintText: 'Hasło operatorów',
+                          hintStyle: TextStyle(color: Colors.white30),
+                          prefixIcon: Icon(Icons.lock, color: Colors.white54),
+                          border: OutlineInputBorder(borderSide: BorderSide.none),
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+                      ElevatedButton(
+                        style: ElevatedButton.styleFrom(backgroundColor: AppColors.primary, foregroundColor: Colors.black),
+                        onPressed: selectedRoom == null || busy
+                            ? null
+                            : () => doLogin(() => sync.roleLogin('operator', operatorPassword.text.trim(), roomId: selectedRoom)),
+                        child: const Text('Zaloguj się jako operator'),
+                      ),
+                    ] else ...[
+                      const Text('Podaj login i hasło administratora.',
+                          style: TextStyle(color: Colors.white70, fontSize: 12)),
+                      const SizedBox(height: 10),
+                      TextField(
+                        controller: adminLogin,
+                        style: const TextStyle(color: Colors.white),
+                        decoration: const InputDecoration(
+                          filled: true,
+                          fillColor: Colors.black,
+                          hintText: 'Login',
+                          hintStyle: TextStyle(color: Colors.white30),
+                          border: OutlineInputBorder(borderSide: BorderSide.none),
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      TextField(
+                        controller: adminPassword,
+                        obscureText: true,
+                        style: const TextStyle(color: Colors.white),
+                        decoration: const InputDecoration(
+                          filled: true,
+                          fillColor: Colors.black,
+                          hintText: 'Hasło',
+                          hintStyle: TextStyle(color: Colors.white30),
+                          border: OutlineInputBorder(borderSide: BorderSide.none),
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+                      ElevatedButton(
+                        style: ElevatedButton.styleFrom(backgroundColor: AppColors.cyan, foregroundColor: Colors.black),
+                        onPressed: busy ? null : () => doLogin(() => sync.login(adminLogin.text.trim(), adminPassword.text.trim())),
+                        child: const Text('Zaloguj się jako admin'),
+                      ),
+                    ],
+                    if (error.isNotEmpty) ...[
+                      const SizedBox(height: 10),
+                      Text(error, style: const TextStyle(color: AppColors.danger, fontSize: 12)),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
   Future<void> _showAuthDialog({String? preselectedRoom}) async {
     final sync = RoomSyncService.instance;
+    final dialogContext = context;
+    final config = await sync.fetchLoginConfig();
+    if (config?['login_mode'] == 'tabbed') {
+      await _showTabbedAuthDialog(config: config!, preselectedRoom: preselectedRoom);
+      return;
+    }
     final usernameController = TextEditingController();
     final passwordController = TextEditingController();
     bool isLoading = false;
     String errorMsg = '';
 
     await showDialog(
-      context: context,
+      // ignore: use_build_context_synchronously
+      context: dialogContext,
       builder: (dialogCtx) => StatefulBuilder(
         builder: (ctx, setDialogState) {
           final isLoggedIn = sync.isLoggedIn;
@@ -1628,6 +2107,8 @@ class _RoomMainScreenState extends State<RoomMainScreen> {
                 _downloadApk();
               } else if (val == 'diagnostics') {
                 DiagnosticsDialog.show(context);
+              } else if (val == 'guide_events') {
+                _showGuideEventsDialog();
               } else if (val == 'free_all') {
                 _setAllFloorAvailability(true);
               } else if (val == 'occupy_all') {
@@ -1697,6 +2178,12 @@ class _RoomMainScreenState extends State<RoomMainScreen> {
                       Icon(Icons.admin_panel_settings, color: AppColors.primary, size: 18),
                       SizedBox(width: 10),
                       Text('Terminal administratora (po kodzie urządzenia)', style: TextStyle(color: Colors.white)),
+                  value: 'guide_events',
+                  child: Row(
+                    children: [
+                      Icon(Icons.event_note, color: AppColors.warning, size: 18),
+                      SizedBox(width: 10),
+                      Text('Wydarzenia dla oprowadzających', style: TextStyle(color: Colors.white)),
                     ],
                   ),
                 ),
@@ -1736,7 +2223,13 @@ class _RoomMainScreenState extends State<RoomMainScreen> {
           ),
         ],
       ),
-      body: SafeArea(
+      body: RoomSyncService.instance.isGuide
+          ? GuideScreen(
+              onLogout: () {
+                if (mounted) setState(() {});
+              },
+            )
+          : SafeArea(
         child: Column(
           children: [
             // Top Controls: Mode Switcher (Mapa vs Lista) & Floor Chips
@@ -2234,11 +2727,16 @@ class _RoomMainScreenState extends State<RoomMainScreen> {
           ),
         ),
 
-        // Interactive Map
+        // Widok jednej sali w stylu panelu operatora albo mapa/lista
         Expanded(
-          child: isAllFloors
-              ? _buildAllFloorsMapView()
-              : _buildSingleFloorMapView(_selectedFloor),
+          child: _singleRoom != null
+              ? SingleRoomPanel(
+                  roomNumber: _singleRoom!,
+                  onChanged: () => _loadRooms(showLoading: false),
+                )
+              : (isAllFloors
+                  ? _buildAllFloorsMapView()
+                  : _buildSingleFloorMapView(_selectedFloor)),
         ),
       ],
     );
