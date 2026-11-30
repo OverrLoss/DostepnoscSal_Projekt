@@ -4,7 +4,7 @@ deploy_apk.py
 -------------
 Skrypt dystrybucji APK uruchamiany po każdym flutter build apk --release.
 
-Kopiuje plik app-release.apk do wszystkich miejsc serwujących go przez Cloudflare,
+Kopiuje plik app-release.apk do wszystkich miejsc serwujących go przez backend,
 i automatycznie AKTUALIZUJE server/app_version.json o nowy versionCode + versionName
 odczytując je bezpośrednio z pliku APK poprzez AndroidManifest.xml (aapt/aapt2).
 
