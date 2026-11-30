@@ -1373,12 +1373,7 @@ def get_rooms_detailed(user: sqlite3.Row = Depends(require_current_user), db: sq
         LEFT JOIN occupancy_sessions s ON r.id = s.room_id AND s.ended_at IS NULL
     """
     params = []
-    # Operator sees only assigned room
-    if user["role"] == "operator":
-        if not user["room_id"]:
-            return []
-        query += " WHERE r.id = ?"
-        params.append(user["room_id"])
+    # Operator widzi wszystkie sale (odczyt); zmiany nadal tylko w przypisanej sali.
     query += " ORDER BY r.sortOrder ASC, r.id ASC"
 
     cursor.execute(query, params)
@@ -1429,9 +1424,8 @@ def get_rooms_detailed(user: sqlite3.Row = Depends(require_current_user), db: sq
 
 @app.get("/api/v1/rooms/{room_id}", tags=["Rooms"])
 def get_room_detailed(room_id: str, user: sqlite3.Row = Depends(require_current_user), db: sqlite3.Connection = Depends(get_db)):
-    if user["role"] == "operator" and user["room_id"] != room_id:
-        raise DomainException(403, "FORBIDDEN", "Brak uprawnień do przeglądania tej sali.")
-    
+    # Operator ma podgląd wszystkich sal; zmiany nadal ograniczone do przypisanej sali.
+
     cursor = db.cursor()
     cursor.execute("""
         SELECT r.*, 
@@ -1826,9 +1820,7 @@ async def admin_release_guide(guide_id: str, admin: sqlite3.Row = Depends(requir
 
 @app.get("/api/v1/rooms/{room_id}/sessions", tags=["Rooms"])
 def get_room_sessions(room_id: str, user: sqlite3.Row = Depends(require_current_user), db: sqlite3.Connection = Depends(get_db)):
-    if user["role"] == "operator" and user["room_id"] != room_id:
-        raise DomainException(403, "FORBIDDEN", "Brak uprawnień do przeglądania historii tej sali.")
-    
+
     cursor = db.cursor()
     cursor.execute("SELECT * FROM occupancy_sessions WHERE room_id = ? ORDER BY started_at DESC LIMIT 50", (room_id,))
     rows = cursor.fetchall()
@@ -1836,9 +1828,7 @@ def get_room_sessions(room_id: str, user: sqlite3.Row = Depends(require_current_
 
 @app.get("/api/v1/rooms/{room_id}/alerts", tags=["Rooms"])
 def get_room_alerts(room_id: str, user: sqlite3.Row = Depends(require_current_user), db: sqlite3.Connection = Depends(get_db)):
-    if user["role"] == "operator" and user["room_id"] != room_id:
-        raise DomainException(403, "FORBIDDEN", "Brak uprawnień.")
-    
+
     cursor = db.cursor()
     cursor.execute("SELECT * FROM alerts WHERE room_id = ? ORDER BY triggered_at DESC LIMIT 50", (room_id,))
     rows = cursor.fetchall()
