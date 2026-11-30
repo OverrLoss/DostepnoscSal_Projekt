@@ -98,6 +98,7 @@ class _AdminDeviceDashboardScreenState extends State<AdminDeviceDashboardScreen>
         _lockStatus = room.lockStatus;
         _lockInfo = room.lockInfo;
         _lockLayout = room.lockLayout;
+        _limitController.text = (room.defaultAlertLimitSeconds ?? 900).toString();
       });
     }
   }
