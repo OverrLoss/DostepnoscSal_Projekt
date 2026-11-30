@@ -10,7 +10,7 @@ Niniejszy przewodnik opisuje krok po kroku, jak uruchomić, skompilować i rozwi
    - Sprawdzenie: `python --version`.
 2. **Zależności backendu** z [`requirements.txt`](requirements.txt): FastAPI, uvicorn, pydantic oraz httpx dla testów kontraktu.
    - Instalacja: `python -m pip install -r requirements.txt`.
-   - Skrypt `PRZYGOTUJ_KOMPUTER.bat` wykonuje ten krok automatycznie.
+   - (Opcjonalnie) `python -m pip install -r requirements.txt`.
 3. **Flutter SDK** 3.24 lub nowszy, tylko do przebudowy aplikacji.
    - Sprawdzenie: `flutter doctor`.
 4. **Android Studio / Android SDK**, JDK 17+ i Android SDK Command-line Tools — tylko przy kompilacji `.apk`.
@@ -55,7 +55,7 @@ Serwer:
 - serwuje zbudowaną aplikację web z `build/web/` pod adresem głównym. Jeśli katalog nie istnieje, zwraca komunikat informacyjny zamiast strony.
 
 > [!TIP]
-> Na Windowsie wystarczy dwukrotnie kliknąć [`run_server_and_tunnel.bat`](run_server_and_tunnel.bat). Skrypt uruchamia serwer i tunel w tle, otwiera przeglądarkę i udostępnia menu zarządzania. Stanem procesów zarządza [`server_control.ps1`](server_control.ps1) (`start`, `stop`, `restart`, `status`).
+> Na Windowsie `server_control.ps1 {start|stop|restart|status}` uruchamia i zarządza lokalnym backendem. Tunel Cloudflare konfiguruje się poza repozytorium.
 
 ### Krok 4: Uruchomienie aplikacji Flutter w trybie deweloperskim
 
@@ -159,7 +159,7 @@ Wersje firmware: CYD **1.3.8**, ESP8266 **1.3.10**. Po zmianie firmware zbuduj b
 2. **Web kontra mobilne.** Nie importuj `dart:io` w plikach współdzielonych z Webem. Używaj conditional exports, np. `network_discovery_io.dart` i `network_discovery_web.dart`.
 3. **Skala planu.** Geometria sal jest relatywna do płótna `360.0 x 520.0` px i skaluje się automatycznie. Zmieniając rzuty, zachowaj te proporcje.
 4. **Ścieżki.** Używaj `%~dp0`, `$PSScriptRoot`, `os.path.dirname(__file__)` oraz `ANDROID_HOME`/`LOCALAPPDATA`. Zakaz sztywnych `C:\...` i plików poza folderem projektu.
-5. **Baza testowa.** `DB_PATH` w `server/sync_server.py` jest obecnie stałą ścieżką `server/rooms_backend.db`. Nie uruchamiaj testów mutujących API na produkcyjnej bazie bez wcześniejszego odizolowania bazy.
+5. **Baza testowa.** `DB_PATH` w `server/sync_server.py` domyślnie wskazuje `server/rooms_backend.db`, ale jest nadpisywalne zmienną środowiskową. Testy mutujące uruchamia się na tymczasowej bazie, nigdy na produkcyjnej.
 6. **Brak modułów pobocznych.** Widok sal jest jedynym ekranem aplikacji; nieużywane moduły pogodowe, kontaktowe i gra w węża zostały usunięte razem z niepotrzebnymi zależnościami i uprawnieniami.
 7. **Kod identyfikacyjny urządzenia.** Każdy wpis w `devices` ma 6-znakowy kod (`pair_code_hint`, hash w `pair_code_hash`) i typ (`controller`/`kiosk`/`display`). Kod jest wyświetlany w trybie TV i w panelu sterowników; administrator ustawia kod tego urządzenia przyciskiem w nagłówku i wpisuje kody w dashboardzie (`POST /api/v1/admin/devices/resolve`). Kod nie jest tokenem uwierzytelniającym — zarządzanie zawsze wymaga roli `admin`. Konfigurowalna zmienna `DB_PATH` pozwala uruchamiać testy API na tymczasowej bazie.
 

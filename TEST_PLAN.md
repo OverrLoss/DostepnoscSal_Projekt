@@ -7,7 +7,7 @@ Dokument przeznaczony dla osoby wykonującej testy przed wydaniem nowej wersji. 
 - [ ] Odnotuj wersję aplikacji z ekranu głównego i z `pubspec.yaml` (`1.3.28+33`), wersje firmware (CYD `1.3.8`, ESP8266 `1.3.10`) oraz numer tagu Git.
 - [ ] Uruchom backend poleceniem `python server/sync_server.py` i potwierdź dostęp do `http://localhost:8081/docs` oraz `http://localhost:8081/`.
 - [ ] Przygotuj konta: `admin`, operator z przypisaną salą i dostęp do widoku gościa (przeglądarka bez tokenu).
-- [ ] Zrób kopię bazy przed testami mutującymi. Nie uruchamiaj `python server/test_contract.py` na bazie produkcyjnej: `DB_PATH` jest na sztywno `server/rooms_backend.db`.
+- [ ] Zrób kopię bazy przed testami mutującymi. `python server/test_contract.py` sam używa tymczasowej bazy; nie uruchamiaj testów mutujących na bazie produkcyjnej.
 - [ ] Przygotuj co najmniej dwa klientów jednocześnie (na przykład dwie karty przeglądarki albo przeglądarka i telefon), aby sprawdzić aktualizacje na żywo.
 - [ ] Narzędzia pomocnicze: przeglądarka z konsolą, telefon z APK, opcjonalnie `curl` lub `Invoke-RestMethod` do wywołań API.
 
@@ -132,7 +132,7 @@ Wyniki wpisuj w tabelę na końcu pliku albo w osobny arkusz: identyfikator scen
 | DEV-01 | Wywołaj `GET /api/v1/device/state` tokenem urządzenia z przypisaną salą | Odpowiedź zawiera status sali, aktywną sesję i sekcję `firmware` z `has_update` |
 | DEV-02 | Wywołaj `GET /api/v1/device/state` bez przypisanej sali | `400 ROOM_NOT_ASSIGNED` |
 | DEV-03 | Wyślij heartbeat i status z urządzenia | `last_seen_at` aktualizuje się, zmiana statusu pojawia się na ekranach jako `room.updated` |
-| DEV-04 | Sprawdź `/api/v1/cyd-version` i `/api/v1/esp8266-version` | Wersje `1.3.8` i `1.3.6`, zgodne ze stałymi w plikach `.ino` |
+| DEV-04 | Sprawdź `/api/v1/cyd-version` i `/api/v1/esp8266-version` | Wersje `1.3.8` i `1.3.10`, zgodne ze stałymi w plikach `.ino` |
 | DEV-05 | Pobierz firmware z `/api/v1/cyd-firmware.bin` i `/api/v1/esp8266-firmware.bin?chip=esp8266` | Pliki binarne pobierają się i odpowiadają właściwym układom |
 | DEV-06 | Sprawdź alias `/api/v1/esp8266-firmware.bin` bez parametru `chip` | **Znany rozjazd:** serwer zwraca binarkę CYD, bo domyślnie `chip=esp32`. Odnotuj |
 | DEV-07 | Uruchom OTA na obu urządzeniach | Aktualizacja kończy się i nie wchodzi w pętlę restartów; rozjazd wersji jest wykluczony |

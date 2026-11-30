@@ -1,4 +1,4 @@
-# Specyfikacja API i protokołów (API Reference)
+﻿# Specyfikacja API i protokołów (API Reference)
 
 Backend `server/sync_server.py` udostępnia REST API, WebSocket i pliki do pobrania na porcie **8081** (publicznie przez `https://sale.pwojtaszek.5g.in`) oraz responder UDP na porcie **8082**.
 
@@ -15,7 +15,7 @@ Backend `server/sync_server.py` udostępnia REST API, WebSocket i pliki do pobra
 | Element | Wartość | Źródło |
 |---|---|---|
 | Port HTTP/WS | `8081` | zmienna środowiskowa `PORT` |
-| Baza danych | `server/rooms_backend.db` | stała ścieżka w kodzie |
+| Baza danych | `server/rooms_backend.db` | `server/rooms_backend.db`, nadpisywalne `DB_PATH`; testy na tymczasowej bazie |
 | Klucz podpisu | losowy przy starcie | zmienna `SERVER_SECRET_KEY` |
 | Katalog Web | `build/web/` | stała ścieżka względem projektu |
 | Domena publiczna | `https://sale.pwojtaszek.5g.in` | tunel Cloudflare (poza repozytorium) |
@@ -214,11 +214,11 @@ Wartości `capabilities` są egzekwowane przez serwer: endpointy `/api/v1/device
 | `GET /DostepnoscSal_v{version}.apk` | zawsze najnowszy APK, niezależnie od `{version}` |
 | `GET /api/v1/firmware/version?chip=esp32` | `chip`, `version`, `has_update`, `firmware_url`, `firmware_size`, `release_notes` |
 | `GET /api/v1/cyd-version` | jw. dla `esp32`, wersja `1.3.8` |
-| `GET /api/v1/esp8266-version` | jw. dla `esp8266`, wersja `1.3.6` |
+| `GET /api/v1/esp8266-version` | jw. dla `esp8266`, wersja `1.3.10` |
 | `GET /api/v1/firmware/download?chip=...`, `GET /api/v1/cyd-firmware.bin`, `GET /api/v1/esp8266-firmware.bin` | plik binarny, `application/octet-stream` |
 | `GET /{full_path:path}` | plik z `build/web/`, fallback `index.html`, ostatecznie komunikat informacyjny |
 
-Wersje firmware w kodzie źródłowym: `CYD_FIRMWARE_VERSION = "1.3.8"` w `esp32_cyd/esp32_cyd.ino` oraz stała `1.3.6` w `esp8266_d1mini/esp8266_d1mini.ino`.
+Wersje firmware w kodzie źródłowym: `CYD_FIRMWARE_VERSION = "1.3.8"` w `esp32_cyd/esp32_cyd.ino` oraz stała `ESP8266_FIRMWARE_VERSION = "1.3.10"` w `esp8266_d1mini/esp8266_d1mini.ino`.
 
 ---
 
@@ -266,7 +266,7 @@ Uwaga: responder UDP startuje tylko przy uruchomieniu `python server/sync_server
 
 ## 7. Znane rozjazdy w kodzie
 
-- `DB_PATH` nie jest konfigurowalny przez zmienną środowiskową, mimo zapisu w `AGENTS.md` o testach na tymczasowej bazie.
+- `DB_PATH` jest konfigurowalny przez zmienną środowiskową; testy mutujące uruchamia się na tymczasowej bazie, nigdy na `server/rooms_backend.db`.
 - `lock_layout` jest zapisywany i zwracany, ale nie jest egzekwowany przez backend przy zmianie układu.
 - `POST /api/v1/device/alert-limit` nie sprawdza `max_alert_limit_seconds` (endpoint sali wymaga już uwierzytelnienia).
 - Alias `/api/v1/esp8266-firmware.bin` domyślnie przyjmuje `chip=esp32`, więc bez `?chip=esp8266` zwróci binarkę CYD.

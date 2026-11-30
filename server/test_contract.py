@@ -449,5 +449,13 @@ class TestDostepnoscSalContract(unittest.TestCase):
         self.assertEqual(res_admin.status_code, 401)
 
 
+    def test_api_31_x_request_id_header_present(self):
+        """API-31: każda odpowiedź zawiera nagłówek X-Request-ID."""
+        res = self.client.get("/api/v1/public/rooms")
+        self.assertTrue(res.headers.get("X-Request-ID"))
+        err = self.client.get("/api/v1/public/rooms/nieistniejaca_999")
+        self.assertTrue(err.headers.get("X-Request-ID"))
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -40,3 +40,5 @@ Wpisy w sekcji bieżącej wersji opisują zmiany wprowadzone bez podnoszenia num
 - Naprawa (zastana): przełącznik „Jedna sala" — lista wyboru i wybór sali używają listy nieograniczonej, reset nieistniejącej sali przywraca filtry, a podwójne ładowanie i wyścigi są zabezpieczone tokenem sekwencji.
 - Naprawa (zastana): operator ma podgląd wszystkich sal w API (`/rooms`, `/rooms/{id}`, `sessions`, `alerts`); mutacje nadal ograniczone do przypisanej sali.
 - Naprawa (zastana): bezpieczne wyświetlanie `last_seen_at` w panelu sterowników — nie rzuca `RangeError` dla krótkich znaczników czasu.
+- Naprawa (zastana): `X-Request-ID` jest faktycznie dodawane do odpowiedzi (nagłówek) i pasuje do `request_id` w błędach; API-31.
+- Dokumentacja: `DB_PATH` konfigurowalny, firmware ESP8266 `1.3.10`, usunięte odniesienia do nieistniejących `PRZYGOTUJ_KOMPUTER.bat`/`run_server_and_tunnel.bat`.
