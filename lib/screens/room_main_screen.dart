@@ -36,6 +36,8 @@ class _RoomMainScreenState extends State<RoomMainScreen> {
   bool _isEditMode = false;
 
   List<Room> _rooms = [];
+  List<Room> _allRooms = [];
+  String? _singleRoom;
   List<Map<String, dynamic>> _pairingDevices = [];
   bool _isLoading = true;
 
@@ -53,6 +55,7 @@ class _RoomMainScreenState extends State<RoomMainScreen> {
   static const String _prefSelectedFloor = 'room_main_selected_floor';
   static const String _prefCurrentViewIndex = 'room_main_current_view_index';
   static const String _prefStatusFilter = 'room_main_status_filter';
+  static const String _prefSingleRoom = 'room_main_single_room';
 
   Future<void> _loadSavedState() async {
     try {
@@ -60,6 +63,7 @@ class _RoomMainScreenState extends State<RoomMainScreen> {
       final savedFloor = prefs.getString(_prefSelectedFloor);
       final savedViewIndex = prefs.getInt(_prefCurrentViewIndex);
       final savedStatusFilter = prefs.getString(_prefStatusFilter);
+      final savedSingleRoom = prefs.getString(_prefSingleRoom);
 
       if (mounted) {
         setState(() {
@@ -72,6 +76,7 @@ class _RoomMainScreenState extends State<RoomMainScreen> {
           if (savedStatusFilter != null && ['Wszystkie', 'Wolne', 'Zajęte'].contains(savedStatusFilter)) {
             _statusFilter = savedStatusFilter;
           }
+          _singleRoom = savedSingleRoom;
         });
         _loadRooms();
       }
@@ -86,9 +91,35 @@ class _RoomMainScreenState extends State<RoomMainScreen> {
       await prefs.setString(_prefSelectedFloor, _selectedFloor);
       await prefs.setInt(_prefCurrentViewIndex, _currentViewIndex);
       await prefs.setString(_prefStatusFilter, _statusFilter);
+      if (_singleRoom == null) {
+        await prefs.remove(_prefSingleRoom);
+      } else {
+        await prefs.setString(_prefSingleRoom, _singleRoom!);
+      }
     } catch (e) {
       debugPrint('[RoomMainScreen] Error saving state: $e');
     }
+  }
+
+  void _toggleSingleRoom() {
+    if (_singleRoom != null) {
+      setState(() => _singleRoom = null);
+    } else {
+      final assigned = RoomSyncService.instance.operatorRoomId;
+      final first = assigned != null && _allRooms.any((r) => r.number == assigned)
+          ? assigned
+          : (_allRooms.isNotEmpty ? _allRooms.first.number : null);
+      setState(() => _singleRoom = first);
+    }
+    _saveCurrentState();
+    _loadRooms(showLoading: false);
+  }
+
+  void _selectSingleRoom(String? number) {
+    if (number == null) return;
+    setState(() => _singleRoom = number);
+    _saveCurrentState();
+    _loadRooms(showLoading: false);
   }
 
   @override
@@ -131,11 +162,14 @@ class _RoomMainScreenState extends State<RoomMainScreen> {
     if (showLoading && mounted) {
       setState(() => _isLoading = true);
     }
+    final single = _singleRoom;
     final rooms = await RoomDatabaseHelper.instance.getRooms(
-      floor: _currentViewIndex == 0 ? _selectedFloor : (_selectedFloor == 'Wszystkie' ? null : _selectedFloor),
-      searchQuery: _searchController.text,
-      onlyAvailable: _statusFilter == 'Wolne' ? true : null,
-      onlyOccupied: _statusFilter == 'Zajęte' ? true : null,
+      floor: single != null
+          ? null
+          : (_currentViewIndex == 0 ? _selectedFloor : (_selectedFloor == 'Wszystkie' ? null : _selectedFloor)),
+      searchQuery: single != null ? '' : _searchController.text,
+      onlyAvailable: single == null && _statusFilter == 'Wolne' ? true : null,
+      onlyOccupied: single == null && _statusFilter == 'Zajęte' ? true : null,
     );
 
     List<Map<String, dynamic>> pairings = [];
@@ -143,14 +177,20 @@ class _RoomMainScreenState extends State<RoomMainScreen> {
       pairings = await RoomSyncService.instance.getPairingDevices();
     } catch (_) {}
 
-    final sync = RoomSyncService.instance;
-    // Operator widzi wyłącznie salę, do której jest przypisany.
-    final visibleRooms = (sync.isOperator && sync.operatorRoomId != null)
-        ? rooms.where((r) => r.number == sync.operatorRoomId).toList()
-        : rooms;
+    List<Room> visibleRooms = rooms;
+    if (single != null) {
+      visibleRooms = rooms.where((r) => r.number == single).toList();
+      if (visibleRooms.isEmpty && mounted) {
+        // Zapisana sala już nie istnieje — wróć do widoku wszystkich sal.
+        _singleRoom = null;
+        visibleRooms = rooms;
+        await _saveCurrentState();
+      }
+    }
 
     if (mounted) {
       setState(() {
+        _allRooms = rooms;
         _rooms = visibleRooms;
         _pairingDevices = pairings;
         if (showLoading) _isLoading = false;
@@ -1747,6 +1787,33 @@ class _RoomMainScreenState extends State<RoomMainScreen> {
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppColors.radiusPill)),
                   ),
                   onPressed: _openMyRoomPanel,
+                ),
+              ],
+              const SizedBox(width: 8),
+              OutlinedButton.icon(
+                icon: Icon(_singleRoom == null ? Icons.meeting_room_outlined : Icons.grid_view_rounded, size: 16),
+                label: Text(_singleRoom == null ? 'Jedna sala' : 'Wszystkie sale',
+                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                style: OutlinedButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppColors.radiusPill)),
+                ),
+                onPressed: () => _toggleSingleRoom(),
+              ),
+              if (_singleRoom != null) ...[
+                const SizedBox(width: 8),
+                SizedBox(
+                  height: 38,
+                  child: DropdownButton<String>(
+                    value: _allRooms.any((r) => r.number == _singleRoom) ? _singleRoom : null,
+                    hint: const Text('Wybierz salę', style: TextStyle(color: Colors.white54, fontSize: 12)),
+                    dropdownColor: const Color(0xFF1F1F1F),
+                    style: const TextStyle(color: Colors.white, fontSize: 12),
+                    items: _allRooms
+                        .map((r) => DropdownMenuItem<String>(value: r.number, child: Text(r.number)))
+                        .toList(),
+                    onChanged: (value) => _selectSingleRoom(value),
+                  ),
                 ),
               ],
               const SizedBox(width: 8),
