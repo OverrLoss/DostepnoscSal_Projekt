@@ -2745,6 +2745,10 @@ async def device_set_alert_limit(
         raise DomainException(400, "VALIDATION_ERROR", "Niepoprawna wartość limit_seconds.")
 
     cursor = db.cursor()
+    max_row = cursor.execute("SELECT value FROM system_settings WHERE key = 'max_alert_limit_seconds'").fetchone()
+    max_limit = int(max_row["value"]) if max_row and max_row["value"] else 7200
+    if limit_val > max_limit:
+        raise DomainException(400, "ALERT_LIMIT_EXCEEDS_MAXIMUM", f"Maksymalny limit to {max_limit} s.")
     now_iso = utc_now()
     cursor.execute("UPDATE rooms SET default_alert_limit_seconds = ?, updated_at = ? WHERE id = ?", (limit_val, now_iso, target_room_id))
 

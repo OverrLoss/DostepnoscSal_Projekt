@@ -477,5 +477,23 @@ class TestDostepnoscSalContract(unittest.TestCase):
         self.assertEqual(res.status_code, 400)
 
 
+    def test_api_33_device_alert_limit_checks_maximum(self):
+        """API-33: `/api/v1/device/alert-limit` respektuje `max_alert_limit_seconds`."""
+        reg = self.client.post(
+            "/api/v1/admin/devices",
+            json={"name": "Limit ESP", "room_id": "112"},
+            headers=self.admin_headers,
+        )
+        self.assertEqual(reg.status_code, 200)
+        headers = {"X-Device-Token": reg.json()["token"]}
+        res = self.client.post(
+            "/api/v1/device/alert-limit",
+            json={"limit_seconds": 999999},
+            headers=headers,
+        )
+        self.assertEqual(res.status_code, 400)
+        self.assertEqual(res.json()["error"]["code"], "ALERT_LIMIT_EXCEEDS_MAXIMUM")
+
+
 if __name__ == "__main__":
     unittest.main()

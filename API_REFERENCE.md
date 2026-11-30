@@ -197,7 +197,7 @@ Wszystkie endpointy w tej grupie wymagają roli `admin`.
 | `GET /api/v1/device/state` | device | `X-Firmware-Version?`, `X-Chip-Type?` | `device_id`, `room_id`, `room_name`, `status`, `server_time`, `active_session`, `firmware{chip, version, has_update, url}`; aktualizacja `last_seen_at` |
 | `POST /api/v1/device/status` | device, blokada `lock_status` | `StatusChangeRequest` | `room_id`, `status`, `is_break`, `changed`, `active_session`; audyt z aktorem `device`, WS |
 | `POST /api/v1/device/heartbeat` | device | brak | `{"status":"ok","server_time"}` |
-| `POST` lub `PATCH /api/v1/device/alert-limit` | device lub user | `DeviceAlertLimitRequest`, query `room_id?` | `status`, `room_id`, `default_alert_limit_seconds`, `active_session`; WS |
+| `POST` lub `PATCH /api/v1/device/alert-limit` | device lub user | `DeviceAlertLimitRequest`, query `room_id?` | `status`, `room_id`, `default_alert_limit_seconds`, `active_session`; 400 `ALERT_LIMIT_EXCEEDS_MAXIMUM`, WS |
 
 `has_update` w `firmware` oznacza obecność pliku binarnego na serwerze, nie porównanie numerów wersji.
 
@@ -268,7 +268,6 @@ Uwaga: responder UDP startuje tylko przy uruchomieniu `python server/sync_server
 
 - `DB_PATH` jest konfigurowalny przez zmienną środowiskową; testy mutujące uruchamia się na tymczasowej bazie, nigdy na `server/rooms_backend.db`.
 - `lock_layout` jest zapisywany i zwracany, ale nie jest egzekwowany przez backend przy zmianie układu.
-- `POST /api/v1/device/alert-limit` nie sprawdza `max_alert_limit_seconds` (endpoint sali wymaga już uwierzytelnienia).
-- Alias `/api/v1/esp8266-firmware.bin` domyślnie przyjmuje `chip=esp32`, więc bez `?chip=esp8266` zwróci binarkę CYD.
+- - Alias `/api/v1/esp8266-firmware.bin` domyślnie przyjmuje `chip=esp32`, więc bez `?chip=esp8266` zwróci binarkę CYD.
 - `traffic_metrics` w `/api/service-info` są stałymi wartościami, nie licznikami.
 - Model klienta `Room` akceptuje zarówno nowe `status`, jak i starsze `isAvailable` oraz flagi `0/1/"1"`, co ułatwia migrację starych danych.
