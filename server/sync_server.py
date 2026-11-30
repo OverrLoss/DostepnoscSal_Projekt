@@ -710,10 +710,12 @@ def init_db():
         op_pass = hash_password("operator123")
         for room_no in ["Aula 103_104", "Aula 111", "Garaż"]:
             login_name = "operator_104" if room_no == "Aula 103_104" else operator_login(room_no)
+            op_id = str(uuid.uuid4())
             cursor.execute("""
                 INSERT INTO users (id, username, password_hash, display_name, role, room_id, is_active, created_at, updated_at)
                 VALUES (?, ?, ?, ?, ?, ?, 1, ?, ?)
-            """, (str(uuid.uuid4()), login_name, op_pass, f"Operator Sali {room_no}", "operator", room_no, now, now))
+            """, (op_id, login_name, op_pass, f"Operator Sali {room_no}", "operator", room_no, now, now))
+            cursor.execute("UPDATE rooms SET operator_id = ? WHERE id = ?", (op_id, room_no))
         conn.commit()
         print("[DB] Seeded default administrator (admin / admin123) and sample operators.")
 
@@ -2241,10 +2243,11 @@ def update_user_admin(user_id: str, req: UpdateUserRequest, admin: sqlite3.Row =
             raise DomainException(400, "VALIDATION_ERROR", "Nieprawidłowa rola użytkownika.")
         fields.append("role = ?")
         values.append(req.role)
+    new_role = req.role if req.role is not None else user["role"]
+    effective_room_id = req.room_id if req.room_id is not None else user["room_id"]
     if req.room_id is not None:
         fields.append("room_id = ?")
         values.append(req.room_id)
-        cursor.execute("UPDATE rooms SET operator_id = ? WHERE id = ?", (user_id, req.room_id))
     if req.is_active is not None:
         fields.append("is_active = ?")
         values.append(1 if req.is_active else 0)
@@ -2257,6 +2260,11 @@ def update_user_admin(user_id: str, req: UpdateUserRequest, admin: sqlite3.Row =
         values.append(utc_now())
         values.append(user_id)
         cursor.execute(f"UPDATE users SET {', '.join(fields)} WHERE id = ?", values)
+        db.commit()
+        # Synchronizuj rooms.operator_id z users.room_id i rolą.
+        cursor.execute("UPDATE rooms SET operator_id = NULL WHERE operator_id = ?", (user_id,))
+        if new_role == "operator" and effective_room_id:
+            cursor.execute("UPDATE rooms SET operator_id = ? WHERE id = ?", (user_id, effective_room_id))
         db.commit()
         log_audit(db, "user", admin["id"], "user_updated", "user", user_id)
 
@@ -2300,13 +2308,13 @@ def device_payload(db: sqlite3.Connection, dev: sqlite3.Row) -> Dict[str, Any]:
                 "status": room_row["status"],
                 "is_break": bool(room_row["is_break"]),
             }
-            if room_row["operator_id"]:
-                user = db.execute(
-                    "SELECT id, username, display_name FROM users WHERE id = ?",
-                    (room_row["operator_id"],)
-                ).fetchone()
-                if user:
-                    operator = dict(user)
+            user = db.execute(
+                "SELECT id, username, display_name FROM users "
+                "WHERE (id = ? OR (room_id = ? AND role = 'operator')) AND is_active = 1",
+                (room_row["operator_id"], room_row["id"])
+            ).fetchone()
+            if user:
+                operator = dict(user)
     device_type = dev["device_type"]
     return {
         "id": dev["id"],

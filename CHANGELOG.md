@@ -43,3 +43,4 @@ Wpisy w sekcji bieżącej wersji opisują zmiany wprowadzone bez podnoszenia num
 - Naprawa (zastana): `X-Request-ID` jest faktycznie dodawane do odpowiedzi (nagłówek) i pasuje do `request_id` w błędach; API-31.
 - Dokumentacja: `DB_PATH` konfigurowalny, firmware ESP8266 `1.3.10`, usunięte odniesienia do nieistniejących `PRZYGOTUJ_KOMPUTER.bat`/`run_server_and_tunnel.bat`.
 - Naprawa (zastana): nieistniejące `room_id` przy rejestracji i przypisaniu urządzenia zwraca `400`, nie `500`; API-32.
+- Naprawa (zastana): spójność operatora — `rooms.operator_id` synchronizowane z `users.room_id`, czyszczone przy zmianie roli/sali; operator w dashboardzie urządzenia czytany z aktualnych danych; domyślne konta seedują przypisanie.
