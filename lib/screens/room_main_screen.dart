@@ -39,6 +39,7 @@ class _RoomMainScreenState extends State<RoomMainScreen> {
   List<Room> _rooms = [];
   List<Room> _allRooms = [];
   String? _singleRoom;
+  int _loadToken = 0;
   List<Map<String, dynamic>> _pairingDevices = [];
   bool _isLoading = true;
 
@@ -166,7 +167,6 @@ class _RoomMainScreenState extends State<RoomMainScreen> {
   void initState() {
     super.initState();
     _loadSavedState();
-    _loadRooms();
     OccupantNick.load().then((nick) {
       if (mounted) setState(() => _myNick = nick);
     });
@@ -199,6 +199,7 @@ class _RoomMainScreenState extends State<RoomMainScreen> {
   }
 
   Future<void> _loadRooms({bool showLoading = true}) async {
+    final token = ++_loadToken;
     if (showLoading && mounted) {
       setState(() => _isLoading = true);
     }
@@ -211,31 +212,35 @@ class _RoomMainScreenState extends State<RoomMainScreen> {
       onlyAvailable: single == null && _statusFilter == 'Wolne' ? true : null,
       onlyOccupied: single == null && _statusFilter == 'Zajęte' ? true : null,
     );
+    // Osobny, nieograniczony odczyt do listy wyboru sali (niezależnie od filtrów).
+    final allOptions = await RoomDatabaseHelper.instance.getRooms();
 
     List<Map<String, dynamic>> pairings = [];
     try {
       pairings = await RoomSyncService.instance.getPairingDevices();
     } catch (_) {}
 
+    if (token != _loadToken || !mounted) return;
+
     List<Room> visibleRooms = rooms;
     if (single != null) {
       visibleRooms = rooms.where((r) => r.number == single).toList();
-      if (visibleRooms.isEmpty && mounted) {
-        // Zapisana sala już nie istnieje — wróć do widoku wszystkich sal.
+      if (visibleRooms.isEmpty) {
+        // Zapisana sala już nie istnieje — wróć do widoku wszystkich sal z filtrami.
         _singleRoom = null;
-        visibleRooms = rooms;
         await _saveCurrentState();
+        if (token != _loadToken) return;
+        await _loadRooms(showLoading: false);
+        return;
       }
     }
 
-    if (mounted) {
-      setState(() {
-        _allRooms = rooms;
-        _rooms = visibleRooms;
-        _pairingDevices = pairings;
-        if (showLoading) _isLoading = false;
-      });
-    }
+    setState(() {
+      _allRooms = allOptions;
+      _rooms = visibleRooms;
+      _pairingDevices = pairings;
+      if (showLoading) _isLoading = false;
+    });
   }
 
   /// Panel operatora: tylko przypisana sala i czynności, które wolno mu wykonać.

@@ -37,3 +37,4 @@ Wpisy w sekcji bieżącej wersji opisują zmiany wprowadzone bez podnoszenia num
 - Naprawa (zastana): „Zajmij wszystkie na piętrze" jest dostępne tylko dla administratora i wysyła zmiany statusu na serwer zamiast modyfikować wyłącznie lokalną bazę.
 - Naprawa (zastana): usuwanie sali wymaga roli administratora i wywołuje usunięcie na serwerze przed usunięciem lokalnym; brak błędu serwera blokuje zmianę.
 - Naprawa (zastana): `Authorization: Bearer` bez tokenu nie powoduje już `IndexError`/500 — bezpieczne parsowanie, `401 UNAUTHENTICATED`; dodano API-30.
+- Naprawa (zastana): przełącznik „Jedna sala" — lista wyboru i wybór sali używają listy nieograniczonej, reset nieistniejącej sali przywraca filtry, a podwójne ładowanie i wyścigi są zabezpieczone tokenem sekwencji.
