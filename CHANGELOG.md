@@ -30,3 +30,4 @@ Wpisy w sekcji bieżącej wersji opisują zmiany wprowadzone bez podnoszenia num
 - Naprawa: audyt urządzenia uwzględnia również operacje wykonane na przypisanej sali (zmiany limitu, blokad, statusu); dodano API-25 i stabilne sortowanie wpisów z tej samej sekundy.
 - Naprawa: ikona terminala administratora znika natychmiast po wygaśnięciu sesji (subskrypcja `authNotifier` zamiast jednorazowego odczytu `isAdmin`).
 - Dokumentacja funkcji kodu: spójny opis `pair_code_hash`/`pair_code_hint` i jednorazowości tokenu, scenariusze QR-04…QR-10 zgodne z faktycznymi nazwami i statusami, komunikat po rotacji kodu informuje o automatycznym odświeżeniu.
+- Testy kontraktu API-26…API-28: normalizacja i walidacja długości kodu, `403`/`401` na endpointach admina, `404` dla nieistniejącego urządzenia oraz asercje braku tokenu/kodu/hashy w audycie.

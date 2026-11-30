@@ -348,5 +348,86 @@ class TestDostepnoscSalContract(unittest.TestCase):
         self.assertIn("room_default_limit_changed", actions)
 
 
+    def test_api_26_code_normalization_and_validation(self):
+        """API-26: kod jest normalizowany; za krótki/długi zwraca 422."""
+        reg = self.client.post(
+            "/api/v1/admin/devices",
+            json={"name": "Normalizacja", "device_type": "kiosk"},
+            headers=self.admin_headers,
+        )
+        self.assertEqual(reg.status_code, 200)
+        code = reg.json()["pair_code"]
+        normalized = self.client.post(
+            "/api/v1/admin/devices/resolve",
+            json={"code": " {} ".format(code.lower()[:3] + "-" + code.lower()[3:])},
+            headers=self.admin_headers,
+        )
+        self.assertEqual(normalized.status_code, 200)
+        self.assertEqual(normalized.json()["id"], reg.json()["device_id"])
+
+        too_short = self.client.post(
+            "/api/v1/admin/devices/resolve", json={"code": "ABC"}, headers=self.admin_headers
+        )
+        self.assertEqual(too_short.status_code, 422)
+        too_long = self.client.post(
+            "/api/v1/admin/devices/resolve", json={"code": "A" * 33}, headers=self.admin_headers
+        )
+        self.assertEqual(too_long.status_code, 422)
+
+    def test_api_27_admin_endpoints_reject_operator_and_guest(self):
+        """API-27: operator 403, gość 401 na rotacjach i audycie urządzenia."""
+        reg = self.client.post(
+            "/api/v1/admin/devices",
+            json={"name": "Uprawnienia"},
+            headers=self.admin_headers,
+        )
+        self.assertEqual(reg.status_code, 200)
+        device_id = reg.json()["device_id"]
+        paths = [
+            f"/api/v1/admin/devices/{device_id}/audit",
+            f"/api/v1/admin/devices/{device_id}/rotate-token",
+            f"/api/v1/admin/devices/{device_id}/rotate-pair-code",
+            f"/api/v1/admin/devices/{device_id}",
+        ]
+        for path in paths:
+            method = self.client.get if path.endswith(("audit", device_id)) else self.client.post
+            op_res = method(path, headers=self.op_headers)
+            self.assertEqual(op_res.status_code, 403, path)
+            guest_res = method(path)
+            self.assertEqual(guest_res.status_code, 401, path)
+
+    def test_api_28_missing_device_returns_404_and_audit_has_no_secrets(self):
+        """API-28: brak urządzenia to 404; audyt i odpowiedzi nie zawierają sekretów."""
+        missing = self.client.post(
+            "/api/v1/admin/devices/brak-urzadzenia/rotate-token",
+            headers=self.admin_headers,
+        )
+        self.assertEqual(missing.status_code, 404)
+        audit_missing = self.client.get(
+            "/api/v1/admin/devices/brak-urzadzenia/audit", headers=self.admin_headers
+        )
+        self.assertEqual(audit_missing.status_code, 404)
+
+        reg = self.client.post(
+            "/api/v1/admin/devices", json={"name": "Sekrety"}, headers=self.admin_headers
+        )
+        self.assertEqual(reg.status_code, 200)
+        token = reg.json()["token"]
+        code = reg.json()["pair_code"]
+        self.client.post(
+            f"/api/v1/admin/devices/{reg.json()['device_id']}/rotate-token",
+            headers=self.admin_headers,
+        )
+        audit = self.client.get(
+            f"/api/v1/admin/devices/{reg.json()['device_id']}/audit",
+            headers=self.admin_headers,
+        ).json()
+        serialized = str(audit)
+        self.assertNotIn(token, serialized)
+        self.assertNotIn(code, serialized)
+        self.assertNotIn("token_hash", serialized)
+        self.assertNotIn("pair_code_hash", serialized)
+
+
 if __name__ == "__main__":
     unittest.main()
