@@ -1495,12 +1495,18 @@ class _RoomMainScreenState extends State<RoomMainScreen> {
             icon: const Icon(Icons.badge_outlined, color: AppColors.cyan),
             onPressed: _showDeviceCodeDialog,
           ),
-          if (RoomSyncService.instance.isAdmin)
-            IconButton(
-              tooltip: 'Terminal administratora — zarządzanie urządzeniem po kodzie',
-              icon: const Icon(Icons.admin_panel_settings, color: AppColors.primary),
-              onPressed: _openAdminDeviceDashboard,
-            ),
+          ValueListenableBuilder<Map<String, dynamic>?>(
+            valueListenable: RoomSyncService.instance.authNotifier,
+            builder: (context, user, _) {
+              final isAdmin = user?['role'] == 'admin';
+              if (!isAdmin) return const SizedBox.shrink();
+              return IconButton(
+                tooltip: 'Terminal administratora — zarządzanie urządzeniem po kodzie',
+                icon: const Icon(Icons.admin_panel_settings, color: AppColors.primary),
+                onPressed: _openAdminDeviceDashboard,
+              );
+            },
+          ),
           ValueListenableBuilder<SyncConnectionState>(
             valueListenable: RoomSyncService.instance.connectionNotifier,
             builder: (context, state, _) {
