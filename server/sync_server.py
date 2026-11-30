@@ -838,10 +838,19 @@ async def add_request_id(request: Request, call_next):
     return response
 
 # Dependency: Authentication
-def get_current_user_optional(authorization: Optional[str] = Header(None), db: sqlite3.Connection = Depends(get_db)):
-    if not authorization or not authorization.startswith("Bearer "):
+def extract_bearer_token(authorization: Optional[str]) -> Optional[str]:
+    if not authorization:
         return None
-    token = authorization.split(" ")[1]
+    parts = authorization.split(" ", 1)
+    if len(parts) != 2 or parts[0].lower() != "bearer":
+        return None
+    token = parts[1].strip()
+    return token or None
+
+def get_current_user_optional(authorization: Optional[str] = Header(None), db: sqlite3.Connection = Depends(get_db)):
+    token = extract_bearer_token(authorization)
+    if not token:
+        return None
     cursor = db.cursor()
     cursor.execute("""
         SELECT u.* FROM auth_tokens t
@@ -883,8 +892,8 @@ def get_current_device_optional(
     token = None
     if x_device_token:
         token = x_device_token
-    elif authorization and authorization.startswith("Bearer "):
-        token = authorization.split(" ")[1]
+    else:
+        token = extract_bearer_token(authorization)
     
     if not token:
         return None

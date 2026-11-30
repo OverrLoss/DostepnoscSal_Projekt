@@ -439,5 +439,15 @@ class TestDostepnoscSalContract(unittest.TestCase):
         self.assertEqual(res.json()["error"]["code"], "UNAUTHENTICATED")
 
 
+    def test_api_30_bare_bearer_is_not_500(self):
+        """API-30: 'Bearer' bez tokenu zwraca 401, nie 500."""
+        headers = {"Authorization": "Bearer"}
+        res = self.client.get("/api/v1/auth/me", headers=headers)
+        self.assertEqual(res.status_code, 401)
+        self.assertEqual(res.json()["error"]["code"], "UNAUTHENTICATED")
+        res_admin = self.client.get("/api/v1/admin/devices", headers=headers)
+        self.assertEqual(res_admin.status_code, 401)
+
+
 if __name__ == "__main__":
     unittest.main()
