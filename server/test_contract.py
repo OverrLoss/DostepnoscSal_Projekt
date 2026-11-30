@@ -457,5 +457,25 @@ class TestDostepnoscSalContract(unittest.TestCase):
         self.assertTrue(err.headers.get("X-Request-ID"))
 
 
+    def test_api_32_invalid_room_id_is_400_not_500(self):
+        """API-32: nieistniejąca sala przy rejestracji/przypisaniu zwraca 400."""
+        reg = self.client.post(
+            "/api/v1/admin/devices",
+            json={"name": "Sala-nieistnieje", "room_id": "brak-sali-999"},
+            headers=self.admin_headers,
+        )
+        self.assertEqual(reg.status_code, 400)
+        # nie utworzono urządzenia
+        ok = self.client.post(
+            "/api/v1/admin/devices", json={"name": "Sala-nieistnieje"}, headers=self.admin_headers
+        ).json()["device_id"]
+        res = self.client.patch(
+            f"/api/v1/admin/devices/{ok}",
+            json={"room_id": "brak-sali-999"},
+            headers=self.admin_headers,
+        )
+        self.assertEqual(res.status_code, 400)
+
+
 if __name__ == "__main__":
     unittest.main()

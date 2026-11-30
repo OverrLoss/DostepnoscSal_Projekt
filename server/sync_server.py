@@ -114,6 +114,11 @@ def new_pair_code(cursor: sqlite3.Cursor) -> str:
             return code
     raise RuntimeError("Nie udało się wygenerować unikalnego kodu urządzenia.")
 
+def room_exists(db: sqlite3.Connection, room_id: Optional[str]) -> bool:
+    if not room_id:
+        return False
+    return db.execute("SELECT 1 FROM rooms WHERE id = ?", (room_id,)).fetchone() is not None
+
 def get_primary_lan_ip() -> str:
     try:
         s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
@@ -2333,6 +2338,8 @@ def register_device(req: RegisterDeviceRequest, admin: sqlite3.Row = Depends(req
     device_type = (req.device_type or "controller").lower()
     if device_type not in DEVICE_TYPES:
         raise DomainException(400, "INVALID_DEVICE_TYPE", "Nieprawidłowy typ urządzenia.")
+    if req.room_id and not room_exists(db, req.room_id):
+        raise DomainException(400, "VALIDATION_ERROR", "Sala nie istnieje.")
 
     raw_token = secrets.token_hex(20)
     token_h = hash_token(raw_token)
@@ -2469,6 +2476,8 @@ def update_device(device_id: str, req: UpdateDeviceRequest, admin: sqlite3.Row =
         fields.append("name = ?")
         params.append(req.name)
     if req.room_id is not None:
+        if req.room_id and not room_exists(db, req.room_id):
+            raise DomainException(400, "VALIDATION_ERROR", "Sala nie istnieje.")
         fields.append("room_id = ?")
         params.append(req.room_id)
         cursor.execute("UPDATE rooms SET device_id = NULL WHERE device_id = ?", (device_id,))
