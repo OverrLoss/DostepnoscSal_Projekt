@@ -2400,10 +2400,13 @@ def get_device_audit(device_id: str, admin: sqlite3.Row = Depends(require_admin)
     rows = db.execute("""
         SELECT id, created_at, actor_type, actor_id, action, resource_type, resource_id, details
         FROM audit_logs
-        WHERE resource_type = 'device' AND resource_id = ?
-        ORDER BY created_at DESC
+        WHERE (resource_type = 'device' AND resource_id = ?)
+           OR (resource_type = 'room' AND resource_id IN (
+               SELECT room_id FROM devices WHERE id = ? AND room_id IS NOT NULL
+           ))
+        ORDER BY created_at DESC, rowid DESC
         LIMIT 100
-    """, (device_id,)).fetchall()
+    """, (device_id, device_id)).fetchall()
     result = []
     for row in rows:
         item = dict(row)

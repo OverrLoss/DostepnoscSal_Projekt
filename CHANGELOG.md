@@ -27,3 +27,4 @@ Wpisy w sekcji bieżącej wersji opisują zmiany wprowadzone bez podnoszenia num
 - Naprawa: zmiana kodu w terminalu unieważnia dane poprzedniego urządzenia, a po zmianie przypisania sali terminal ponownie ładuje jej limit i blokady.
 - Naprawa: rotacja kodu i usunięcie urządzenia wysyłają publiczne zdarzenie WS `device.updated` (bez kodu i tokenu); TV natychmiast ponawia odczyt kodu zamiast czekać do 30 s.
 - Naprawa: `capabilities` są egzekwowane — urządzenia `kiosk`/`display` z tokenem nie mogą już zmieniać statusu ani limitu sali (`403 FORBIDDEN`); dodano przypadek API-24.
+- Naprawa: audyt urządzenia uwzględnia również operacje wykonane na przypisanej sali (zmiany limitu, blokad, statusu); dodano API-25 i stabilne sortowanie wpisów z tej samej sekundy.

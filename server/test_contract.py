@@ -322,5 +322,31 @@ class TestDostepnoscSalContract(unittest.TestCase):
         self.assertEqual(res.json()["error"]["code"], "FORBIDDEN")
 
 
+    def test_api_25_device_audit_includes_assigned_room_actions(self):
+        """API-25: audyt urządzenia zawiera też akcje wykonane na przypisanej sali."""
+        reg = self.client.post(
+            "/api/v1/admin/devices",
+            json={"name": "ESP audit", "room_id": "112"},
+            headers=self.admin_headers,
+        )
+        self.assertEqual(reg.status_code, 200)
+        device_id = reg.json()["device_id"]
+
+        res = self.client.patch(
+            "/api/v1/rooms/112/alert-limit",
+            json={"alert_limit_seconds": 1200},
+            headers=self.admin_headers,
+        )
+        self.assertEqual(res.status_code, 200)
+
+        audit = self.client.get(
+            f"/api/v1/admin/devices/{device_id}/audit",
+            headers=self.admin_headers,
+        )
+        self.assertEqual(audit.status_code, 200)
+        actions = [row["action"] for row in audit.json()]
+        self.assertIn("room_default_limit_changed", actions)
+
+
 if __name__ == "__main__":
     unittest.main()

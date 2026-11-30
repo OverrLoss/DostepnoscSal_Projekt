@@ -189,7 +189,7 @@ Wszystkie endpointy w tej grupie wymagają roli `admin`.
 | `GET /api/v1/admin/devices` | admin | brak | `id`, `name`, `device_type`, `room_id`, `is_active`, `last_seen_at`, `created_at`, `updated_at`, `firmware_version`, `chip_type`, `pair_code_hint` |
 | `POST /api/v1/admin/devices/resolve` | admin | `DeviceResolveRequest` | identyfikacja po krótkim kodzie: `id`, `name`, `device_type`, `room`, `operator`, `is_active`, `pair_code_hint`, `capabilities`; `400 INVALID_DEVICE_CODE`, `404 RESOURCE_NOT_FOUND`, audyt `device_resolved` |
 | `GET /api/v1/admin/devices/{device_id}` | admin | brak | pełna reprezentacja urządzenia (jak `resolve`), `404 RESOURCE_NOT_FOUND` |
-| `GET /api/v1/admin/devices/{device_id}/audit` | admin | brak | ostatnie 100 wpisów `audit_logs` dla urządzenia (z deserializowanym `details`) |
+| `GET /api/v1/admin/devices/{device_id}/audit` | admin | brak | ostatnie 100 wpisów `audit_logs` dla urządzenia **oraz** dla aktualnie przypisanej sali (`resource_type='room'`), z deserializowanym `details` |
 | `POST /api/v1/admin/devices/{device_id}/rotate-token` | admin | brak | nowy `token` jednorazowo, audyt `device_token_rotated` |
 | `POST /api/v1/admin/devices/{device_id}/rotate-pair-code` | admin | brak | nowy `pair_code` jednorazowo, audyt `device_pair_code_rotated` |
 | `PATCH /api/v1/admin/devices/{device_id}` | admin | `UpdateDeviceRequest` | pełna reprezentacja urządzenia; audyt |
