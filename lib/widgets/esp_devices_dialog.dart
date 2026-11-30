@@ -48,9 +48,13 @@ class _EspDevicesDialogState extends State<EspDevicesDialog> {
   }
 
   String _getDeviceType(Map<String, dynamic> dev) {
+    final declared = dev['device_type']?.toString();
+    if (declared != null && (declared == 'kiosk' || declared == 'display')) return declared;
     final name = (dev['name'] as String? ?? '').toLowerCase();
     final id = (dev['id'] as String? ?? '').toLowerCase();
-    if (name.contains('cyd') || name.contains('esp32') || id.contains('cyd') || id.contains('esp32')) {
+    final chip = dev['chip_type']?.toString().toLowerCase() ?? '';
+    if (chip == 'esp32' || name.contains('cyd') || name.contains('esp32') ||
+        id.contains('cyd') || id.contains('esp32')) {
       return 'esp32';
     }
     return 'esp8266';
@@ -639,6 +643,7 @@ class _EspDevicesDialogState extends State<EspDevicesDialog> {
                             final lastSeen = dev['last_seen_at'] as String?;
                             final type = _getDeviceType(dev);
                             final isEsp32 = type == 'esp32';
+                            final isDisplay = type == 'kiosk' || type == 'display';
                             final pairCode = dev['pair_code_hint'] as String?;
 
                             // Find room info if assigned
@@ -669,14 +674,20 @@ class _EspDevicesDialogState extends State<EspDevicesDialog> {
                                   Container(
                                     padding: const EdgeInsets.all(8),
                                     decoration: BoxDecoration(
-                                      color: isEsp32
-                                          ? AppColors.cyan.withValues(alpha: 0.15)
-                                          : AppColors.warning.withValues(alpha: 0.15),
+                                      color: isDisplay
+                                          ? AppColors.primary.withValues(alpha: 0.15)
+                                          : (isEsp32
+                                              ? AppColors.cyan.withValues(alpha: 0.15)
+                                              : AppColors.warning.withValues(alpha: 0.15)),
                                       borderRadius: BorderRadius.circular(4),
                                     ),
                                     child: Icon(
-                                      isEsp32 ? Icons.smart_display : Icons.developer_board,
-                                      color: isEsp32 ? AppColors.cyan : AppColors.warning,
+                                      isDisplay
+                                          ? Icons.tv
+                                          : (isEsp32 ? Icons.smart_display : Icons.developer_board),
+                                      color: isDisplay
+                                          ? AppColors.primary
+                                          : (isEsp32 ? AppColors.cyan : AppColors.warning),
                                       size: 20,
                                     ),
                                   ),
@@ -699,36 +710,44 @@ class _EspDevicesDialogState extends State<EspDevicesDialog> {
                                             Container(
                                               padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
                                               decoration: BoxDecoration(
-                                                color: isEsp32
-                                                    ? AppColors.cyan.withValues(alpha: 0.2)
-                                                    : AppColors.warning.withValues(alpha: 0.2),
+                                                color: isDisplay
+                                                    ? AppColors.primary.withValues(alpha: 0.2)
+                                                    : (isEsp32
+                                                        ? AppColors.cyan.withValues(alpha: 0.2)
+                                                        : AppColors.warning.withValues(alpha: 0.2)),
                                                 borderRadius: BorderRadius.circular(4),
                                               ),
                                               child: Text(
-                                                isEsp32 ? 'ESP32 CYD' : 'ESP8266 Wemos',
+                                                isDisplay
+                                                    ? (type == 'kiosk' ? 'TV / KIOSK' : 'WYŚWIETLACZ')
+                                                    : (isEsp32 ? 'ESP32 CYD' : 'ESP8266 Wemos'),
                                                 style: TextStyle(
-                                                  color: isEsp32 ? AppColors.cyan : AppColors.warning,
+                                                  color: isDisplay
+                                                      ? AppColors.primary
+                                                      : (isEsp32 ? AppColors.cyan : AppColors.warning),
                                                   fontSize: 9,
                                                   fontWeight: FontWeight.bold,
                                                 ),
                                               ),
                                             ),
-                                            const SizedBox(width: 6),
-                                            Container(
-                                              padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
-                                              decoration: BoxDecoration(
-                                                color: AppColors.success.withValues(alpha: 0.15),
-                                                borderRadius: BorderRadius.circular(4),
-                                              ),
-                                              child: const Text(
-                                                'Auto-OTA Aktywne',
-                                                style: TextStyle(
-                                                  color: AppColors.success,
-                                                  fontSize: 9,
-                                                  fontWeight: FontWeight.bold,
+                                            if (!isDisplay) ...[
+                                              const SizedBox(width: 6),
+                                              Container(
+                                                padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
+                                                decoration: BoxDecoration(
+                                                  color: AppColors.success.withValues(alpha: 0.15),
+                                                  borderRadius: BorderRadius.circular(4),
+                                                ),
+                                                child: const Text(
+                                                  'Auto-OTA Aktywne',
+                                                  style: TextStyle(
+                                                    color: AppColors.success,
+                                                    fontSize: 9,
+                                                    fontWeight: FontWeight.bold,
+                                                  ),
                                                 ),
                                               ),
-                                            ),
+                                            ],
                                             if (!isActive) ...[
                                               const SizedBox(width: 6),
                                               Container(

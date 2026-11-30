@@ -958,7 +958,13 @@ class RoomSyncService {
   // Compatibility helpers
   Future<List<Map<String, dynamic>>> getPairingDevices() async {
     final devices = await getDevices();
-    return devices.where((d) => d['room_id'] == null || d['room_id'] == '').toList();
+    // Automatycznie zarejestrowane TV/kioski nie są sterownikami czekającymi
+    // na przypisanie sali — nie mogą pojawiać się jako „ESP w trybie parowania".
+    return devices.where((d) {
+      final type = d['device_type']?.toString() ?? 'controller';
+      final roomId = d['room_id']?.toString() ?? '';
+      return type == 'controller' && roomId.isEmpty;
+    }).toList();
   }
 
   Future<bool> assignDeviceToRoom(String deviceId, {int? roomId, String? roomNumber}) async {
