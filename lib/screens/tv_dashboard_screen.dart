@@ -19,12 +19,16 @@ class _TvDashboardScreenState extends State<TvDashboardScreen> {
   bool _isLoading = true;
   Timer? _clockTimer;
   Timer? _refreshTimer;
+  Timer? _codeRefreshTimer;
   StreamSubscription<DateTime>? _clockSubscription;
+  StreamSubscription<Map<String, dynamic>>? _deviceUpdateSubscription;
   DateTime _now = DateTime.now();
+  String _deviceCode = '';
 
   @override
   void initState() {
     super.initState();
+    _deviceCode = RoomSyncService.instance.deviceCode;
     _loadRooms();
     _clockTimer = Timer.periodic(const Duration(seconds: 1), (_) {
       if (mounted) {
@@ -41,13 +45,28 @@ class _TvDashboardScreenState extends State<TvDashboardScreen> {
     _refreshTimer = Timer.periodic(const Duration(seconds: 3), (_) {
       _loadRooms(silent: true);
     });
+    // Kod jest nadawany przez serwer i może zostać zrotowany w terminalu admina.
+    RoomSyncService.instance.deviceCodeNotifier.addListener(_onDeviceCodeChanged);
+    _deviceUpdateSubscription = RoomSyncService.instance.deviceUpdatedStream.listen((_) {
+      RoomSyncService.instance.refreshThisDeviceCode();
+    });
+    _codeRefreshTimer = Timer.periodic(const Duration(seconds: 30), (_) {
+      RoomSyncService.instance.refreshThisDeviceCode();
+    });
+  }
+
+  void _onDeviceCodeChanged() {
+    if (mounted) setState(() => _deviceCode = RoomSyncService.instance.deviceCode);
   }
 
   @override
   void dispose() {
     _clockTimer?.cancel();
     _clockSubscription?.cancel();
+    _deviceUpdateSubscription?.cancel();
     _refreshTimer?.cancel();
+    _codeRefreshTimer?.cancel();
+    RoomSyncService.instance.deviceCodeNotifier.removeListener(_onDeviceCodeChanged);
     super.dispose();
   }
 
@@ -70,20 +89,42 @@ class _TvDashboardScreenState extends State<TvDashboardScreen> {
     }
   }
 
+  void _showMessage(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+  }
+
   Future<void> _toggleAvailability(Room room) async {
     if (room.id == null) return;
     final sync = RoomSyncService.instance;
+    if (!sync.isLoggedIn) {
+      _showMessage('Zaloguj się, aby zmieniać status sali.');
+      return;
+    }
+    if (sync.isOperator && sync.operatorRoomId != room.number) {
+      _showMessage('Operator może zmieniać wyłącznie przypisaną salę.');
+      return;
+    }
+    if (room.lockStatus && !sync.isAdmin) {
+      _showMessage('Zmiana statusu tej sali jest zablokowana.');
+      return;
+    }
     String? occupantName;
     if (room.isAvailable) {
       final nick = await OccupantNick.load();
-      occupantName = nick.isNotEmpty ? nick : (sync.isLoggedIn ? sync.userDisplayName : null);
+      occupantName = nick.isNotEmpty ? nick : sync.userDisplayName;
     }
-    await RoomDatabaseHelper.instance.toggleAvailability(
+    final success = await RoomDatabaseHelper.instance.toggleAvailability(
       room.id!,
       room.isAvailable,
       roomNumber: room.number,
       occupantName: occupantName,
     );
+    if (!success) {
+      _showMessage(sync.lastErrorMessage.isNotEmpty
+          ? sync.lastErrorMessage
+          : 'Nie udało się zmienić statusu sali.');
+    }
     await _loadRooms(silent: true);
   }
 
@@ -276,6 +317,32 @@ class _TvDashboardScreenState extends State<TvDashboardScreen> {
                   ),
                 ],
               ),
+              if (_deviceCode.isNotEmpty)
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: AppColors.primary.withValues(alpha: 0.15),
+                    borderRadius: BorderRadius.circular(4),
+                    border: Border.all(color: AppColors.primary.withValues(alpha: 0.5)),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.badge_outlined, color: AppColors.primary, size: 13),
+                      const SizedBox(width: 5),
+                      Text(
+                        'KOD: $_deviceCode',
+                        style: const TextStyle(
+                          color: AppColors.primary,
+                          fontSize: 12,
+                          fontWeight: FontWeight.bold,
+                          fontFamily: 'monospace',
+                          letterSpacing: 1.0,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               const SizedBox(width: 16),
               IconButton(
                 tooltip: 'Zamknij widok TV',

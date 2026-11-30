@@ -13,6 +13,7 @@ import '../widgets/diagnostics_dialog.dart';
 import '../widgets/esp_devices_dialog.dart';
 import '../services/app_update_service.dart';
 import 'add_edit_room_screen.dart';
+import 'admin_device_dashboard_screen.dart';
 import 'guide_screen.dart';
 import 'tv_dashboard_screen.dart';
 import '../theme/app_theme.dart';
@@ -40,6 +41,7 @@ class _RoomMainScreenState extends State<RoomMainScreen> {
   List<Room> _rooms = [];
   List<Room> _allRooms = [];
   String? _singleRoom;
+  int _loadToken = 0;
   List<Map<String, dynamic>> _pairingDevices = [];
   bool _isLoading = true;
 
@@ -51,6 +53,45 @@ class _RoomMainScreenState extends State<RoomMainScreen> {
   void _openTvDashboard() {
     Navigator.of(context).push(
       MaterialPageRoute(builder: (_) => const TvDashboardScreen()),
+    );
+  }
+
+  void _openAdminDeviceDashboard() {
+    Navigator.of(context).push(
+      MaterialPageRoute(builder: (_) => const AdminDeviceDashboardScreen()),
+    );
+  }
+
+  Future<void> _showDeviceCodeDialog() async {
+    final sync = RoomSyncService.instance;
+    await sync.refreshThisDeviceCode();
+    if (!mounted) return;
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Kod identyfikacyjny urządzenia'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              sync.deviceCode.isEmpty
+                  ? 'Kod jest przypisywany automatycznie przy pierwszym połączeniu z serwerem.'
+                  : 'Kod tego urządzenia: ${sync.deviceCode}',
+              style: const TextStyle(fontSize: 16, fontFamily: 'monospace'),
+            ),
+            const SizedBox(height: 10),
+            const Text(
+              'Wpisz ten kod w terminalu administratora, aby zarządzać urządzeniem. '
+              'Kod można zmienić tylko z poziomu terminala.',
+              style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(ctx).pop(), child: const Text('Zamknij')),
+        ],
+      ),
     );
   }
 
@@ -128,7 +169,6 @@ class _RoomMainScreenState extends State<RoomMainScreen> {
   void initState() {
     super.initState();
     _loadSavedState();
-    _loadRooms();
     OccupantNick.load().then((nick) {
       if (mounted) setState(() => _myNick = nick);
     });
@@ -161,6 +201,7 @@ class _RoomMainScreenState extends State<RoomMainScreen> {
   }
 
   Future<void> _loadRooms({bool showLoading = true}) async {
+    final token = ++_loadToken;
     if (showLoading && mounted) {
       setState(() => _isLoading = true);
     }
@@ -173,31 +214,35 @@ class _RoomMainScreenState extends State<RoomMainScreen> {
       onlyAvailable: single == null && _statusFilter == 'Wolne' ? true : null,
       onlyOccupied: single == null && _statusFilter == 'Zajęte' ? true : null,
     );
+    // Osobny, nieograniczony odczyt do listy wyboru sali (niezależnie od filtrów).
+    final allOptions = await RoomDatabaseHelper.instance.getRooms();
 
     List<Map<String, dynamic>> pairings = [];
     try {
       pairings = await RoomSyncService.instance.getPairingDevices();
     } catch (_) {}
 
+    if (token != _loadToken || !mounted) return;
+
     List<Room> visibleRooms = rooms;
     if (single != null) {
       visibleRooms = rooms.where((r) => r.number == single).toList();
-      if (visibleRooms.isEmpty && mounted) {
-        // Zapisana sala już nie istnieje — wróć do widoku wszystkich sal.
+      if (visibleRooms.isEmpty) {
+        // Zapisana sala już nie istnieje — wróć do widoku wszystkich sal z filtrami.
         _singleRoom = null;
-        visibleRooms = rooms;
         await _saveCurrentState();
+        if (token != _loadToken) return;
+        await _loadRooms(showLoading: false);
+        return;
       }
     }
 
-    if (mounted) {
-      setState(() {
-        _allRooms = rooms;
-        _rooms = visibleRooms;
-        _pairingDevices = pairings;
-        if (showLoading) _isLoading = false;
-      });
-    }
+    setState(() {
+      _allRooms = allOptions;
+      _rooms = visibleRooms;
+      _pairingDevices = pairings;
+      if (showLoading) _isLoading = false;
+    });
   }
 
   /// Panel operatora: tylko przypisana sala i czynności, które wolno mu wykonać.
@@ -608,6 +653,18 @@ class _RoomMainScreenState extends State<RoomMainScreen> {
   }
 
   Future<void> _setAllFloorAvailability(bool isAvailable) async {
+    final sync = RoomSyncService.instance;
+    if (!sync.isAdmin) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Tylko administrator może zmieniać wszystkie sale.')),
+        );
+      }
+      return;
+    }
+    for (final room in _rooms) {
+      await sync.changeRoomStatus(room.number, isAvailable ? 'free' : 'occupied');
+    }
     await RoomDatabaseHelper.instance.setAllAvailabilityForFloor(
       floor: _selectedFloor,
       isAvailable: isAvailable,
@@ -693,6 +750,14 @@ class _RoomMainScreenState extends State<RoomMainScreen> {
   }
 
   Future<void> _deleteRoom(Room room) async {
+    if (!RoomSyncService.instance.isAdmin) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Tylko administrator może usuwać sale.'), backgroundColor: AppColors.danger),
+        );
+      }
+      return;
+    }
     final confirm = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -717,6 +782,15 @@ class _RoomMainScreenState extends State<RoomMainScreen> {
     );
 
     if (confirm == true) {
+      final deleted = await RoomSyncService.instance.deleteRemoteRoom(room.number);
+      if (!deleted) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Nie udało się usunąć sali na serwerze.'), backgroundColor: AppColors.danger),
+          );
+        }
+        return;
+      }
       await RoomDatabaseHelper.instance.deleteRoomByNumber(room.number);
       _loadRooms();
     }
@@ -1929,6 +2003,23 @@ class _RoomMainScreenState extends State<RoomMainScreen> {
             icon: const Icon(Icons.tv_rounded, color: AppColors.cyan),
             onPressed: _openTvDashboard,
           ),
+          IconButton(
+            tooltip: 'Kod identyfikacyjny tego urządzenia',
+            icon: const Icon(Icons.badge_outlined, color: AppColors.cyan),
+            onPressed: _showDeviceCodeDialog,
+          ),
+          ValueListenableBuilder<Map<String, dynamic>?>(
+            valueListenable: RoomSyncService.instance.authNotifier,
+            builder: (context, user, _) {
+              final isAdmin = user?['role'] == 'admin';
+              if (!isAdmin) return const SizedBox.shrink();
+              return IconButton(
+                tooltip: 'Terminal administratora — zarządzanie urządzeniem po kodzie',
+                icon: const Icon(Icons.admin_panel_settings, color: AppColors.primary),
+                onPressed: _openAdminDeviceDashboard,
+              );
+            },
+          ),
           ValueListenableBuilder<SyncConnectionState>(
             valueListenable: RoomSyncService.instance.connectionNotifier,
             builder: (context, state, _) {
@@ -2006,6 +2097,8 @@ class _RoomMainScreenState extends State<RoomMainScreen> {
             onSelected: (val) {
               if (val == 'tv_dashboard') {
                 _openTvDashboard();
+              } else if (val == 'device_dashboard') {
+                _openAdminDeviceDashboard();
               } else if (val == 'esp_devices') {
                 EspDevicesDialog.show(context);
               } else if (val == 'check_updates') {
@@ -2079,6 +2172,12 @@ class _RoomMainScreenState extends State<RoomMainScreen> {
               if (RoomSyncService.instance.isAdmin) ...[
                 const PopupMenuDivider(),
                 const PopupMenuItem(
+                  value: 'device_dashboard',
+                  child: Row(
+                    children: [
+                      Icon(Icons.admin_panel_settings, color: AppColors.primary, size: 18),
+                      SizedBox(width: 10),
+                      Text('Terminal administratora (po kodzie urządzenia)', style: TextStyle(color: Colors.white)),
                   value: 'guide_events',
                   child: Row(
                     children: [
@@ -2097,17 +2196,17 @@ class _RoomMainScreenState extends State<RoomMainScreen> {
                     Text('Zwolnij wszystkie na tym piętrze', style: TextStyle(color: Colors.white)),
                   ],
                 ),
-              ),
-              const PopupMenuItem(
-                value: 'occupy_all',
-                child: Row(
-                  children: [
-                    Icon(Icons.cancel_outlined, color: AppColors.danger, size: 18),
-                    SizedBox(width: 10),
-                    Text('Zajmij wszystkie na tym piętrze', style: TextStyle(color: Colors.white)),
-                  ],
                 ),
-              ),
+                const PopupMenuItem(
+                  value: 'occupy_all',
+                  child: Row(
+                    children: [
+                      Icon(Icons.cancel_outlined, color: AppColors.danger, size: 18),
+                      SizedBox(width: 10),
+                      Text('Zajmij wszystkie na tym piętrze', style: TextStyle(color: Colors.white)),
+                    ],
+                  ),
+                ),
               const PopupMenuDivider(),
               const PopupMenuItem(
                 value: 'reset',

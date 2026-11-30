@@ -16,6 +16,35 @@ Wpisy w sekcji bieżącej wersji opisują zmiany wprowadzone bez podnoszenia num
 - Przydział wolnych sal dla oprowadzających (warstwa serwerowa): rola `guide`, `guide_id` w sesjach, endpointy `guide/me|assign|next|release` oraz `admin/guides`, audyt i WS. Konflikt zajęcia sali zwraca 409 zamiast 500.
 - Globalny przełącznik `guide_assignments_enabled` w ustawieniach systemu — po wyłączeniu endpointy `guide/*` zwracają 403 `FEATURE_DISABLED`.
 - Testy kontraktu przydziału na tymczasowej bazie przez `DB_PATH` (`server/test_guide_contract.py`).
+- Identyfikacja urządzeń krótkim kodem: nowe pola `device_type`/`pair_code_hash`/`pair_code_hint`, endpointy `resolve`/`get`/`audit`/rotacji kodu i tokenu, kod w widoku TV i panelu sterowników, dashboard administratora z zakładkami (status, limity, blokady, przypisanie, token i operator, audyt). Bez kamery i nowych zależności.
+- Testy kontraktu API: izolacja bazy przez `DB_PATH`, aktualizacja numerów sal po migracjach (`Aula 103_104`), zgodność oczekiwań dla gościa (`403 FORBIDDEN`) oraz nowe przypadki identyfikacji i rotacji urządzenia.
+- Automatyczne przypisywanie kodu TV/kiosk przez serwer (`POST /api/v1/public/devices/claim`, `GET /public/devices/{client_id}/code`), odświeżanie kodu na wyświetlaczu po rotacji oraz wydzielony terminal administratora w nagłówku i menu; usunięto ręczne ustawianie kodu na TV.
+- Naprawa: kod TV jest ponawiany (`claim`) gdy serwer był niedostępny przy starcie lub gdy zmieniono adres serwera; zapis do pamięci następuje dopiero po udanym zapisie w preferencjach, a widok TV odświeża się natychmiast przez notifier.
+- Naprawa: automatycznie zarejestrowane TV/kioski nie są już pokazywane jako sterowniki ESP w trybie parowania; panel sterowników klasyfikuje urządzenia po `device_type`, nie po nazwie, i nie oznacza kiosków etykietą Auto-OTA.
+- Naprawa: publiczny `POST /public/devices/claim` jest odporny na równoległe żądania z tym samym `client_id` i na kolizję kodu — zamiast 500 zwraca idempotentny wynik lub 409 po wyczerpaniu prób.
+- Naprawa: pole limitu w terminalu administratora jest inicjowane z `default_alert_limit_seconds` sali — zapis bez edycji nie obniża już limitu do 900 s.
+- Naprawa: zapis blokad i limitu jest wstrzymywany, gdy dane sali nie zostały pobrane; PATCH blokad wysyła tylko jawnie zmienione flagi zamiast zerować pozostałe.
+- Naprawa: zmiana kodu w terminalu unieważnia dane poprzedniego urządzenia, a po zmianie przypisania sali terminal ponownie ładuje jej limit i blokady.
+- Naprawa: rotacja kodu i usunięcie urządzenia wysyłają publiczne zdarzenie WS `device.updated` (bez kodu i tokenu); TV natychmiast ponawia odczyt kodu zamiast czekać do 30 s.
+- Naprawa: `capabilities` są egzekwowane — urządzenia `kiosk`/`display` z tokenem nie mogą już zmieniać statusu ani limitu sali (`403 FORBIDDEN`); dodano przypadek API-24.
+- Naprawa: audyt urządzenia uwzględnia również operacje wykonane na przypisanej sali (zmiany limitu, blokad, statusu); dodano API-25 i stabilne sortowanie wpisów z tej samej sekundy.
+- Naprawa: ikona terminala administratora znika natychmiast po wygaśnięciu sesji (subskrypcja `authNotifier` zamiast jednorazowego odczytu `isAdmin`).
+- Dokumentacja funkcji kodu: spójny opis `pair_code_hash`/`pair_code_hint` i jednorazowości tokenu, scenariusze QR-04…QR-10 zgodne z faktycznymi nazwami i statusami, komunikat po rotacji kodu informuje o automatycznym odświeżeniu.
+- Testy kontraktu API-26…API-28: normalizacja i walidacja długości kodu, `403`/`401` na endpointach admina, `404` dla nieistniejącego urządzenia oraz asercje braku tokenu/kodu/hashy w audycie.
+- Naprawa (zastana): `PATCH /api/v1/rooms/{id}/alert-limit` odrzuca teraz gościa (`401 UNAUTHENTICATED`); dodano API-29 i poprawiono kontrakt API.
+- Naprawa (zastana): sekcja wyboru limitu w panelu sali jest ukryta dla gościa.
+- Naprawa (zastana): tryb TV nie pozwala już gościowi ani operatorowi obcej sali zmieniać statusu; respektuje blokadę `lock_status` i pokazuje błąd odrzucony przez serwer.
+- Naprawa (zastana): „Zajmij wszystkie na piętrze" jest dostępne tylko dla administratora i wysyła zmiany statusu na serwer zamiast modyfikować wyłącznie lokalną bazę.
+- Naprawa (zastana): usuwanie sali wymaga roli administratora i wywołuje usunięcie na serwerze przed usunięciem lokalnym; brak błędu serwera blokuje zmianę.
+- Naprawa (zastana): `Authorization: Bearer` bez tokenu nie powoduje już `IndexError`/500 — bezpieczne parsowanie, `401 UNAUTHENTICATED`; dodano API-30.
+- Naprawa (zastana): przełącznik „Jedna sala" — lista wyboru i wybór sali używają listy nieograniczonej, reset nieistniejącej sali przywraca filtry, a podwójne ładowanie i wyścigi są zabezpieczone tokenem sekwencji.
+- Naprawa (zastana): operator ma podgląd wszystkich sal w API (`/rooms`, `/rooms/{id}`, `sessions`, `alerts`); mutacje nadal ograniczone do przypisanej sali.
+- Naprawa (zastana): bezpieczne wyświetlanie `last_seen_at` w panelu sterowników — nie rzuca `RangeError` dla krótkich znaczników czasu.
+- Naprawa (zastana): `X-Request-ID` jest faktycznie dodawane do odpowiedzi (nagłówek) i pasuje do `request_id` w błędach; API-31.
+- Dokumentacja: `DB_PATH` konfigurowalny, firmware ESP8266 `1.3.10`, usunięte odniesienia do nieistniejących `PRZYGOTUJ_KOMPUTER.bat`/`run_server_and_tunnel.bat`.
+- Naprawa (zastana): nieistniejące `room_id` przy rejestracji i przypisaniu urządzenia zwraca `400`, nie `500`; API-32.
+- Naprawa (zastana): spójność operatora — `rooms.operator_id` synchronizowane z `users.room_id`, czyszczone przy zmianie roli/sali; operator w dashboardzie urządzenia czytany z aktualnych danych; domyślne konta seedują przypisanie.
+- Naprawa (zastana): `POST /api/v1/device/alert-limit` sprawdza `max_alert_limit_seconds` (`ALERT_LIMIT_EXCEEDS_MAXIMUM`); API-33; usunięto rozjazd w dokumentacji.
 - UI: ekran oprowadzającego z przydziałem sali, przyciskami „Następna sala"/„Zakończ" i „Nowy oprowadzający".
 - Logowanie w zakładkach włączane przez admina: oprowadzający (tylko hasło, numer przypisywany raz na urządzenie), operator (lista sal + wspólne hasło), admin (login + hasło). Tryb klasyczny z szybkimi profilami testowymi zachowany.
 - Ustawienia logowania (tryb i hasła wspólne) w panelu administracyjnym; hasła zapisywane jako hashe i nie zwracane w API.

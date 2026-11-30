@@ -233,8 +233,9 @@ void showRoomDetailSheet({
                     const SizedBox(height: 14),
                   ],
 
-                  // Time Limit Selector for this Room
-                  Container(
+                  // Time Limit Selector for this Room — gość ma tylko podgląd.
+                  if (sync.isLoggedIn)
+                    Container(
                     width: double.infinity,
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(

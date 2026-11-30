@@ -89,6 +89,36 @@ def verify_password(password: str, stored_hash: str) -> bool:
 def hash_token(token: str) -> str:
     return hashlib.sha256(token.encode("utf-8")).hexdigest()
 
+DEVICE_TYPES = ("controller", "kiosk", "display")
+PAIR_CODE_ALPHABET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ"
+PAIR_CODE_LENGTH = 6
+
+def normalize_pair_code(code: str) -> str:
+    return re.sub(r"[^A-Z0-9]", "", (code or "").upper())
+
+def is_valid_pair_code(code: str) -> bool:
+    return (
+        len(code) == PAIR_CODE_LENGTH
+        and all(char in PAIR_CODE_ALPHABET for char in code)
+    )
+
+def new_pair_code(cursor: sqlite3.Cursor) -> str:
+    """Generuje nieużywany, krótki kod identyfikacyjny urządzenia."""
+    for _ in range(50):
+        code = "".join(secrets.choice(PAIR_CODE_ALPHABET) for _ in range(PAIR_CODE_LENGTH))
+        exists = cursor.execute(
+            "SELECT 1 FROM devices WHERE pair_code_hash = ?",
+            (hash_token(code),)
+        ).fetchone()
+        if not exists:
+            return code
+    raise RuntimeError("Nie udało się wygenerować unikalnego kodu urządzenia.")
+
+def room_exists(db: sqlite3.Connection, room_id: Optional[str]) -> bool:
+    if not room_id:
+        return False
+    return db.execute("SELECT 1 FROM rooms WHERE id = ?", (room_id,)).fetchone() is not None
+
 def get_primary_lan_ip() -> str:
     try:
         s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
@@ -363,6 +393,30 @@ def init_db():
         cursor.execute("ALTER TABLE devices ADD COLUMN firmware_version TEXT DEFAULT '1.0.0'")
     if "chip_type" not in dev_cols:
         cursor.execute("ALTER TABLE devices ADD COLUMN chip_type TEXT DEFAULT 'esp32'")
+    dev_cols = {row["name"] for row in cursor.execute("PRAGMA table_info(devices)").fetchall()}
+    if "device_type" not in dev_cols:
+        cursor.execute("ALTER TABLE devices ADD COLUMN device_type TEXT NOT NULL DEFAULT 'controller'")
+    if "pair_code_hash" not in dev_cols:
+        cursor.execute("ALTER TABLE devices ADD COLUMN pair_code_hash TEXT")
+    if "pair_code_hint" not in dev_cols:
+        cursor.execute("ALTER TABLE devices ADD COLUMN pair_code_hint TEXT")
+    if "client_id" not in dev_cols:
+        cursor.execute("ALTER TABLE devices ADD COLUMN client_id TEXT")
+    cursor.execute(
+        "CREATE UNIQUE INDEX IF NOT EXISTS idx_devices_pair_code_hash "
+        "ON devices(pair_code_hash) WHERE pair_code_hash IS NOT NULL"
+    )
+    cursor.execute(
+        "CREATE UNIQUE INDEX IF NOT EXISTS idx_devices_client_id "
+        "ON devices(client_id) WHERE client_id IS NOT NULL"
+    )
+    for row in cursor.execute("SELECT id, pair_code_hash FROM devices").fetchall():
+        if not row["pair_code_hash"]:
+            code = new_pair_code(cursor)
+            cursor.execute(
+                "UPDATE devices SET pair_code_hash = ?, pair_code_hint = ? WHERE id = ?",
+                (hash_token(code), code, row["id"])
+            )
 
     # 5. Occupancy Sessions
     cursor.execute("""
@@ -707,10 +761,12 @@ def init_db():
         op_pass = hash_password("operator123")
         for room_no in ["Aula 103_104", "Aula 111", "Garaż"]:
             login_name = "operator_104" if room_no == "Aula 103_104" else operator_login(room_no)
+            op_id = str(uuid.uuid4())
             cursor.execute("""
                 INSERT INTO users (id, username, password_hash, display_name, role, room_id, is_active, created_at, updated_at)
                 VALUES (?, ?, ?, ?, ?, ?, 1, ?, ?)
-            """, (str(uuid.uuid4()), login_name, op_pass, f"Operator Sali {room_no}", "operator", room_no, now, now))
+            """, (op_id, login_name, op_pass, f"Operator Sali {room_no}", "operator", room_no, now, now))
+            cursor.execute("UPDATE rooms SET operator_id = ? WHERE id = ?", (op_id, room_no))
         conn.commit()
         print("[DB] Seeded default administrator (admin / admin123) and sample operators.")
 
@@ -727,10 +783,12 @@ def init_db():
         for token, name, r_id in default_devices:
             dev_id = str(uuid.uuid4())
             token_h = hash_token(token)
+            pair_code = new_pair_code(cursor)
             cursor.execute("""
-                INSERT INTO devices (id, name, token_hash, room_id, is_active, last_seen_at, created_at, updated_at)
-                VALUES (?, ?, ?, ?, 1, ?, ?, ?)
-            """, (dev_id, name, token_h, r_id, now, now, now))
+                INSERT INTO devices (id, name, token_hash, room_id, is_active, last_seen_at, created_at, updated_at,
+                                     device_type, pair_code_hash, pair_code_hint)
+                VALUES (?, ?, ?, ?, 1, ?, ?, ?, 'controller', ?, ?)
+            """, (dev_id, name, token_h, r_id, now, now, now, hash_token(pair_code), pair_code))
             cursor.execute("UPDATE rooms SET device_id = ? WHERE id = ?", (dev_id, r_id))
         conn.commit()
         print("[DB] Seeded default hardware controller tokens.")
@@ -835,13 +893,23 @@ async def domain_exception_handler(request: Request, exc: DomainException):
 async def add_request_id(request: Request, call_next):
     request.state.request_id = str(uuid.uuid4())
     response = await call_next(request)
+    response.headers["X-Request-ID"] = request.state.request_id
     return response
 
 # Dependency: Authentication
-def get_current_user_optional(authorization: Optional[str] = Header(None), db: sqlite3.Connection = Depends(get_db)):
-    if not authorization or not authorization.startswith("Bearer "):
+def extract_bearer_token(authorization: Optional[str]) -> Optional[str]:
+    if not authorization:
         return None
-    token = authorization.split(" ")[1]
+    parts = authorization.split(" ", 1)
+    if len(parts) != 2 or parts[0].lower() != "bearer":
+        return None
+    token = parts[1].strip()
+    return token or None
+
+def get_current_user_optional(authorization: Optional[str] = Header(None), db: sqlite3.Connection = Depends(get_db)):
+    token = extract_bearer_token(authorization)
+    if not token:
+        return None
     cursor = db.cursor()
     cursor.execute("""
         SELECT u.* FROM auth_tokens t
@@ -883,8 +951,8 @@ def get_current_device_optional(
     token = None
     if x_device_token:
         token = x_device_token
-    elif authorization and authorization.startswith("Bearer "):
-        token = authorization.split(" ")[1]
+    else:
+        token = extract_bearer_token(authorization)
     
     if not token:
         return None
@@ -1091,8 +1159,60 @@ async def startup_event():
     asyncio.create_task(clock_tick_loop())
 
 # ==============================================================================
-# 6.1 Publiczny podgląd sal
+# 6.1 Publiczny podgląd sal i rejestracja wyświetlaczy
 # ==============================================================================
+class DeviceClaimRequest(BaseModel):
+    client_id: str = Field(..., min_length=8, max_length=64, pattern=r"^[A-Za-z0-9_-]+$")
+    name: Optional[str] = Field(None, max_length=80)
+    device_type: Optional[str] = "kiosk"
+
+@app.post("/api/v1/public/devices/claim", tags=["Public"])
+def claim_device(req: DeviceClaimRequest, db: sqlite3.Connection = Depends(get_db)):
+    """Rejestracja wyświetlacza/TV bez konta — kod identyfikacyjny nadaje serwer."""
+    device_type = (req.device_type or "kiosk").lower()
+    if device_type not in DEVICE_TYPES:
+        raise DomainException(400, "INVALID_DEVICE_TYPE", "Nieprawidłowy typ urządzenia.")
+    cursor = db.cursor()
+    now = utc_now()
+    name = (req.name or "").strip()[:80] or "TV / Kiosk"
+    # SELECT + INSERT muszą być odporne na równoległe claimy tego samego
+    # client_id oraz na kolizję wygenerowanego kodu (oba mają unikalny indeks).
+    for _ in range(5):
+        dev = cursor.execute("SELECT * FROM devices WHERE client_id = ?", (req.client_id,)).fetchone()
+        if dev:
+            return {
+                "device_id": dev["id"],
+                "name": dev["name"],
+                "device_type": dev["device_type"],
+                "pair_code": dev["pair_code_hint"],
+            }
+        pair_code = new_pair_code(cursor)
+        device_id = str(uuid.uuid4())
+        try:
+            cursor.execute("""
+                INSERT INTO devices (id, name, token_hash, room_id, is_active, last_seen_at, created_at, updated_at,
+                                     device_type, pair_code_hash, pair_code_hint, client_id)
+                VALUES (?, ?, ?, NULL, 1, NULL, ?, ?, ?, ?, ?, ?)
+            """, (
+                device_id, name, hash_token(secrets.token_hex(20)), now, now,
+                device_type, hash_token(pair_code), pair_code, req.client_id,
+            ))
+            db.commit()
+        except sqlite3.IntegrityError:
+            db.rollback()
+            continue
+        log_audit(db, "device", req.client_id, "device_claimed", "device", device_id, {"device_type": device_type})
+        return {"device_id": device_id, "name": name, "device_type": device_type, "pair_code": pair_code}
+    raise DomainException(409, "CONFLICT", "Nie udało się zarejestrować urządzenia — spróbuj ponownie.")
+
+@app.get("/api/v1/public/devices/{client_id}/code", tags=["Public"])
+def get_device_code(client_id: str, db: sqlite3.Connection = Depends(get_db)):
+    """Aktualny kod wyświetlacza — używany do odświeżenia po rotacji z panelu admina."""
+    dev = db.execute("SELECT pair_code_hint FROM devices WHERE client_id = ?", (client_id,)).fetchone()
+    if not dev:
+        raise DomainException(404, "RESOURCE_NOT_FOUND", "Urządzenie nie istnieje.")
+    return {"pair_code": dev["pair_code_hint"]}
+
 @app.get("/api/v1/public/rooms", tags=["Public"])
 def get_public_rooms(floor: Optional[str] = None, db: sqlite3.Connection = Depends(get_db)):
     cursor = db.cursor()
@@ -1423,12 +1543,7 @@ def get_rooms_detailed(user: sqlite3.Row = Depends(require_current_user), db: sq
         LEFT JOIN occupancy_sessions s ON r.id = s.room_id AND s.ended_at IS NULL
     """
     params = []
-    # Operator sees only assigned room
-    if user["role"] == "operator":
-        if not user["room_id"]:
-            return []
-        query += " WHERE r.id = ?"
-        params.append(user["room_id"])
+    # Operator widzi wszystkie sale (odczyt); zmiany nadal tylko w przypisanej sali.
     query += " ORDER BY r.sortOrder ASC, r.id ASC"
 
     cursor.execute(query, params)
@@ -1479,9 +1594,8 @@ def get_rooms_detailed(user: sqlite3.Row = Depends(require_current_user), db: sq
 
 @app.get("/api/v1/rooms/{room_id}", tags=["Rooms"])
 def get_room_detailed(room_id: str, user: sqlite3.Row = Depends(require_current_user), db: sqlite3.Connection = Depends(get_db)):
-    if user["role"] == "operator" and user["room_id"] != room_id:
-        raise DomainException(403, "FORBIDDEN", "Brak uprawnień do przeglądania tej sali.")
-    
+    # Operator ma podgląd wszystkich sal; zmiany nadal ograniczone do przypisanej sali.
+
     cursor = db.cursor()
     cursor.execute("""
         SELECT r.*, 
@@ -2004,9 +2118,7 @@ async def admin_release_guide(guide_id: str, admin: sqlite3.Row = Depends(requir
 
 @app.get("/api/v1/rooms/{room_id}/sessions", tags=["Rooms"])
 def get_room_sessions(room_id: str, user: sqlite3.Row = Depends(require_current_user), db: sqlite3.Connection = Depends(get_db)):
-    if user["role"] == "operator" and user["room_id"] != room_id:
-        raise DomainException(403, "FORBIDDEN", "Brak uprawnień do przeglądania historii tej sali.")
-    
+
     cursor = db.cursor()
     cursor.execute("SELECT * FROM occupancy_sessions WHERE room_id = ? ORDER BY started_at DESC LIMIT 50", (room_id,))
     rows = cursor.fetchall()
@@ -2014,9 +2126,7 @@ def get_room_sessions(room_id: str, user: sqlite3.Row = Depends(require_current_
 
 @app.get("/api/v1/rooms/{room_id}/alerts", tags=["Rooms"])
 def get_room_alerts(room_id: str, user: sqlite3.Row = Depends(require_current_user), db: sqlite3.Connection = Depends(get_db)):
-    if user["role"] == "operator" and user["room_id"] != room_id:
-        raise DomainException(403, "FORBIDDEN", "Brak uprawnień.")
-    
+
     cursor = db.cursor()
     cursor.execute("SELECT * FROM alerts WHERE room_id = ? ORDER BY triggered_at DESC LIMIT 50", (room_id,))
     rows = cursor.fetchall()
@@ -2038,6 +2148,8 @@ async def update_room_default_limit(
     device: Optional[sqlite3.Row] = Depends(get_current_device_optional),
     db: sqlite3.Connection = Depends(get_db)
 ):
+    if not user and not device:
+        raise DomainException(401, "UNAUTHENTICATED", "Wymagane uwierzytelnienie użytkownika lub urządzenia.")
     if user and user["role"] == "operator" and user["room_id"] != room_id:
         raise DomainException(403, "FORBIDDEN", "Operator może zmieniać limit wyłącznie swojej sali.")
     ensure_room_unlocked(db, room_id, "lock_info", user)
@@ -2443,10 +2555,11 @@ def update_user_admin(user_id: str, req: UpdateUserRequest, admin: sqlite3.Row =
             raise DomainException(400, "VALIDATION_ERROR", "Nieprawidłowa rola użytkownika.")
         fields.append("role = ?")
         values.append(req.role)
+    new_role = req.role if req.role is not None else user["role"]
+    effective_room_id = req.room_id if req.room_id is not None else user["room_id"]
     if req.room_id is not None:
         fields.append("room_id = ?")
         values.append(req.room_id)
-        cursor.execute("UPDATE rooms SET operator_id = ? WHERE id = ?", (user_id, req.room_id))
     if req.is_active is not None:
         fields.append("is_active = ?")
         values.append(1 if req.is_active else 0)
@@ -2459,6 +2572,11 @@ def update_user_admin(user_id: str, req: UpdateUserRequest, admin: sqlite3.Row =
         values.append(utc_now())
         values.append(user_id)
         cursor.execute(f"UPDATE users SET {', '.join(fields)} WHERE id = ?", values)
+        db.commit()
+        # Synchronizuj rooms.operator_id z users.room_id i rolą.
+        cursor.execute("UPDATE rooms SET operator_id = NULL WHERE operator_id = ?", (user_id,))
+        if new_role == "operator" and effective_room_id:
+            cursor.execute("UPDATE rooms SET operator_id = ? WHERE id = ?", (user_id, effective_room_id))
         db.commit()
         log_audit(db, "user", admin["id"], "user_updated", "user", user_id)
 
@@ -2485,46 +2603,184 @@ def reset_user_password(user_id: str, req: PasswordResetRequest, admin: sqlite3.
 # ==============================================================================
 # 6.6 Urządzenia ESP8266
 # ==============================================================================
+def device_payload(db: sqlite3.Connection, dev: sqlite3.Row) -> Dict[str, Any]:
+    """Reprezentacja urządzenia używana przez panel administratora."""
+    room = None
+    operator = None
+    if dev["room_id"]:
+        room_row = db.execute(
+            "SELECT id, name, floor, status, is_break, operator_id FROM rooms WHERE id = ?",
+            (dev["room_id"],)
+        ).fetchone()
+        if room_row:
+            room = {
+                "id": room_row["id"],
+                "name": room_row["name"],
+                "floor": room_row["floor"],
+                "status": room_row["status"],
+                "is_break": bool(room_row["is_break"]),
+            }
+            user = db.execute(
+                "SELECT id, username, display_name FROM users "
+                "WHERE (id = ? OR (room_id = ? AND role = 'operator')) AND is_active = 1",
+                (room_row["operator_id"], room_row["id"])
+            ).fetchone()
+            if user:
+                operator = dict(user)
+    device_type = dev["device_type"]
+    return {
+        "id": dev["id"],
+        "name": dev["name"],
+        "device_type": device_type,
+        "room_id": dev["room_id"],
+        "room": room,
+        "operator": operator,
+        "is_active": bool(dev["is_active"]),
+        "last_seen_at": dev["last_seen_at"],
+        "created_at": dev["created_at"],
+        "updated_at": dev["updated_at"],
+        "firmware_version": dev["firmware_version"],
+        "chip_type": dev["chip_type"],
+        "pair_code_hint": dev["pair_code_hint"],
+        "capabilities": {
+            "can_set_status": device_type == "controller",
+            "can_show_only": device_type in ("kiosk", "display"),
+        },
+    }
+
 class RegisterDeviceRequest(BaseModel):
     name: str
     room_id: Optional[str] = None
+    device_type: Optional[str] = None
 
 @app.post("/api/v1/admin/devices", tags=["Devices"])
 def register_device(req: RegisterDeviceRequest, admin: sqlite3.Row = Depends(require_admin), db: sqlite3.Connection = Depends(get_db)):
+    device_type = (req.device_type or "controller").lower()
+    if device_type not in DEVICE_TYPES:
+        raise DomainException(400, "INVALID_DEVICE_TYPE", "Nieprawidłowy typ urządzenia.")
+    if req.room_id and not room_exists(db, req.room_id):
+        raise DomainException(400, "VALIDATION_ERROR", "Sala nie istnieje.")
+
     raw_token = secrets.token_hex(20)
     token_h = hash_token(raw_token)
     device_id = str(uuid.uuid4())
     now = utc_now()
 
     cursor = db.cursor()
+    pair_code = new_pair_code(cursor)
     cursor.execute("""
-        INSERT INTO devices (id, name, token_hash, room_id, is_active, last_seen_at, created_at, updated_at)
-        VALUES (?, ?, ?, ?, 1, NULL, ?, ?)
-    """, (device_id, req.name, token_h, req.room_id, now, now))
+        INSERT INTO devices (id, name, token_hash, room_id, is_active, last_seen_at, created_at, updated_at,
+                             device_type, pair_code_hash, pair_code_hint)
+        VALUES (?, ?, ?, ?, 1, NULL, ?, ?, ?, ?, ?)
+    """, (device_id, req.name, token_h, req.room_id, now, now, device_type, hash_token(pair_code), pair_code))
 
     if req.room_id:
         cursor.execute("UPDATE rooms SET device_id = ? WHERE id = ?", (device_id, req.room_id))
 
     db.commit()
-    log_audit(db, "user", admin["id"], "device_registered", "device", device_id, {"name": req.name, "room_id": req.room_id})
+    log_audit(db, "user", admin["id"], "device_registered", "device", device_id,
+              {"name": req.name, "room_id": req.room_id, "device_type": device_type})
 
     return {
         "status": "success",
         "device_id": device_id,
         "name": req.name,
+        "device_type": device_type,
+        "pair_code": pair_code,
         "token": raw_token # Only returned once at registration
     }
 
 @app.get("/api/v1/admin/devices", tags=["Devices"])
 def list_devices(admin: sqlite3.Row = Depends(require_admin), db: sqlite3.Connection = Depends(get_db)):
     cursor = db.cursor()
-    cursor.execute("SELECT id, name, room_id, is_active, last_seen_at, created_at, updated_at FROM devices")
+    cursor.execute("""
+        SELECT id, name, device_type, room_id, is_active, last_seen_at, created_at, updated_at,
+               firmware_version, chip_type, pair_code_hint
+        FROM devices
+    """)
     return [dict(r) for r in cursor.fetchall()]
+
+class DeviceResolveRequest(BaseModel):
+    code: str = Field(..., min_length=4, max_length=32)
+
+@app.post("/api/v1/admin/devices/resolve", tags=["Devices"])
+def resolve_device(req: DeviceResolveRequest, admin: sqlite3.Row = Depends(require_admin), db: sqlite3.Connection = Depends(get_db)):
+    code = normalize_pair_code(req.code)
+    if not is_valid_pair_code(code):
+        raise DomainException(400, "INVALID_DEVICE_CODE", "Nieprawidłowy kod urządzenia.")
+    dev = db.execute("SELECT * FROM devices WHERE pair_code_hash = ?", (hash_token(code),)).fetchone()
+    if not dev:
+        raise DomainException(404, "RESOURCE_NOT_FOUND", "Nie znaleziono urządzenia o podanym kodzie.")
+    log_audit(db, "user", admin["id"], "device_resolved", "device", dev["id"], {"channel": "code"})
+    return device_payload(db, dev)
+
+@app.get("/api/v1/admin/devices/{device_id}", tags=["Devices"])
+def get_device(device_id: str, admin: sqlite3.Row = Depends(require_admin), db: sqlite3.Connection = Depends(get_db)):
+    dev = db.execute("SELECT * FROM devices WHERE id = ?", (device_id,)).fetchone()
+    if not dev:
+        raise DomainException(404, "RESOURCE_NOT_FOUND", "Urządzenie nie istnieje.")
+    return device_payload(db, dev)
+
+@app.get("/api/v1/admin/devices/{device_id}/audit", tags=["Devices"])
+def get_device_audit(device_id: str, admin: sqlite3.Row = Depends(require_admin), db: sqlite3.Connection = Depends(get_db)):
+    dev = db.execute("SELECT 1 FROM devices WHERE id = ?", (device_id,)).fetchone()
+    if not dev:
+        raise DomainException(404, "RESOURCE_NOT_FOUND", "Urządzenie nie istnieje.")
+    rows = db.execute("""
+        SELECT id, created_at, actor_type, actor_id, action, resource_type, resource_id, details
+        FROM audit_logs
+        WHERE (resource_type = 'device' AND resource_id = ?)
+           OR (resource_type = 'room' AND resource_id IN (
+               SELECT room_id FROM devices WHERE id = ? AND room_id IS NOT NULL
+           ))
+        ORDER BY created_at DESC, rowid DESC
+        LIMIT 100
+    """, (device_id, device_id)).fetchall()
+    result = []
+    for row in rows:
+        item = dict(row)
+        try:
+            item["details"] = json.loads(item["details"] or "{}")
+        except (ValueError, TypeError):
+            item["details"] = {}
+        result.append(item)
+    return result
+
+@app.post("/api/v1/admin/devices/{device_id}/rotate-token", tags=["Devices"])
+def rotate_device_token(device_id: str, admin: sqlite3.Row = Depends(require_admin), db: sqlite3.Connection = Depends(get_db)):
+    dev = db.execute("SELECT 1 FROM devices WHERE id = ?", (device_id,)).fetchone()
+    if not dev:
+        raise DomainException(404, "RESOURCE_NOT_FOUND", "Urządzenie nie istnieje.")
+    raw_token = secrets.token_hex(20)
+    db.execute(
+        "UPDATE devices SET token_hash = ?, updated_at = ? WHERE id = ?",
+        (hash_token(raw_token), utc_now(), device_id)
+    )
+    db.commit()
+    log_audit(db, "user", admin["id"], "device_token_rotated", "device", device_id, {})
+    return {"status": "success", "device_id": device_id, "token": raw_token}
+
+@app.post("/api/v1/admin/devices/{device_id}/rotate-pair-code", tags=["Devices"])
+async def rotate_device_pair_code(device_id: str, admin: sqlite3.Row = Depends(require_admin), db: sqlite3.Connection = Depends(get_db)):
+    cursor = db.cursor()
+    dev = cursor.execute("SELECT 1 FROM devices WHERE id = ?", (device_id,)).fetchone()
+    if not dev:
+        raise DomainException(404, "RESOURCE_NOT_FOUND", "Urządzenie nie istnieje.")
+    pair_code = new_pair_code(cursor)
+    cursor.execute(
+        "UPDATE devices SET pair_code_hash = ?, pair_code_hint = ?, updated_at = ? WHERE id = ?",
+        (hash_token(pair_code), pair_code, utc_now(), device_id)
+    )
+    db.commit()
+    log_audit(db, "user", admin["id"], "device_pair_code_rotated", "device", device_id, {})
+    await broadcast_ws_event("device.updated", {"device_id": device_id, "reason": "pair_code_rotated"})
+    return {"status": "success", "device_id": device_id, "pair_code": pair_code}
 
 class UpdateDeviceRequest(BaseModel):
     name: Optional[str] = None
     room_id: Optional[str] = None
     is_active: Optional[bool] = None
+    device_type: Optional[str] = None
 
 @app.patch("/api/v1/admin/devices/{device_id}", tags=["Devices"])
 def update_device(device_id: str, req: UpdateDeviceRequest, admin: sqlite3.Row = Depends(require_admin), db: sqlite3.Connection = Depends(get_db)):
@@ -2540,6 +2796,8 @@ def update_device(device_id: str, req: UpdateDeviceRequest, admin: sqlite3.Row =
         fields.append("name = ?")
         params.append(req.name)
     if req.room_id is not None:
+        if req.room_id and not room_exists(db, req.room_id):
+            raise DomainException(400, "VALIDATION_ERROR", "Sala nie istnieje.")
         fields.append("room_id = ?")
         params.append(req.room_id)
         cursor.execute("UPDATE rooms SET device_id = NULL WHERE device_id = ?", (device_id,))
@@ -2548,6 +2806,12 @@ def update_device(device_id: str, req: UpdateDeviceRequest, admin: sqlite3.Row =
     if req.is_active is not None:
         fields.append("is_active = ?")
         params.append(1 if req.is_active else 0)
+    if req.device_type is not None:
+        device_type = req.device_type.lower()
+        if device_type not in DEVICE_TYPES:
+            raise DomainException(400, "INVALID_DEVICE_TYPE", "Nieprawidłowy typ urządzenia.")
+        fields.append("device_type = ?")
+        params.append(device_type)
     
     if fields:
         fields.append("updated_at = ?")
@@ -2556,12 +2820,12 @@ def update_device(device_id: str, req: UpdateDeviceRequest, admin: sqlite3.Row =
         cursor.execute(f"UPDATE devices SET {', '.join(fields)} WHERE id = ?", params)
         db.commit()
     
-    log_audit(db, "user", admin["id"], "device_updated", "device", device_id, req.dict(exclude_unset=True))
-    cursor.execute("SELECT id, name, room_id, is_active, last_seen_at, created_at, updated_at FROM devices WHERE id = ?", (device_id,))
-    return dict(cursor.fetchone())
+    log_audit(db, "user", admin["id"], "device_updated", "device", device_id, req.model_dump(exclude_unset=True))
+    updated = db.execute("SELECT * FROM devices WHERE id = ?", (device_id,)).fetchone()
+    return device_payload(db, updated)
 
 @app.delete("/api/v1/admin/devices/{device_id}", tags=["Devices"])
-def delete_device(device_id: str, admin: sqlite3.Row = Depends(require_admin), db: sqlite3.Connection = Depends(get_db)):
+async def delete_device(device_id: str, admin: sqlite3.Row = Depends(require_admin), db: sqlite3.Connection = Depends(get_db)):
     cursor = db.cursor()
     cursor.execute("SELECT * FROM devices WHERE id = ?", (device_id,))
     dev = cursor.fetchone()
@@ -2571,6 +2835,7 @@ def delete_device(device_id: str, admin: sqlite3.Row = Depends(require_admin), d
     cursor.execute("DELETE FROM devices WHERE id = ?", (device_id,))
     db.commit()
     log_audit(db, "user", admin["id"], "device_deleted", "device", device_id, {"name": dev["name"]})
+    await broadcast_ws_event("device.updated", {"device_id": device_id, "reason": "deleted"})
     return {"status": "success", "message": "Urządzenie zostało usunięte."}
 
 @app.get("/api/v1/device/state", tags=["Devices"])
@@ -2655,6 +2920,8 @@ async def set_device_room_status(
     room_id = device["room_id"]
     if not room_id:
         raise DomainException(400, "ROOM_NOT_ASSIGNED", "Urządzenie nie ma przypisanej sali.")
+    if device["device_type"] != "controller":
+        raise DomainException(403, "FORBIDDEN", "Urządzenie wyświetlające nie może zmieniać statusu sali.")
     ensure_room_unlocked(db, room_id, "lock_status")
 
     cursor = db.cursor()
@@ -2775,6 +3042,8 @@ async def device_set_alert_limit(
 
     if not target_room_id:
         raise DomainException(400, "ROOM_NOT_ASSIGNED", "Brak przypisanej sali.")
+    if device and device["device_type"] != "controller":
+        raise DomainException(403, "FORBIDDEN", "Urządzenie wyświetlające nie może zmieniać limitu sali.")
     if device and room_id and room_id != device["room_id"]:
         raise DomainException(403, "FORBIDDEN", "Urządzenie może zmieniać limit wyłącznie swojej sali.")
     if user and user["role"] == "operator" and user["room_id"] != target_room_id:
@@ -2786,6 +3055,10 @@ async def device_set_alert_limit(
         raise DomainException(400, "VALIDATION_ERROR", "Niepoprawna wartość limit_seconds.")
 
     cursor = db.cursor()
+    max_row = cursor.execute("SELECT value FROM system_settings WHERE key = 'max_alert_limit_seconds'").fetchone()
+    max_limit = int(max_row["value"]) if max_row and max_row["value"] else 7200
+    if limit_val > max_limit:
+        raise DomainException(400, "ALERT_LIMIT_EXCEEDS_MAXIMUM", f"Maksymalny limit to {max_limit} s.")
     now_iso = utc_now()
     cursor.execute("UPDATE rooms SET default_alert_limit_seconds = ?, updated_at = ? WHERE id = ?", (limit_val, now_iso, target_room_id))
 

@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:math';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
@@ -22,6 +23,18 @@ class RoomSyncService {
   static const String _prefKeyServerUrl = 'room_sync_server_url';
   static const String _prefKeyToken = 'room_sync_auth_token';
   static const String _prefKeyUser = 'room_sync_auth_user';
+  static const String _prefKeyDeviceCode = 'room_sync_device_code';
+  static const String _prefKeyClientId = 'room_sync_client_id';
+
+  /// Lokalny identyfikator instalacji — pozwala serwerowi przypisać kod automatycznie.
+  String _clientId = '';
+  String get clientId => _clientId;
+
+  /// Kod identyfikacyjny nadany przez serwer przy pierwszym uruchomieniu.
+  String _deviceCode = '';
+  String get deviceCode => _deviceCode;
+
+  static final RegExp pairCodePattern = RegExp(r'^[2-9A-HJ-NP-Z]{6}$');
   static const String _prefKeyGuideUserId = 'room_sync_guide_user_id';
 
   static String get _initialServerUrl {
@@ -50,6 +63,9 @@ class RoomSyncService {
   final ValueNotifier<Map<String, dynamic>?> authNotifier =
       ValueNotifier<Map<String, dynamic>?>(null);
 
+  /// Kod urządzenia zmieniany przez serwer — TV odświeża się natychmiast.
+  final ValueNotifier<String> deviceCodeNotifier = ValueNotifier<String>('');
+
   String? _detectedLanUrl;
 
   // --- WebSocket live updates ---
@@ -61,6 +77,8 @@ class RoomSyncService {
       StreamController<Map<String, dynamic>>.broadcast();
   final StreamController<DateTime> _clockTickController =
       StreamController<DateTime>.broadcast();
+  final StreamController<Map<String, dynamic>> _deviceUpdateController =
+      StreamController<Map<String, dynamic>>.broadcast();
 
   /// Stream of room.updated events from server WebSocket.
   /// Listeners will be notified immediately when ESP or any client changes room status.
@@ -68,6 +86,9 @@ class RoomSyncService {
 
   /// Server-driven clock ticks — browsers throttle local timers in hidden tabs.
   Stream<DateTime> get clockTickStream => _clockTickController.stream;
+
+  /// Zdarzenia `device.updated` z serwera (np. rotacja kodu przez admina).
+  Stream<Map<String, dynamic>> get deviceUpdatedStream => _deviceUpdateController.stream;
 
   String get serverUrl => _serverUrl;
   String? get detectedLanUrl => _detectedLanUrl;
@@ -123,6 +144,14 @@ class RoomSyncService {
 
       final savedToken = prefs.getString(_prefKeyToken);
       final savedUserJson = prefs.getString(_prefKeyUser);
+      _deviceCode = (prefs.getString(_prefKeyDeviceCode) ?? '').trim().toUpperCase();
+      deviceCodeNotifier.value = _deviceCode;
+      _clientId = (prefs.getString(_prefKeyClientId) ?? '').trim();
+      if (_clientId.isEmpty) {
+        final random = Random.secure();
+        _clientId = List.generate(12, (_) => random.nextInt(256).toRadixString(16).padLeft(2, '0')).join();
+        await prefs.setString(_prefKeyClientId, _clientId);
+      }
       _savedGuideUserId = prefs.getString(_prefKeyGuideUserId);
       if (savedToken != null && savedToken.isNotEmpty) {
         _authToken = savedToken;
@@ -140,6 +169,7 @@ class RoomSyncService {
       debugPrint('[SyncService] Error reading prefs: $e');
     }
     await checkConnection();
+    await claimThisDevice();
     if (isLoggedIn) {
       refreshCurrentUser().ignore();
     }
@@ -169,6 +199,83 @@ class RoomSyncService {
       debugPrint('[SyncService] Error saving url: $e');
     }
     await checkConnection();
+    // Kod nadany przez poprzedni serwer nie jest ważny na nowym — wyczyść go
+    // i spróbuj uzyskać nowy zaktualizowanego serwera.
+    _deviceCode = '';
+    deviceCodeNotifier.value = '';
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.remove(_prefKeyDeviceCode);
+    } catch (e) {
+      debugPrint('[SyncService] clear device code error: $e');
+    }
+    await claimThisDevice();
+  }
+
+  Future<bool> _storeDeviceCode(String code) async {
+    final normalized = code.trim().toUpperCase();
+    if (!pairCodePattern.hasMatch(normalized)) return false;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_prefKeyDeviceCode, normalized);
+      _deviceCode = normalized;
+      deviceCodeNotifier.value = normalized;
+      return true;
+    } catch (e) {
+      debugPrint('[SyncService] _storeDeviceCode error: $e');
+      return false;
+    }
+  }
+
+  /// Pierwsze uruchomienie: serwer nadaje kod dla tej instalacji (idempotentne).
+  Future<bool> claimThisDevice() async {
+    if (_clientId.isEmpty) return false;
+    try {
+      final uri = _buildUri('/api/v1/public/devices/claim');
+      final res = await http
+          .post(
+            uri,
+            headers: _headers(),
+            body: json.encode({
+              'client_id': _clientId,
+              'name': 'TV / Kiosk',
+              'device_type': 'kiosk',
+            }),
+          )
+          .timeout(const Duration(seconds: 5));
+      if (res.statusCode == 200) {
+        final data = json.decode(utf8.decode(res.bodyBytes)) as Map<String, dynamic>;
+        final code = data['pair_code']?.toString();
+        if (code != null) return await _storeDeviceCode(code);
+      }
+    } catch (e) {
+      debugPrint('[SyncService] claimThisDevice error: $e');
+    }
+    return false;
+  }
+
+  /// Odświeża kod po rotacji wykonanej w terminalu administratora.
+  /// Jeśli urządzenie nie zostało jeszcze zarejestrowane (np. serwer był
+  /// niedostępny przy starcie), ponawia `claim` zamiast zostawiać pusty kod.
+  Future<void> refreshThisDeviceCode() async {
+    if (_clientId.isEmpty) return;
+    try {
+      final uri = _buildUri('/api/v1/public/devices/$_clientId/code');
+      final res = await http.get(uri).timeout(const Duration(seconds: 4));
+      if (res.statusCode == 200) {
+        final data = json.decode(utf8.decode(res.bodyBytes)) as Map<String, dynamic>;
+        final code = data['pair_code']?.toString();
+        if (code != null && code != _deviceCode) await _storeDeviceCode(code);
+        return;
+      }
+      if (res.statusCode == 404) {
+        await claimThisDevice();
+        return;
+      }
+      _lastErrorMessage = 'Nie udało się odświeżyć kodu urządzenia (${res.statusCode}).';
+    } catch (e) {
+      _lastErrorMessage = 'Błąd połączenia przy odświeżaniu kodu: $e';
+    }
   }
 
   Uri buildUri(String path, [Map<String, String>? queryParams]) {
@@ -714,14 +821,14 @@ class RoomSyncService {
   }) async {
     try {
       final uri = _buildUri('/api/v1/admin/rooms/$roomId/locks');
+      final body = <String, dynamic>{};
+      if (lockStatus != null) body['lock_status'] = lockStatus;
+      if (lockInfo != null) body['lock_info'] = lockInfo;
+      if (lockLayout != null) body['lock_layout'] = lockLayout;
       final res = await http.patch(
         uri,
         headers: _headers(),
-        body: json.encode({
-          'lock_status': lockStatus ?? false,
-          'lock_info': lockInfo ?? false,
-          'lock_layout': lockLayout ?? false,
-        }),
+        body: json.encode(body),
       ).timeout(const Duration(seconds: 5));
       if (res.statusCode == 200) {
         final data = json.decode(utf8.decode(res.bodyBytes)) as Map<String, dynamic>;
@@ -921,7 +1028,7 @@ class RoomSyncService {
     return [];
   }
 
-  Future<Map<String, dynamic>?> registerDevice(String name, String roomId) async {
+  Future<Map<String, dynamic>?> registerDevice(String name, String roomId, {String deviceType = 'controller'}) async {
     if (!isAdmin) return null;
     try {
       final uri = _buildUri('/api/v1/admin/devices');
@@ -929,7 +1036,7 @@ class RoomSyncService {
           .post(
             uri,
             headers: _headers(),
-            body: json.encode({'name': name, 'room_id': roomId}),
+            body: json.encode({'name': name, 'room_id': roomId, 'device_type': deviceType}),
           )
           .timeout(const Duration(seconds: 5));
 
@@ -945,6 +1052,7 @@ class RoomSyncService {
     String? name,
     String? roomId,
     bool? isActive,
+    String? deviceType,
   }) async {
     if (!isAdmin) return null;
     try {
@@ -953,6 +1061,7 @@ class RoomSyncService {
       if (name != null) body['name'] = name;
       if (roomId != null) body['room_id'] = roomId;
       if (isActive != null) body['is_active'] = isActive;
+      if (deviceType != null) body['device_type'] = deviceType;
 
       final res = await http
           .patch(
@@ -979,10 +1088,93 @@ class RoomSyncService {
     return false;
   }
 
+  /// Identyfikuje urządzenie po krótkim kodzie (tylko administrator).
+  Future<Map<String, dynamic>?> resolveDevice(String code) async {
+    if (!isAdmin) return null;
+    final normalized = code.trim().toUpperCase();
+    if (!pairCodePattern.hasMatch(normalized)) {
+      _lastErrorMessage = 'Kod musi mieć 6 znaków (cyfry 2-9 i litery bez I/O).';
+      return null;
+    }
+    try {
+      final uri = _buildUri('/api/v1/admin/devices/resolve');
+      final res = await http
+          .post(uri, headers: _headers(), body: json.encode({'code': normalized}))
+          .timeout(const Duration(seconds: 5));
+      if (res.statusCode == 200) {
+        return json.decode(utf8.decode(res.bodyBytes)) as Map<String, dynamic>;
+      }
+      final err = json.decode(utf8.decode(res.bodyBytes));
+      _lastErrorMessage = err['error']?['message'] ?? 'Nie znaleziono urządzenia (${res.statusCode})';
+    } catch (e) {
+      _lastErrorMessage = 'Błąd połączenia: $e';
+    }
+    return null;
+  }
+
+  Future<Map<String, dynamic>?> getDevice(String deviceId) async {
+    if (!isAdmin) return null;
+    try {
+      final uri = _buildUri('/api/v1/admin/devices/$deviceId');
+      final res = await http.get(uri, headers: _headers()).timeout(const Duration(seconds: 5));
+      if (res.statusCode == 200) {
+        return json.decode(utf8.decode(res.bodyBytes)) as Map<String, dynamic>;
+      }
+    } catch (_) {}
+    return null;
+  }
+
+  Future<List<Map<String, dynamic>>> getDeviceAudit(String deviceId) async {
+    if (!isAdmin) return [];
+    try {
+      final uri = _buildUri('/api/v1/admin/devices/$deviceId/audit');
+      final res = await http.get(uri, headers: _headers()).timeout(const Duration(seconds: 5));
+      if (res.statusCode == 200) {
+        final list = json.decode(utf8.decode(res.bodyBytes)) as List<dynamic>;
+        return list.map((e) => Map<String, dynamic>.from(e as Map)).toList();
+      }
+    } catch (_) {}
+    return [];
+  }
+
+  /// Zwraca nowy token urządzenia — tylko raz, do wpisania w firmware.
+  Future<String?> rotateDeviceToken(String deviceId) async {
+    if (!isAdmin) return null;
+    try {
+      final uri = _buildUri('/api/v1/admin/devices/$deviceId/rotate-token');
+      final res = await http.post(uri, headers: _headers()).timeout(const Duration(seconds: 5));
+      if (res.statusCode == 200) {
+        final data = json.decode(utf8.decode(res.bodyBytes)) as Map<String, dynamic>;
+        return data['token']?.toString();
+      }
+    } catch (_) {}
+    return null;
+  }
+
+  /// Zwraca nowy krótki kod urządzenia — tylko raz.
+  Future<String?> rotateDevicePairCode(String deviceId) async {
+    if (!isAdmin) return null;
+    try {
+      final uri = _buildUri('/api/v1/admin/devices/$deviceId/rotate-pair-code');
+      final res = await http.post(uri, headers: _headers()).timeout(const Duration(seconds: 5));
+      if (res.statusCode == 200) {
+        final data = json.decode(utf8.decode(res.bodyBytes)) as Map<String, dynamic>;
+        return data['pair_code']?.toString();
+      }
+    } catch (_) {}
+    return null;
+  }
+
   // Compatibility helpers
   Future<List<Map<String, dynamic>>> getPairingDevices() async {
     final devices = await getDevices();
-    return devices.where((d) => d['room_id'] == null || d['room_id'] == '').toList();
+    // Automatycznie zarejestrowane TV/kioski nie są sterownikami czekającymi
+    // na przypisanie sali — nie mogą pojawiać się jako „ESP w trybie parowania".
+    return devices.where((d) {
+      final type = d['device_type']?.toString() ?? 'controller';
+      final roomId = d['room_id']?.toString() ?? '';
+      return type == 'controller' && roomId.isEmpty;
+    }).toList();
   }
 
   Future<bool> assignDeviceToRoom(String deviceId, {int? roomId, String? roomNumber}) async {
@@ -1095,6 +1287,12 @@ class RoomSyncService {
                 if (serverTime != null) {
                   _clockTickController.add(serverTime.toLocal());
                 }
+              }
+            }
+            if (type == 'device.updated') {
+              final data = msg['data'];
+              if (data is Map<String, dynamic>) {
+                _deviceUpdateController.add(data);
               }
             }
             // Respond to server pings

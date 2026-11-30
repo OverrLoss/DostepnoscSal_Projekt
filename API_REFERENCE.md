@@ -1,4 +1,4 @@
-# Specyfikacja API i protokołów (API Reference)
+﻿# Specyfikacja API i protokołów (API Reference)
 
 Backend `server/sync_server.py` udostępnia REST API, WebSocket i pliki do pobrania na porcie **8081** (publicznie przez `https://sale.pwojtaszek.5g.in`) oraz responder UDP na porcie **8082**.
 
@@ -15,7 +15,7 @@ Backend `server/sync_server.py` udostępnia REST API, WebSocket i pliki do pobra
 | Element | Wartość | Źródło |
 |---|---|---|
 | Port HTTP/WS | `8081` | zmienna środowiskowa `PORT` |
-| Baza danych | `server/rooms_backend.db` | stała ścieżka w kodzie |
+| Baza danych | `server/rooms_backend.db` | `server/rooms_backend.db`, nadpisywalne `DB_PATH`; testy na tymczasowej bazie |
 | Klucz podpisu | losowy przy starcie | zmienna `SERVER_SECRET_KEY` |
 | Katalog Web | `build/web/` | stała ścieżka względem projektu |
 | Domena publiczna | `https://sale.pwojtaszek.5g.in` | tunel Cloudflare (poza repozytorium) |
@@ -88,9 +88,12 @@ Błędy prostych endpointów (APK, firmware) zwracają `{"detail": "..."}`. Każ
 | `CreateUserRequest` | `username: str`, `password: str`, `display_name: str`, `role: str` (`admin` lub `operator`), `room_id?: str` |
 | `UpdateUserRequest` | opcjonalnie `display_name`, `role`, `room_id`, `is_active`, `password` |
 | `PasswordResetRequest` | `new_password?: str` (gdy brak, generowane 8 znaków) |
-| `RegisterDeviceRequest` | `name: str`, `room_id?: str` |
-| `UpdateDeviceRequest` | opcjonalnie `name`, `room_id`, `is_active: bool` |
+| `RegisterDeviceRequest` | `name: str`, `room_id?: str`, `device_type?: str` (`controller` / `kiosk` / `display`, domyślnie `controller`) |
+| `UpdateDeviceRequest` | opcjonalnie `name`, `room_id`, `is_active: bool`, `device_type: str` |
+| `DeviceResolveRequest` | `code: str` (4–32 znaków; po normalizacji 6 znaków z zestawu `2-9A-HJ-NP-Z`) |
 | `DeviceAlertLimitRequest` | `limit_seconds?: int`, `alert_limit_seconds?: int` |
+
+`device_type` opisuje rolę urządzenia: `controller` (sterownik w sali, ma `capabilities.can_set_status = true`), `kiosk` i `display` (tylko wyświetlanie, `capabilities.can_show_only = true`). Krótki kod identyfikacyjny jest jawnym identyfikatorem — nie jest tokenem uwierzytelniającym; zarządzanie zawsze wymaga roli `admin`. W bazie zapisywany jest `pair_code_hash` oraz jawny `pair_code_hint` (potrzebny do wyświetlania kodu i odczytu przez `GET /public/devices/{client_id}/code`). HMAC/SHA kodu nie zapewnia tu poufności — poufność zapewnia wymóg zalogowania administratora przy każdej akcji zarządzania.
 
 ---
 
@@ -102,6 +105,10 @@ Błędy prostych endpointów (APK, firmware) zwracają `{"detail": "..."}`. Każ
 |---|---|---|
 | `GET /api/v1/public/rooms` | `floor?: str` | tablica sal publicznych. Dla `floor=Parter` odpowiedź zawiera też garaż, `floor=wszystkie` działa jak brak filtra |
 | `GET /api/v1/public/rooms/{room_id}` | `room_id` w ścieżce | jedna sala publiczna, `404 RESOURCE_NOT_FOUND` |
+| `POST /api/v1/public/devices/claim` | `DeviceClaimRequest{client_id, name?, device_type?}` | automatyczna rejestracja wyświetlacza/TV bez konta: `device_id`, `name`, `device_type`, `pair_code`. Idempotentna względem `client_id` — przy ponownym wywołaniu zwraca ten sam kod. Serwer nadaje kod; audyt `device_claimed` |
+| `GET /api/v1/public/devices/{client_id}/code` | `client_id` w ścieżce | aktualny `pair_code` — używany przez wyświetlacz do odświeżenia po rotacji w terminalu administratora, `404 RESOURCE_NOT_FOUND` |
+
+`client_id` to lokalny identyfikator instalacji aplikacji (8–64 znaków `[A-Za-z0-9_-]`), generowany przy pierwszym uruchomieniu. Endpoint publiczny nie daje uprawnień zarządzania — do edycji parametrów urządzenia wymagany jest token administratora i wpisanie kodu w `POST /api/v1/admin/devices/resolve`.
 
 ### 4.2. Uwierzytelnianie
 
@@ -136,7 +143,7 @@ Semantyka statusu:
 
 | Metoda i ścieżka | Auth | Body | Odpowiedź i efekty |
 |---|---|---|---|
-| `PATCH` lub `POST /api/v1/rooms/{room_id}/alert-limit` | opcjonalnie user lub device, blokada `lock_info` dla usera | `AlertLimitChangeRequest` | `status`, `room_id`, `default_alert_limit_seconds`, `active_session`; 400 `ALERT_LIMIT_EXCEEDS_MAXIMUM`; aktualizacja sali i sesji, audyt, WS |
+| `PATCH` lub `POST /api/v1/rooms/{room_id}/alert-limit` | user lub device (wymagane jedno), blokada `lock_info` dla usera | `AlertLimitChangeRequest` | `status`, `room_id`, `default_alert_limit_seconds`, `active_session`; 401 `UNAUTHENTICATED` dla gościa, 400 `ALERT_LIMIT_EXCEEDS_MAXIMUM`; aktualizacja sali i sesji, audyt, WS |
 | `PATCH /api/v1/sessions/{session_id}/alert-limit` | admin | `AlertLimitChangeRequest` z wymaganym `alert_limit_seconds` | `status`, `session_id`, `alert_limit_seconds`, `alert_due_at`; audyt `session_limit_changed`, WS |
 | `GET /api/v1/admin/settings` | admin | brak | mapa `system_settings`; hasła wspólne zwracane jako flagi `*_password_configured`, nie wartości |
 | `PATCH /api/v1/admin/settings` | admin | `SystemSettingsUpdateRequest` (`guide_assignments_enabled`, `login_mode`, `guide_password`, `operator_password`) | `{"status":"success","settings":{...}}`; hasła w audycie są wyłączone |
@@ -184,16 +191,23 @@ Wszystkie endpointy w tej grupie wymagają roli `admin`.
 
 | Metoda i ścieżka | Auth | Body / nagłówki | Odpowiedź i efekty |
 |---|---|---|---|
-| `POST /api/v1/admin/devices` | admin | `RegisterDeviceRequest` | `{"status":"success","device_id","name","token"}`, token tylko raz, audyt |
-| `GET /api/v1/admin/devices` | admin | brak | `id`, `name`, `room_id`, `is_active`, `last_seen_at`, `created_at`, `updated_at` |
-| `PATCH /api/v1/admin/devices/{device_id}` | admin | `UpdateDeviceRequest` | pełny wiersz urządzenia; audyt |
+| `POST /api/v1/admin/devices` | admin | `RegisterDeviceRequest` | `{"status":"success","device_id","name","device_type","pair_code","token"}` — `token` tylko raz; `pair_code` pozostaje odczytywalny jako `pair_code_hint`, audyt |
+| `GET /api/v1/admin/devices` | admin | brak | `id`, `name`, `device_type`, `room_id`, `is_active`, `last_seen_at`, `created_at`, `updated_at`, `firmware_version`, `chip_type`, `pair_code_hint` |
+| `POST /api/v1/admin/devices/resolve` | admin | `DeviceResolveRequest` | identyfikacja po krótkim kodzie: `id`, `name`, `device_type`, `room`, `operator`, `is_active`, `pair_code_hint`, `capabilities`; `400 INVALID_DEVICE_CODE`, `404 RESOURCE_NOT_FOUND`, audyt `device_resolved` |
+| `GET /api/v1/admin/devices/{device_id}` | admin | brak | pełna reprezentacja urządzenia (jak `resolve`), `404 RESOURCE_NOT_FOUND` |
+| `GET /api/v1/admin/devices/{device_id}/audit` | admin | brak | ostatnie 100 wpisów `audit_logs` dla urządzenia **oraz** dla aktualnie przypisanej sali (`resource_type='room'`), z deserializowanym `details` |
+| `POST /api/v1/admin/devices/{device_id}/rotate-token` | admin | brak | nowy `token` jednorazowo, audyt `device_token_rotated` |
+| `POST /api/v1/admin/devices/{device_id}/rotate-pair-code` | admin | brak | nowy `pair_code` jednorazowo, audyt `device_pair_code_rotated` |
+| `PATCH /api/v1/admin/devices/{device_id}` | admin | `UpdateDeviceRequest` | pełna reprezentacja urządzenia; audyt |
 | `DELETE /api/v1/admin/devices/{device_id}` | admin | brak | usunięcie i wyczyszczenie `rooms.device_id`, audyt |
 | `GET /api/v1/device/state` | device | `X-Firmware-Version?`, `X-Chip-Type?` | `device_id`, `room_id`, `room_name`, `status`, `server_time`, `active_session`, `firmware{chip, version, has_update, url}`; aktualizacja `last_seen_at` |
 | `POST /api/v1/device/status` | device, blokada `lock_status` | `StatusChangeRequest` | `room_id`, `status`, `is_break`, `changed`, `active_session`; audyt z aktorem `device`, WS |
 | `POST /api/v1/device/heartbeat` | device | brak | `{"status":"ok","server_time"}` |
-| `POST` lub `PATCH /api/v1/device/alert-limit` | device lub user | `DeviceAlertLimitRequest`, query `room_id?` | `status`, `room_id`, `default_alert_limit_seconds`, `active_session`; WS |
+| `POST` lub `PATCH /api/v1/device/alert-limit` | device lub user | `DeviceAlertLimitRequest`, query `room_id?` | `status`, `room_id`, `default_alert_limit_seconds`, `active_session`; 400 `ALERT_LIMIT_EXCEEDS_MAXIMUM`, WS |
 
 `has_update` w `firmware` oznacza obecność pliku binarnego na serwerze, nie porównanie numerów wersji.
+
+Wartości `capabilities` są egzekwowane przez serwer: endpointy `/api/v1/device/status` i `/api/v1/device/alert-limit` odrzucają (`403 FORBIDDEN`) tokeny urządzeń `kiosk` i `display` — tylko `controller` może zmieniać stan i limit sali.
 
 ### 4.7. System, wersje i pliki
 
@@ -206,11 +220,11 @@ Wszystkie endpointy w tej grupie wymagają roli `admin`.
 | `GET /DostepnoscSal_v{version}.apk` | zawsze najnowszy APK, niezależnie od `{version}` |
 | `GET /api/v1/firmware/version?chip=esp32` | `chip`, `version`, `has_update`, `firmware_url`, `firmware_size`, `release_notes` |
 | `GET /api/v1/cyd-version` | jw. dla `esp32`, wersja `1.3.8` |
-| `GET /api/v1/esp8266-version` | jw. dla `esp8266`, wersja `1.3.6` |
+| `GET /api/v1/esp8266-version` | jw. dla `esp8266`, wersja `1.3.10` |
 | `GET /api/v1/firmware/download?chip=...`, `GET /api/v1/cyd-firmware.bin`, `GET /api/v1/esp8266-firmware.bin` | plik binarny, `application/octet-stream` |
 | `GET /{full_path:path}` | plik z `build/web/`, fallback `index.html`, ostatecznie komunikat informacyjny |
 
-Wersje firmware w kodzie źródłowym: `CYD_FIRMWARE_VERSION = "1.3.8"` w `esp32_cyd/esp32_cyd.ino` oraz stała `1.3.6` w `esp8266_d1mini/esp8266_d1mini.ino`.
+Wersje firmware w kodzie źródłowym: `CYD_FIRMWARE_VERSION = "1.3.8"` w `esp32_cyd/esp32_cyd.ino` oraz stała `ESP8266_FIRMWARE_VERSION = "1.3.10"` w `esp8266_d1mini/esp8266_d1mini.ino`.
 
 ---
 
@@ -228,8 +242,9 @@ Połączenie jest publiczne, bez autoryzacji. Koperta zdarzenia:
 | `alert.created` | `{id, room_id, session_id, triggered_at, type: "occupancy_limit_exceeded"}` |
 | `clock.tick` | `{time: "2026-11-21T09:00:00Z"}`, wysyłane co 1 s tylko gdy są połączenia |
 | `pong` | `{type: "pong", time}`, odpowiedź na `{"type":"ping"}` wysłaną przez klienta, bez koperty |
+| `device.updated` | `{device_id, reason: "pair_code_rotated" \| "deleted"}`. Zdarzenie nie zawiera kodu ani tokenu — wyświetlacz po jego otrzymaniu ponawia `GET /public/devices/{client_id}/code` (lub `claim`, gdy urządzenie usunięto). |
 
-Klient (`lib/services/room_sync_service.dart`) subskrybuje `room.updated` i `clock.tick`, łączy się ponownie z opóźnieniem od 3 s do 60 s i ma polling jako fallback.
+Klient (`lib/services/room_sync_service.dart`) subskrybuje `room.updated`, `clock.tick` i `device.updated`, łączy się ponownie z opóźnieniem od 3 s do 60 s i ma polling jako fallback.
 
 ---
 
@@ -257,10 +272,8 @@ Uwaga: responder UDP startuje tylko przy uruchomieniu `python server/sync_server
 
 ## 7. Znane rozjazdy w kodzie
 
-- `DB_PATH` nie jest konfigurowalny przez zmienną środowiskową, mimo zapisu w `AGENTS.md` o testach na tymczasowej bazie.
+- `DB_PATH` jest konfigurowalny przez zmienną środowiskową; testy mutujące uruchamia się na tymczasowej bazie, nigdy na `server/rooms_backend.db`.
 - `lock_layout` jest zapisywany i zwracany, ale nie jest egzekwowany przez backend przy zmianie układu.
-- `PATCH /api/v1/rooms/{room_id}/alert-limit` jest osiągalny anonimowo, bo `user` i `device` są zależnościami opcjonalnymi bez dalszego warunku.
-- `POST /api/v1/device/alert-limit` nie sprawdza `max_alert_limit_seconds`.
-- Alias `/api/v1/esp8266-firmware.bin` domyślnie przyjmuje `chip=esp32`, więc bez `?chip=esp8266` zwróci binarkę CYD.
+- - Alias `/api/v1/esp8266-firmware.bin` domyślnie przyjmuje `chip=esp32`, więc bez `?chip=esp8266` zwróci binarkę CYD.
 - `traffic_metrics` w `/api/service-info` są stałymi wartościami, nie licznikami.
 - Model klienta `Room` akceptuje zarówno nowe `status`, jak i starsze `isAvailable` oraz flagi `0/1/"1"`, co ułatwia migrację starych danych.

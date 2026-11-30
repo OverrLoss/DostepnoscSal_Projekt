@@ -7,7 +7,7 @@ Dokument przeznaczony dla osoby wykonującej testy przed wydaniem nowej wersji. 
 - [ ] Odnotuj wersję aplikacji z ekranu głównego i z `pubspec.yaml` (`1.3.28+33`), wersje firmware (CYD `1.3.8`, ESP8266 `1.3.10`) oraz numer tagu Git.
 - [ ] Uruchom backend poleceniem `python server/sync_server.py` i potwierdź dostęp do `http://localhost:8081/docs` oraz `http://localhost:8081/`.
 - [ ] Przygotuj konta: `admin`, operator z przypisaną salą i dostęp do widoku gościa (przeglądarka bez tokenu).
-- [ ] Zrób kopię bazy przed testami mutującymi. Nie uruchamiaj `python server/test_contract.py` na bazie produkcyjnej: `DB_PATH` jest na sztywno `server/rooms_backend.db`.
+- [ ] Zrób kopię bazy przed testami mutującymi. `python server/test_contract.py` sam używa tymczasowej bazy; nie uruchamiaj testów mutujących na bazie produkcyjnej.
 - [ ] Przygotuj co najmniej dwa klientów jednocześnie (na przykład dwie karty przeglądarki albo przeglądarka i telefon), aby sprawdzić aktualizacje na żywo.
 - [ ] Narzędzia pomocnicze: przeglądarka z konsolą, telefon z APK, opcjonalnie `curl` lub `Invoke-RestMethod` do wywołań API.
 
@@ -132,7 +132,7 @@ Wyniki wpisuj w tabelę na końcu pliku albo w osobny arkusz: identyfikator scen
 | DEV-01 | Wywołaj `GET /api/v1/device/state` tokenem urządzenia z przypisaną salą | Odpowiedź zawiera status sali, aktywną sesję i sekcję `firmware` z `has_update` |
 | DEV-02 | Wywołaj `GET /api/v1/device/state` bez przypisanej sali | `400 ROOM_NOT_ASSIGNED` |
 | DEV-03 | Wyślij heartbeat i status z urządzenia | `last_seen_at` aktualizuje się, zmiana statusu pojawia się na ekranach jako `room.updated` |
-| DEV-04 | Sprawdź `/api/v1/cyd-version` i `/api/v1/esp8266-version` | Wersje `1.3.8` i `1.3.6`, zgodne ze stałymi w plikach `.ino` |
+| DEV-04 | Sprawdź `/api/v1/cyd-version` i `/api/v1/esp8266-version` | Wersje `1.3.8` i `1.3.10`, zgodne ze stałymi w plikach `.ino` |
 | DEV-05 | Pobierz firmware z `/api/v1/cyd-firmware.bin` i `/api/v1/esp8266-firmware.bin?chip=esp8266` | Pliki binarne pobierają się i odpowiadają właściwym układom |
 | DEV-06 | Sprawdź alias `/api/v1/esp8266-firmware.bin` bez parametru `chip` | **Znany rozjazd:** serwer zwraca binarkę CYD, bo domyślnie `chip=esp32`. Odnotuj |
 | DEV-07 | Uruchom OTA na obu urządzeniach | Aktualizacja kończy się i nie wchodzi w pętlę restartów; rozjazd wersji jest wykluczony |
@@ -173,7 +173,31 @@ Wyniki wpisuj w tabelę na końcu pliku albo w osobny arkusz: identyfikator scen
 
 ---
 
-## 11. Wyniki
+## 11. Identyfikacja urządzeń po krótkim kodzie
+
+Kod to 6 znaków (cyfry `2-9` i litery `A-Z` bez `I`/`O`), stabilny do momentu rotacji. Nie wymaga kamery ani dodatkowych zależności. Testy mutujące wykonuj wyłącznie na kopii bazy.
+
+| ID | Scenariusz | Oczekiwany wynik |
+|---|---|---|
+| QR-01 | Otwórz widok TV na ekranie z ustawionym kodem urządzenia | Kod widoczny stale w nagłówku, np. `KOD: K7M3Q2` |
+| QR-02 | Uruchom aplikację na czystej instalacji i naciśnij przycisk kodu w widoku głównym | Kod został automatycznie nadany przez serwer (`POST /public/devices/claim`); dialog tylko go pokazuje, bez pola ręcznego wpisu |
+| QR-03 | Zaloguj się jako admin i otwórz terminal administratora z nagłówka oraz z menu | Terminal otwiera się w obu miejscach; ręczne ustawianie kodu nie jest dostępne |
+| QR-04 | W panelu sterowników ESP sprawdź listę urządzeń | Każde urządzenie ma etykietę `KOD: xxxxxx`; kiosk jest oznaczony jako `TV / KIOSK`, nie jako ESP8266 w trybie parowania |
+| QR-05 | W menu admina wybierz „Terminal administratora (po kodzie urządzenia)" lub ikonę w nagłówku, wpisz kod i wyszukaj | Dashboard pokazuje nazwę, typ, salę, operatora i kod urządzenia |
+| QR-06 | Wpisz nieprawidłowy kod (za krótki, z literą `I`/`O` lub nieistniejący) | Komunikat o błędzie; brak danych urządzenia |
+| QR-07 | Jako operator spróbuj wywołać `resolve`; jako gość — bez tokenu | Operator dostaje `403 FORBIDDEN`, gość `401 UNAUTHENTICATED`; ikona terminala jest ukryta |
+| QR-08 | W zakładce Status zmień salę na wolną/zajętą/przerwę i przełącz aktywność urządzenia | Zmiany widoczne w API i na planie; wpisy `session_started`/`session_ended` pojawiają się w audycie urządzenia |
+| QR-09 | W zakładce Limity ustaw limit i zapisz | Limit zapisany; wpis `room_default_limit_changed` widoczny w audycie urządzenia |
+| QR-10 | W zakładce Blokady zmień `lock_status`, `lock_info`, `lock_layout` | Blokady zapisane; wpis `room_locks_changed` widoczny w audycie urządzenia; admin nadal ma dostęp do sali |
+| QR-11 | W zakładce Przypisanie zmień salę i typ urządzenia (`controller`/`kiosk`/`display`) | Przypisanie i typ zapisane, dashboard odświeżony |
+| QR-12 | W zakładce Token i operator wygeneruj nowy token i nowy kod | Wartości pokazane jednorazowo; stare przestają działać; audyt zawiera rotacje |
+| QR-13 | W zakładce Audyt sprawdź historię urządzenia | Wpisy `device_registered`, `device_resolved`, `device_updated`, rotacje — bez surowych tokenów i kodów |
+| QR-14 | Uruchom `python -m py_compile server/sync_server.py build_and_deploy.py` oraz test API na tymczasowej bazie przez `DB_PATH` | Brak błędów składni; testy nie modyfikują `server/rooms_backend.db` |
+| QR-15 | Wywołaj `POST /api/v1/public/devices/claim` dwukrotnie z tym samym `client_id`, a potem rotuj kod w terminalu i odczytaj `GET /public/devices/{client_id}/code` | Ponowny claim zwraca ten sam kod; po rotacji endpoint zwraca nowy kod, a TV odświeża go w ciągu 30 s |
+
+---
+
+## 12. Wyniki
 
 | ID | Data | Środowisko | Wynik | Uwagi |
 |---|---|---|---|---|
