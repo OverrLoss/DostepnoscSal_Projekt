@@ -89,20 +89,42 @@ class _TvDashboardScreenState extends State<TvDashboardScreen> {
     }
   }
 
+  void _showMessage(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+  }
+
   Future<void> _toggleAvailability(Room room) async {
     if (room.id == null) return;
     final sync = RoomSyncService.instance;
+    if (!sync.isLoggedIn) {
+      _showMessage('Zaloguj się, aby zmieniać status sali.');
+      return;
+    }
+    if (sync.isOperator && sync.operatorRoomId != room.number) {
+      _showMessage('Operator może zmieniać wyłącznie przypisaną salę.');
+      return;
+    }
+    if (room.lockStatus && !sync.isAdmin) {
+      _showMessage('Zmiana statusu tej sali jest zablokowana.');
+      return;
+    }
     String? occupantName;
     if (room.isAvailable) {
       final nick = await OccupantNick.load();
-      occupantName = nick.isNotEmpty ? nick : (sync.isLoggedIn ? sync.userDisplayName : null);
+      occupantName = nick.isNotEmpty ? nick : sync.userDisplayName;
     }
-    await RoomDatabaseHelper.instance.toggleAvailability(
+    final success = await RoomDatabaseHelper.instance.toggleAvailability(
       room.id!,
       room.isAvailable,
       roomNumber: room.number,
       occupantName: occupantName,
     );
+    if (!success) {
+      _showMessage(sync.lastErrorMessage.isNotEmpty
+          ? sync.lastErrorMessage
+          : 'Nie udało się zmienić statusu sali.');
+    }
     await _loadRooms(silent: true);
   }
 

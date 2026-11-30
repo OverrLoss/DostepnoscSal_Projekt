@@ -33,3 +33,4 @@ Wpisy w sekcji bieżącej wersji opisują zmiany wprowadzone bez podnoszenia num
 - Testy kontraktu API-26…API-28: normalizacja i walidacja długości kodu, `403`/`401` na endpointach admina, `404` dla nieistniejącego urządzenia oraz asercje braku tokenu/kodu/hashy w audycie.
 - Naprawa (zastana): `PATCH /api/v1/rooms/{id}/alert-limit` odrzuca teraz gościa (`401 UNAUTHENTICATED`); dodano API-29 i poprawiono kontrakt API.
 - Naprawa (zastana): sekcja wyboru limitu w panelu sali jest ukryta dla gościa.
+- Naprawa (zastana): tryb TV nie pozwala już gościowi ani operatorowi obcej sali zmieniać statusu; respektuje blokadę `lock_status` i pokazuje błąd odrzucony przez serwer.
