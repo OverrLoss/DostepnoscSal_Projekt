@@ -308,5 +308,19 @@ class TestDostepnoscSalContract(unittest.TestCase):
         self.assertNotEqual(refreshed.json()["pair_code"], code)
 
 
+    def test_api_24_display_device_cannot_change_room_status(self):
+        """API-24: kiosk/display z tokenem nie może zmieniać statusu sali."""
+        reg = self.client.post(
+            "/api/v1/admin/devices",
+            json={"name": "Kiosk testowy", "device_type": "kiosk", "room_id": "112"},
+            headers=self.admin_headers,
+        )
+        self.assertEqual(reg.status_code, 200)
+        headers = {"X-Device-Token": reg.json()["token"]}
+        res = self.client.post("/api/v1/device/status", json={"status": "occupied"}, headers=headers)
+        self.assertEqual(res.status_code, 403)
+        self.assertEqual(res.json()["error"]["code"], "FORBIDDEN")
+
+
 if __name__ == "__main__":
     unittest.main()

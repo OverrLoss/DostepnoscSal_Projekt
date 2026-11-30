@@ -201,6 +201,8 @@ Wszystkie endpointy w tej grupie wymagają roli `admin`.
 
 `has_update` w `firmware` oznacza obecność pliku binarnego na serwerze, nie porównanie numerów wersji.
 
+Wartości `capabilities` są egzekwowane przez serwer: endpointy `/api/v1/device/status` i `/api/v1/device/alert-limit` odrzucają (`403 FORBIDDEN`) tokeny urządzeń `kiosk` i `display` — tylko `controller` może zmieniać stan i limit sali.
+
 ### 4.7. System, wersje i pliki
 
 | Metoda i ścieżka | Odpowiedź |

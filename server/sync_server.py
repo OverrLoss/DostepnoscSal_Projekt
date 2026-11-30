@@ -2586,6 +2586,8 @@ async def set_device_room_status(
     room_id = device["room_id"]
     if not room_id:
         raise DomainException(400, "ROOM_NOT_ASSIGNED", "Urządzenie nie ma przypisanej sali.")
+    if device["device_type"] != "controller":
+        raise DomainException(403, "FORBIDDEN", "Urządzenie wyświetlające nie może zmieniać statusu sali.")
     ensure_room_unlocked(db, room_id, "lock_status")
 
     cursor = db.cursor()
@@ -2708,6 +2710,8 @@ async def device_set_alert_limit(
 
     if not target_room_id:
         raise DomainException(400, "ROOM_NOT_ASSIGNED", "Brak przypisanej sali.")
+    if device and device["device_type"] != "controller":
+        raise DomainException(403, "FORBIDDEN", "Urządzenie wyświetlające nie może zmieniać limitu sali.")
     if device and room_id and room_id != device["room_id"]:
         raise DomainException(403, "FORBIDDEN", "Urządzenie może zmieniać limit wyłącznie swojej sali.")
     if user and user["role"] == "operator" and user["room_id"] != target_room_id:
