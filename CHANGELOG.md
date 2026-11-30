@@ -35,3 +35,4 @@ Wpisy w sekcji bieżącej wersji opisują zmiany wprowadzone bez podnoszenia num
 - Naprawa (zastana): sekcja wyboru limitu w panelu sali jest ukryta dla gościa.
 - Naprawa (zastana): tryb TV nie pozwala już gościowi ani operatorowi obcej sali zmieniać statusu; respektuje blokadę `lock_status` i pokazuje błąd odrzucony przez serwer.
 - Naprawa (zastana): „Zajmij wszystkie na piętrze" jest dostępne tylko dla administratora i wysyła zmiany statusu na serwer zamiast modyfikować wyłącznie lokalną bazę.
+- Naprawa (zastana): usuwanie sali wymaga roli administratora i wywołuje usunięcie na serwerze przed usunięciem lokalnym; brak błędu serwera blokuje zmianę.

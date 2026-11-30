@@ -743,6 +743,14 @@ class _RoomMainScreenState extends State<RoomMainScreen> {
   }
 
   Future<void> _deleteRoom(Room room) async {
+    if (!RoomSyncService.instance.isAdmin) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Tylko administrator może usuwać sale.'), backgroundColor: AppColors.danger),
+        );
+      }
+      return;
+    }
     final confirm = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -767,6 +775,15 @@ class _RoomMainScreenState extends State<RoomMainScreen> {
     );
 
     if (confirm == true) {
+      final deleted = await RoomSyncService.instance.deleteRemoteRoom(room.number);
+      if (!deleted) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Nie udało się usunąć sali na serwerze.'), backgroundColor: AppColors.danger),
+          );
+        }
+        return;
+      }
       await RoomDatabaseHelper.instance.deleteRoomByNumber(room.number);
       _loadRooms();
     }
