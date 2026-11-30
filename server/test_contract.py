@@ -1,5 +1,5 @@
 """
-Testy akceptacyjne kontraktu DostępnośćSal (API-01 do API-20)
+Testy akceptacyjne kontraktu DostępnośćSal (API-01 do API-25)
 """
 
 import sys

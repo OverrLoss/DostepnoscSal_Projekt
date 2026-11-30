@@ -244,7 +244,7 @@ class _AdminDeviceDashboardScreenState extends State<AdminDeviceDashboardScreen>
         _newPairCode = code;
         _codeController.text = code;
       });
-      _show('Nowy kod wygenerowany — zapisz go na wyświetlaczu.');
+      _show('Nowy kod wygenerowany — wyświetlacz pobierze go automatycznie (WS lub do 30 s).');
       await _reloadDevice();
       await _refreshAudit();
     } else {

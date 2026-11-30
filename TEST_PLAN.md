@@ -171,13 +171,13 @@ Kod to 6 znaków (cyfry `2-9` i litery `A-Z` bez `I`/`O`), stabilny do momentu r
 | QR-01 | Otwórz widok TV na ekranie z ustawionym kodem urządzenia | Kod widoczny stale w nagłówku, np. `KOD: K7M3Q2` |
 | QR-02 | Uruchom aplikację na czystej instalacji i naciśnij przycisk kodu w widoku głównym | Kod został automatycznie nadany przez serwer (`POST /public/devices/claim`); dialog tylko go pokazuje, bez pola ręcznego wpisu |
 | QR-03 | Zaloguj się jako admin i otwórz terminal administratora z nagłówka oraz z menu | Terminal otwiera się w obu miejscach; ręczne ustawianie kodu nie jest dostępne |
-| QR-04 | W panelu sterowników ESP sprawdź listę urządzeń | Przy każdym urządzeniu widoczna etykieta `KOD: xxxxxx` |
-| QR-05 | W menu admina wybierz „Zarządzaj urządzeniem po kodzie", wpisz kod z wyświetlacza i wyszukaj | Dashboard pokazuje nazwę, typ, salę, operatora i kod urządzenia |
+| QR-04 | W panelu sterowników ESP sprawdź listę urządzeń | Każde urządzenie ma etykietę `KOD: xxxxxx`; kiosk jest oznaczony jako `TV / KIOSK`, nie jako ESP8266 w trybie parowania |
+| QR-05 | W menu admina wybierz „Terminal administratora (po kodzie urządzenia)" lub ikonę w nagłówku, wpisz kod i wyszukaj | Dashboard pokazuje nazwę, typ, salę, operatora i kod urządzenia |
 | QR-06 | Wpisz nieprawidłowy kod (za krótki, z literą `I`/`O` lub nieistniejący) | Komunikat o błędzie; brak danych urządzenia |
-| QR-07 | Jako operator/gość spróbuj otworzyć dashboard lub wywołać `resolve` | Brak pozycji w menu; API zwraca `403 FORBIDDEN` |
-| QR-08 | W zakładce Status zmień salę na wolną/zajętą/przerwę i przełącz aktywność urządzenia | Zmiany widoczne w API i na planie, zapisane w audycie |
-| QR-09 | W zakładce Limity ustaw limit i zapisz | Limit zapisany, audyt zawiera `room_id` |
-| QR-10 | W zakładce Blokady zmień `lock_status`, `lock_info`, `lock_layout` | Blokady zapisane; admin nadal ma dostęp do sali |
+| QR-07 | Jako operator spróbuj wywołać `resolve`; jako gość — bez tokenu | Operator dostaje `403 FORBIDDEN`, gość `401 UNAUTHENTICATED`; ikona terminala jest ukryta |
+| QR-08 | W zakładce Status zmień salę na wolną/zajętą/przerwę i przełącz aktywność urządzenia | Zmiany widoczne w API i na planie; wpisy `session_started`/`session_ended` pojawiają się w audycie urządzenia |
+| QR-09 | W zakładce Limity ustaw limit i zapisz | Limit zapisany; wpis `room_default_limit_changed` widoczny w audycie urządzenia |
+| QR-10 | W zakładce Blokady zmień `lock_status`, `lock_info`, `lock_layout` | Blokady zapisane; wpis `room_locks_changed` widoczny w audycie urządzenia; admin nadal ma dostęp do sali |
 | QR-11 | W zakładce Przypisanie zmień salę i typ urządzenia (`controller`/`kiosk`/`display`) | Przypisanie i typ zapisane, dashboard odświeżony |
 | QR-12 | W zakładce Token i operator wygeneruj nowy token i nowy kod | Wartości pokazane jednorazowo; stare przestają działać; audyt zawiera rotacje |
 | QR-13 | W zakładce Audyt sprawdź historię urządzenia | Wpisy `device_registered`, `device_resolved`, `device_updated`, rotacje — bez surowych tokenów i kodów |

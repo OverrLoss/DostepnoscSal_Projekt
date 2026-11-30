@@ -93,7 +93,7 @@ Błędy prostych endpointów (APK, firmware) zwracają `{"detail": "..."}`. Każ
 | `DeviceResolveRequest` | `code: str` (4–32 znaków; po normalizacji 6 znaków z zestawu `2-9A-HJ-NP-Z`) |
 | `DeviceAlertLimitRequest` | `limit_seconds?: int`, `alert_limit_seconds?: int` |
 
-`device_type` opisuje rolę urządzenia: `controller` (sterownik w sali, ma `capabilities.can_set_status = true`), `kiosk` i `display` (tylko wyświetlanie, `capabilities.can_show_only = true`). Krótki kod identyfikacyjny (`pair_code_hint`) jest jawnym identyfikatorem — nie jest tokenem uwierzytelniającym; zarządzanie zawsze wymaga roli `admin`. W bazie przechowywany jest wyłącznie `pair_code_hash`.
+`device_type` opisuje rolę urządzenia: `controller` (sterownik w sali, ma `capabilities.can_set_status = true`), `kiosk` i `display` (tylko wyświetlanie, `capabilities.can_show_only = true`). Krótki kod identyfikacyjny jest jawnym identyfikatorem — nie jest tokenem uwierzytelniającym; zarządzanie zawsze wymaga roli `admin`. W bazie zapisywany jest `pair_code_hash` oraz jawny `pair_code_hint` (potrzebny do wyświetlania kodu i odczytu przez `GET /public/devices/{client_id}/code`). HMAC/SHA kodu nie zapewnia tu poufności — poufność zapewnia wymóg zalogowania administratora przy każdej akcji zarządzania.
 
 ---
 
@@ -185,7 +185,7 @@ Wszystkie endpointy w tej grupie wymagają roli `admin`.
 
 | Metoda i ścieżka | Auth | Body / nagłówki | Odpowiedź i efekty |
 |---|---|---|---|
-| `POST /api/v1/admin/devices` | admin | `RegisterDeviceRequest` | `{"status":"success","device_id","name","device_type","pair_code","token"}` — `pair_code` i `token` tylko raz, audyt |
+| `POST /api/v1/admin/devices` | admin | `RegisterDeviceRequest` | `{"status":"success","device_id","name","device_type","pair_code","token"}` — `token` tylko raz; `pair_code` pozostaje odczytywalny jako `pair_code_hint`, audyt |
 | `GET /api/v1/admin/devices` | admin | brak | `id`, `name`, `device_type`, `room_id`, `is_active`, `last_seen_at`, `created_at`, `updated_at`, `firmware_version`, `chip_type`, `pair_code_hint` |
 | `POST /api/v1/admin/devices/resolve` | admin | `DeviceResolveRequest` | identyfikacja po krótkim kodzie: `id`, `name`, `device_type`, `room`, `operator`, `is_active`, `pair_code_hint`, `capabilities`; `400 INVALID_DEVICE_CODE`, `404 RESOURCE_NOT_FOUND`, audyt `device_resolved` |
 | `GET /api/v1/admin/devices/{device_id}` | admin | brak | pełna reprezentacja urządzenia (jak `resolve`), `404 RESOURCE_NOT_FOUND` |
