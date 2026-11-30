@@ -141,7 +141,7 @@ Semantyka statusu:
 
 | Metoda i ścieżka | Auth | Body | Odpowiedź i efekty |
 |---|---|---|---|
-| `PATCH` lub `POST /api/v1/rooms/{room_id}/alert-limit` | opcjonalnie user lub device, blokada `lock_info` dla usera | `AlertLimitChangeRequest` | `status`, `room_id`, `default_alert_limit_seconds`, `active_session`; 400 `ALERT_LIMIT_EXCEEDS_MAXIMUM`; aktualizacja sali i sesji, audyt, WS |
+| `PATCH` lub `POST /api/v1/rooms/{room_id}/alert-limit` | user lub device (wymagane jedno), blokada `lock_info` dla usera | `AlertLimitChangeRequest` | `status`, `room_id`, `default_alert_limit_seconds`, `active_session`; 401 `UNAUTHENTICATED` dla gościa, 400 `ALERT_LIMIT_EXCEEDS_MAXIMUM`; aktualizacja sali i sesji, audyt, WS |
 | `PATCH /api/v1/sessions/{session_id}/alert-limit` | admin | `AlertLimitChangeRequest` z wymaganym `alert_limit_seconds` | `status`, `session_id`, `alert_limit_seconds`, `alert_due_at`; audyt `session_limit_changed`, WS |
 | `GET /api/v1/admin/settings` | admin | brak | mapa `system_settings` z wartościami liczbowymi jako `int` |
 | `PATCH /api/v1/admin/settings` | admin | `SystemSettingsUpdateRequest` (także `guide_assignments_enabled: bool`) | `{"status":"success","settings":{...}}`; audyt `system_settings_updated` |
@@ -268,8 +268,7 @@ Uwaga: responder UDP startuje tylko przy uruchomieniu `python server/sync_server
 
 - `DB_PATH` nie jest konfigurowalny przez zmienną środowiskową, mimo zapisu w `AGENTS.md` o testach na tymczasowej bazie.
 - `lock_layout` jest zapisywany i zwracany, ale nie jest egzekwowany przez backend przy zmianie układu.
-- `PATCH /api/v1/rooms/{room_id}/alert-limit` jest osiągalny anonimowo, bo `user` i `device` są zależnościami opcjonalnymi bez dalszego warunku.
-- `POST /api/v1/device/alert-limit` nie sprawdza `max_alert_limit_seconds`.
+- `POST /api/v1/device/alert-limit` nie sprawdza `max_alert_limit_seconds` (endpoint sali wymaga już uwierzytelnienia).
 - Alias `/api/v1/esp8266-firmware.bin` domyślnie przyjmuje `chip=esp32`, więc bez `?chip=esp8266` zwróci binarkę CYD.
 - `traffic_metrics` w `/api/service-info` są stałymi wartościami, nie licznikami.
 - Model klienta `Room` akceptuje zarówno nowe `status`, jak i starsze `isAvailable` oraz flagi `0/1/"1"`, co ułatwia migrację starych danych.

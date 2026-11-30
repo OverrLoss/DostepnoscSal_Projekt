@@ -1851,6 +1851,8 @@ async def update_room_default_limit(
     device: Optional[sqlite3.Row] = Depends(get_current_device_optional),
     db: sqlite3.Connection = Depends(get_db)
 ):
+    if not user and not device:
+        raise DomainException(401, "UNAUTHENTICATED", "Wymagane uwierzytelnienie użytkownika lub urządzenia.")
     if user and user["role"] == "operator" and user["room_id"] != room_id:
         raise DomainException(403, "FORBIDDEN", "Operator może zmieniać limit wyłącznie swojej sali.")
     ensure_room_unlocked(db, room_id, "lock_info", user)

@@ -429,5 +429,15 @@ class TestDostepnoscSalContract(unittest.TestCase):
         self.assertNotIn("pair_code_hash", serialized)
 
 
+    def test_api_29_guest_cannot_change_room_alert_limit(self):
+        """API-29: gość bez tokenu nie zmienia limitu sali."""
+        res = self.client.patch(
+            "/api/v1/rooms/112/alert-limit",
+            json={"alert_limit_seconds": 1200},
+        )
+        self.assertEqual(res.status_code, 401)
+        self.assertEqual(res.json()["error"]["code"], "UNAUTHENTICATED")
+
+
 if __name__ == "__main__":
     unittest.main()
