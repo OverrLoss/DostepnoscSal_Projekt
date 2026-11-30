@@ -39,3 +39,4 @@ Wpisy w sekcji bieżącej wersji opisują zmiany wprowadzone bez podnoszenia num
 - Naprawa (zastana): `Authorization: Bearer` bez tokenu nie powoduje już `IndexError`/500 — bezpieczne parsowanie, `401 UNAUTHENTICATED`; dodano API-30.
 - Naprawa (zastana): przełącznik „Jedna sala" — lista wyboru i wybór sali używają listy nieograniczonej, reset nieistniejącej sali przywraca filtry, a podwójne ładowanie i wyścigi są zabezpieczone tokenem sekwencji.
 - Naprawa (zastana): operator ma podgląd wszystkich sal w API (`/rooms`, `/rooms/{id}`, `sessions`, `alerts`); mutacje nadal ograniczone do przypisanej sali.
+- Naprawa (zastana): bezpieczne wyświetlanie `last_seen_at` w panelu sterowników — nie rzuca `RangeError` dla krótkich znaczników czasu.

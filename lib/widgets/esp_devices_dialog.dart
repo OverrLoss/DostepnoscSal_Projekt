@@ -6,6 +6,11 @@ import '../services/room_database_helper.dart';
 import '../services/room_sync_service.dart';
 import '../theme/app_theme.dart';
 
+String formatLastSeen(String lastSeen) {
+  final normalized = lastSeen.replaceFirst('T', ' ');
+  return normalized.length >= 19 ? normalized.substring(0, 19) : normalized;
+}
+
 class EspDevicesDialog extends StatefulWidget {
   const EspDevicesDialog({super.key});
 
@@ -795,7 +800,7 @@ class _EspDevicesDialogState extends State<EspDevicesDialog> {
                                         ),
                                         if (lastSeen != null && lastSeen.isNotEmpty)
                                           Text(
-                                            'Ostatnia aktywność: ${lastSeen.replaceFirst("T", " ").substring(0, 19)} UTC',
+                                            'Ostatnia aktywność: ${formatLastSeen(lastSeen)} UTC',
                                             style: const TextStyle(color: Colors.white30, fontSize: 10),
                                           ),
                                       ],
