@@ -30,6 +30,7 @@ class _AdminDeviceDashboardScreenState extends State<AdminDeviceDashboardScreen>
   bool _lockStatus = false;
   bool _lockInfo = false;
   bool _lockLayout = false;
+  bool _roomLoaded = false;
   String? _selectedRoomId;
   String? _selectedDeviceType;
 
@@ -67,6 +68,7 @@ class _AdminDeviceDashboardScreenState extends State<AdminDeviceDashboardScreen>
       _message = null;
       _newToken = null;
       _newPairCode = null;
+      _roomLoaded = false;
     });
     final device = await _sync.resolveDevice(_codeController.text);
     if (!mounted) return;
@@ -99,6 +101,7 @@ class _AdminDeviceDashboardScreenState extends State<AdminDeviceDashboardScreen>
         _lockInfo = room.lockInfo;
         _lockLayout = room.lockLayout;
         _limitController.text = (room.defaultAlertLimitSeconds ?? 900).toString();
+        _roomLoaded = true;
       });
     }
   }
@@ -135,6 +138,10 @@ class _AdminDeviceDashboardScreenState extends State<AdminDeviceDashboardScreen>
   }
 
   Future<void> _saveLimit() async {
+    if (!_roomLoaded) {
+      _show('Nie udało się pobrać danych sali — zapis wstrzymany.');
+      return;
+    }
     final roomId = _device?['room_id']?.toString();
     if (roomId == null || roomId.isEmpty) {
       _show('Urządzenie nie ma przypisanej sali.');
@@ -151,6 +158,10 @@ class _AdminDeviceDashboardScreenState extends State<AdminDeviceDashboardScreen>
   }
 
   Future<void> _saveLocks() async {
+    if (!_roomLoaded) {
+      _show('Nie udało się pobrać danych sali — zapis wstrzymany.');
+      return;
+    }
     final roomId = _device?['room_id']?.toString();
     if (roomId == null || roomId.isEmpty) {
       _show('Urządzenie nie ma przypisanej sali.');

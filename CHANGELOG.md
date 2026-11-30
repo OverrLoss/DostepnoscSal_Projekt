@@ -23,3 +23,4 @@ Wpisy w sekcji bieżącej wersji opisują zmiany wprowadzone bez podnoszenia num
 - Naprawa: automatycznie zarejestrowane TV/kioski nie są już pokazywane jako sterowniki ESP w trybie parowania; panel sterowników klasyfikuje urządzenia po `device_type`, nie po nazwie, i nie oznacza kiosków etykietą Auto-OTA.
 - Naprawa: publiczny `POST /public/devices/claim` jest odporny na równoległe żądania z tym samym `client_id` i na kolizję kodu — zamiast 500 zwraca idempotentny wynik lub 409 po wyczerpaniu prób.
 - Naprawa: pole limitu w terminalu administratora jest inicjowane z `default_alert_limit_seconds` sali — zapis bez edycji nie obniża już limitu do 900 s.
+- Naprawa: zapis blokad i limitu jest wstrzymywany, gdy dane sali nie zostały pobrane; PATCH blokad wysyła tylko jawnie zmienione flagi zamiast zerować pozostałe.

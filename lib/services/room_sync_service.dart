@@ -611,14 +611,14 @@ class RoomSyncService {
   }) async {
     try {
       final uri = _buildUri('/api/v1/admin/rooms/$roomId/locks');
+      final body = <String, dynamic>{};
+      if (lockStatus != null) body['lock_status'] = lockStatus;
+      if (lockInfo != null) body['lock_info'] = lockInfo;
+      if (lockLayout != null) body['lock_layout'] = lockLayout;
       final res = await http.patch(
         uri,
         headers: _headers(),
-        body: json.encode({
-          'lock_status': lockStatus ?? false,
-          'lock_info': lockInfo ?? false,
-          'lock_layout': lockLayout ?? false,
-        }),
+        body: json.encode(body),
       ).timeout(const Duration(seconds: 5));
       if (res.statusCode == 200) {
         final data = json.decode(utf8.decode(res.bodyBytes)) as Map<String, dynamic>;
