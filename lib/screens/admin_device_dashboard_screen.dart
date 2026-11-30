@@ -92,18 +92,22 @@ class _AdminDeviceDashboardScreenState extends State<AdminDeviceDashboardScreen>
       _busy = false;
     });
     await _refreshAudit();
-    final roomId = device['room_id']?.toString();
-    if (roomId != null && roomId.isNotEmpty) {
-      final room = await _sync.fetchRemoteRoom(roomId);
-      if (!mounted || room == null) return;
-      setState(() {
-        _lockStatus = room.lockStatus;
-        _lockInfo = room.lockInfo;
-        _lockLayout = room.lockLayout;
-        _limitController.text = (room.defaultAlertLimitSeconds ?? 900).toString();
-        _roomLoaded = true;
-      });
-    }
+    await _loadRoomDetails(device['room_id']?.toString());
+  }
+
+  Future<void> _loadRoomDetails(String? roomId) async {
+    if (!mounted) return;
+    setState(() => _roomLoaded = false);
+    if (roomId == null || roomId.isEmpty) return;
+    final room = await _sync.fetchRemoteRoom(roomId);
+    if (!mounted || room == null) return;
+    setState(() {
+      _lockStatus = room.lockStatus;
+      _lockInfo = room.lockInfo;
+      _lockLayout = room.lockLayout;
+      _limitController.text = (room.defaultAlertLimitSeconds ?? 900).toString();
+      _roomLoaded = true;
+    });
   }
 
   Future<void> _refreshAudit() async {
@@ -184,6 +188,7 @@ class _AdminDeviceDashboardScreenState extends State<AdminDeviceDashboardScreen>
     if (updated != null) {
       _show('Przypisanie sali zapisane.');
       await _reloadDevice();
+      await _loadRoomDetails(_device?['room_id']?.toString());
       await _refreshAudit();
     } else {
       _show('Nie udało się zapisać przypisania.');
@@ -308,6 +313,15 @@ class _AdminDeviceDashboardScreenState extends State<AdminDeviceDashboardScreen>
                 border: OutlineInputBorder(),
                 counterText: '',
               ),
+              onChanged: (_) {
+                if (_device != null && mounted) {
+                  setState(() {
+                    _device = null;
+                    _roomLoaded = false;
+                    _message = null;
+                  });
+                }
+              },
               onSubmitted: (_) => _resolve(),
             ),
           ),
