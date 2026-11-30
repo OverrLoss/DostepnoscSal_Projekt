@@ -2178,6 +2178,10 @@ class _RoomMainScreenState extends State<RoomMainScreen> {
                       Icon(Icons.admin_panel_settings, color: AppColors.primary, size: 18),
                       SizedBox(width: 10),
                       Text('Terminal administratora (po kodzie urządzenia)', style: TextStyle(color: Colors.white)),
+                    ],
+                  ),
+                ),
+                const PopupMenuItem(
                   value: 'guide_events',
                   child: Row(
                     children: [
