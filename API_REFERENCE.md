@@ -111,6 +111,8 @@ Błędy prostych endpointów (APK, firmware) zwracają `{"detail": "..."}`. Każ
 | `POST /api/v1/auth/logout` | Bearer opcjonalny | nagłówek `Authorization` | `{"status":"success","message":"Wylogowano pomyślnie."}`, usuwa token |
 | `POST /api/v1/auth/refresh` | ważny Bearer | nagłówek `Authorization` | nowy token, stary usuwany, nowy ważny 7 dni |
 | `GET /api/v1/auth/me` | user | brak | `id`, `username`, `display_name`, `role`, `room_id`, `is_active` |
+| `GET /api/v1/public/login-config` | publiczny | brak | `login_mode` (`classic` lub `tabbed`) oraz flagi dostępności haseł wspólnych |
+| `POST /api/v1/auth/role-login` | publiczny | `RoleLoginRequest` (`mode`, `password`, opcjonalnie `room_id`, `user_id`) | token jak przy `login`; wymaga `login_mode = tabbed`. `guide` przypisuje numer „Oprowadzający N" (ponowne logowanie z `user_id` wykorzystuje istniejące konto), `operator` używa wspólnego hasła i wybranej sali |
 
 ### 4.3. Sale, sesje i historia
 
@@ -136,8 +138,8 @@ Semantyka statusu:
 |---|---|---|---|
 | `PATCH` lub `POST /api/v1/rooms/{room_id}/alert-limit` | opcjonalnie user lub device, blokada `lock_info` dla usera | `AlertLimitChangeRequest` | `status`, `room_id`, `default_alert_limit_seconds`, `active_session`; 400 `ALERT_LIMIT_EXCEEDS_MAXIMUM`; aktualizacja sali i sesji, audyt, WS |
 | `PATCH /api/v1/sessions/{session_id}/alert-limit` | admin | `AlertLimitChangeRequest` z wymaganym `alert_limit_seconds` | `status`, `session_id`, `alert_limit_seconds`, `alert_due_at`; audyt `session_limit_changed`, WS |
-| `GET /api/v1/admin/settings` | admin | brak | mapa `system_settings` z wartościami liczbowymi jako `int` |
-| `PATCH /api/v1/admin/settings` | admin | `SystemSettingsUpdateRequest` (także `guide_assignments_enabled: bool`) | `{"status":"success","settings":{...}}`; audyt `system_settings_updated` |
+| `GET /api/v1/admin/settings` | admin | brak | mapa `system_settings`; hasła wspólne zwracane jako flagi `*_password_configured`, nie wartości |
+| `PATCH /api/v1/admin/settings` | admin | `SystemSettingsUpdateRequest` (`guide_assignments_enabled`, `login_mode`, `guide_password`, `operator_password`) | `{"status":"success","settings":{...}}`; hasła w audycie są wyłączone |
 
 Domyślny limit: 900 s (15 min), maksymalny: 7200 s (2 h). Monitor sprawdza przekroczenia co 2 s i zapisuje alert `occupancy_limit_exceeded` z unikalnością na sesję. `guide_assignments_enabled` włącza/wyłącza przydział sal dla roli `guide` (domyślnie włączony).
 

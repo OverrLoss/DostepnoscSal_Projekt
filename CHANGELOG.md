@@ -16,3 +16,6 @@ Wpisy w sekcji bieżącej wersji opisują zmiany wprowadzone bez podnoszenia num
 - Przydział wolnych sal dla oprowadzających (warstwa serwerowa): rola `guide`, `guide_id` w sesjach, endpointy `guide/me|assign|next|release` oraz `admin/guides`, audyt i WS. Konflikt zajęcia sali zwraca 409 zamiast 500.
 - Globalny przełącznik `guide_assignments_enabled` w ustawieniach systemu — po wyłączeniu endpointy `guide/*` zwracają 403 `FEATURE_DISABLED`.
 - Testy kontraktu przydziału na tymczasowej bazie przez `DB_PATH` (`server/test_guide_contract.py`).
+- UI: ekran oprowadzającego z przydziałem sali, przyciskami „Następna sala"/„Zakończ" i „Nowy oprowadzający".
+- Logowanie w zakładkach włączane przez admina: oprowadzający (tylko hasło, numer przypisywany raz na urządzenie), operator (lista sal + wspólne hasło), admin (login + hasło). Tryb klasyczny z szybkimi profilami testowymi zachowany.
+- Ustawienia logowania (tryb i hasła wspólne) w panelu administracyjnym; hasła zapisywane jako hashe i nie zwracane w API.

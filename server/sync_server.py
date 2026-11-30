@@ -214,6 +214,11 @@ def init_db():
     cursor.execute("INSERT OR IGNORE INTO system_settings (key, value) VALUES ('default_alert_limit_seconds', '900')")
     cursor.execute("INSERT OR IGNORE INTO system_settings (key, value) VALUES ('max_alert_limit_seconds', '7200')")
     cursor.execute("INSERT OR IGNORE INTO system_settings (key, value) VALUES ('guide_assignments_enabled', '1')")
+    cursor.execute("INSERT OR IGNORE INTO system_settings (key, value) VALUES ('login_mode', 'classic')")
+    cursor.execute("INSERT OR IGNORE INTO system_settings (key, value) VALUES ('guide_shared_password_hash', ?)",
+                   (hash_password("guide123"),))
+    cursor.execute("INSERT OR IGNORE INTO system_settings (key, value) VALUES ('operator_shared_password_hash', ?)",
+                   (hash_password("operator123"),))
 
     # 2. Check for migration from legacy rooms table
     cursor.execute("PRAGMA table_info(rooms)")
@@ -1184,6 +1189,103 @@ def login(req: LoginRequest, db: sqlite3.Connection = Depends(get_db)):
         }
     }
 
+class RoleLoginRequest(BaseModel):
+    mode: str = Field(..., pattern="^(guide|operator)$")
+    password: str
+    room_id: Optional[str] = None
+    user_id: Optional[str] = None
+
+def _get_setting_value(db: sqlite3.Connection, key: str, default: Optional[str] = None) -> Optional[str]:
+    row = db.execute("SELECT value FROM system_settings WHERE key = ?", (key,)).fetchone()
+    return row["value"] if row else default
+
+def _issue_token_response(db: sqlite3.Connection, user: sqlite3.Row) -> Dict[str, Any]:
+    token = secrets.token_urlsafe(32)
+    expires_dt = datetime.now(timezone.utc) + timedelta(days=7)
+    db.execute(
+        "INSERT INTO auth_tokens (token, user_id, created_at, expires_at) VALUES (?, ?, ?, ?)",
+        (token, user["id"], utc_now(), expires_dt.strftime("%Y-%m-%dT%H:%M:%SZ")),
+    )
+    db.commit()
+    log_audit(db, "user", user["id"], "user_logged_in", "user", user["id"], {"mode": "role"})
+    return {
+        "access_token": token,
+        "token": token,
+        "token_type": "Bearer",
+        "user": {
+            "id": user["id"],
+            "username": user["username"],
+            "display_name": user["display_name"],
+            "role": user["role"],
+            "room_id": user["room_id"],
+        },
+    }
+
+@app.get("/api/v1/public/login-config", tags=["Auth"])
+def public_login_config(db: sqlite3.Connection = Depends(get_db)):
+    mode = _get_setting_value(db, "login_mode", "classic")
+    return {
+        "login_mode": mode,
+        "guide_available": bool(_get_setting_value(db, "guide_shared_password_hash")),
+        "operator_available": bool(_get_setting_value(db, "operator_shared_password_hash")),
+    }
+
+@app.post("/api/v1/auth/role-login", tags=["Auth"])
+def role_login(req: RoleLoginRequest, db: sqlite3.Connection = Depends(get_db)):
+    if _get_setting_value(db, "login_mode", "classic") != "tabbed":
+        raise DomainException(403, "FEATURE_DISABLED", "Logowanie w zakładkach jest wyłączone.")
+
+    if req.mode == "guide":
+        stored = _get_setting_value(db, "guide_shared_password_hash", "")
+        if not stored or not verify_password(req.password, stored):
+            raise DomainException(401, "UNAUTHENTICATED", "Niepoprawne hasło oprowadzającego.")
+        if req.user_id:
+            existing = db.execute(
+                "SELECT * FROM users WHERE id = ? AND role = 'guide' AND is_active = 1",
+                (req.user_id,),
+            ).fetchone()
+            if existing:
+                return _issue_token_response(db, existing)
+        numbers = []
+        for row in db.execute("SELECT username FROM users WHERE username LIKE 'guide_%'"):
+            suffix = row["username"].split("_")[-1]
+            if suffix.isdigit():
+                numbers.append(int(suffix))
+        number = (max(numbers) + 1) if numbers else 0
+        now = utc_now()
+        user_id = str(uuid.uuid4())
+        db.execute("""
+            INSERT INTO users (id, username, password_hash, display_name, role, room_id, is_active, created_at, updated_at)
+            VALUES (?, ?, ?, ?, 'guide', NULL, 1, ?, ?)
+        """, (user_id, f"guide_{number}", stored, f"Oprowadzający {number}", now, now))
+        db.commit()
+        user = db.execute("SELECT * FROM users WHERE id = ?", (user_id,)).fetchone()
+        return _issue_token_response(db, user)
+
+    stored = _get_setting_value(db, "operator_shared_password_hash", "")
+    if not stored or not verify_password(req.password, stored):
+        raise DomainException(401, "UNAUTHENTICATED", "Niepoprawne hasło operatora.")
+    if not req.room_id:
+        raise DomainException(400, "VALIDATION_ERROR", "Wybierz salę.")
+    room = db.execute("SELECT id FROM rooms WHERE id = ?", (req.room_id,)).fetchone()
+    if not room:
+        raise DomainException(404, "RESOURCE_NOT_FOUND", "Sala nie istnieje.")
+    user = db.execute(
+        "SELECT * FROM users WHERE role = 'operator' AND room_id = ? AND is_active = 1",
+        (req.room_id,),
+    ).fetchone()
+    if not user:
+        now = utc_now()
+        user_id = str(uuid.uuid4())
+        username = "operator_" + re.sub(r"[^A-Za-z0-9]+", "_", req.room_id).strip("_").lower()
+        db.execute("""
+            INSERT INTO users (id, username, password_hash, display_name, role, room_id, is_active, created_at, updated_at)
+            VALUES (?, ?, ?, ?, 'operator', ?, 1, ?, ?)
+        """, (user_id, username, stored, f"Operator Sali {req.room_id}", req.room_id, now, now))
+        db.commit()
+        user = db.execute("SELECT * FROM users WHERE id = ?", (user_id,)).fetchone()
+    return _issue_token_response(db, user)
+
 @app.post("/api/v1/auth/logout", tags=["Auth"])
 def logout(authorization: Optional[str] = Header(None), db: sqlite3.Connection = Depends(get_db)):
     if authorization and authorization.startswith("Bearer "):
@@ -1841,15 +1943,24 @@ def get_system_settings(admin: sqlite3.Row = Depends(require_admin), db: sqlite3
     cursor = db.cursor()
     cursor.execute("SELECT * FROM system_settings")
     rows = cursor.fetchall()
-    result = {r["key"]: int(r["value"]) if r["value"].isdigit() else r["value"] for r in rows}
+    hidden = {"guide_shared_password_hash", "operator_shared_password_hash"}
+    result = {
+        r["key"]: (int(r["value"]) if r["value"].isdigit() else r["value"])
+        for r in rows if r["key"] not in hidden
+    }
     if "guide_assignments_enabled" in result:
         result["guide_assignments_enabled"] = bool(result["guide_assignments_enabled"])
+    result["guide_password_configured"] = any(r["key"] == "guide_shared_password_hash" for r in rows)
+    result["operator_password_configured"] = any(r["key"] == "operator_shared_password_hash" for r in rows)
     return result
 
 class SystemSettingsUpdateRequest(BaseModel):
     default_alert_limit_seconds: Optional[int] = Field(None, ge=1)
     max_alert_limit_seconds: Optional[int] = Field(None, ge=1)
     guide_assignments_enabled: Optional[bool] = None
+    login_mode: Optional[str] = Field(None, pattern="^(classic|tabbed)$")
+    guide_password: Optional[str] = None
+    operator_password: Optional[str] = None
 
 @app.patch("/api/v1/admin/settings", tags=["Limits"])
 def update_system_settings(req: SystemSettingsUpdateRequest, admin: sqlite3.Row = Depends(require_admin), db: sqlite3.Connection = Depends(get_db)):
@@ -1863,9 +1974,22 @@ def update_system_settings(req: SystemSettingsUpdateRequest, admin: sqlite3.Row 
             "UPDATE system_settings SET value = ? WHERE key = 'guide_assignments_enabled'",
             ("1" if req.guide_assignments_enabled else "0",),
         )
+    if req.login_mode is not None:
+        cursor.execute("UPDATE system_settings SET value = ? WHERE key = 'login_mode'", (req.login_mode,))
+    if req.guide_password:
+        cursor.execute(
+            "UPDATE system_settings SET value = ? WHERE key = 'guide_shared_password_hash'",
+            (hash_password(req.guide_password),),
+        )
+    if req.operator_password:
+        cursor.execute(
+            "UPDATE system_settings SET value = ? WHERE key = 'operator_shared_password_hash'",
+            (hash_password(req.operator_password),),
+        )
     db.commit()
-    log_audit(db, "user", admin["id"], "system_settings_updated", "system", "settings", req.dict(exclude_none=True))
-    return {"status": "success", "settings": req.dict(exclude_none=True)}
+    safe_details = req.dict(exclude_none=True, exclude={"guide_password", "operator_password"})
+    log_audit(db, "user", admin["id"], "system_settings_updated", "system", "settings", safe_details)
+    return {"status": "success", "settings": safe_details}
 
 # ==============================================================================
 # 6.5 Administracja salami i kontami

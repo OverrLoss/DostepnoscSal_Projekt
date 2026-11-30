@@ -22,6 +22,7 @@ class RoomSyncService {
   static const String _prefKeyServerUrl = 'room_sync_server_url';
   static const String _prefKeyToken = 'room_sync_auth_token';
   static const String _prefKeyUser = 'room_sync_auth_user';
+  static const String _prefKeyGuideUserId = 'room_sync_guide_user_id';
 
   static String get _initialServerUrl {
     if (kIsWeb) {
@@ -41,6 +42,7 @@ class RoomSyncService {
 
   String? _authToken;
   Map<String, dynamic>? _currentUser;
+  String? _savedGuideUserId;
 
   final ValueNotifier<SyncConnectionState> connectionNotifier =
       ValueNotifier<SyncConnectionState>(SyncConnectionState.connecting);
@@ -79,6 +81,8 @@ class RoomSyncService {
   String get userRole => _currentUser?['role']?.toString() ?? 'guest';
   bool get isAdmin => userRole == 'admin';
   bool get isOperator => userRole == 'operator';
+  bool get isGuide => userRole == 'guide';
+  String? get savedGuideUserId => _savedGuideUserId;
   String? get operatorRoomId => _currentUser?['room_id']?.toString();
   String get userDisplayName =>
       _currentUser?['display_name']?.toString() ??
@@ -119,6 +123,7 @@ class RoomSyncService {
 
       final savedToken = prefs.getString(_prefKeyToken);
       final savedUserJson = prefs.getString(_prefKeyUser);
+      _savedGuideUserId = prefs.getString(_prefKeyGuideUserId);
       if (savedToken != null && savedToken.isNotEmpty) {
         _authToken = savedToken;
         if (savedUserJson != null) {
@@ -319,6 +324,141 @@ class RoomSyncService {
       return false;
     }
   }
+
+  Future<void> _storeAuthResponse(http.Response res) async {
+    final map = json.decode(utf8.decode(res.bodyBytes)) as Map<String, dynamic>;
+    _authToken = (map['access_token'] ?? map['token']) as String?;
+    if (map['user'] != null) {
+      _currentUser = map['user'] is Map<String, dynamic>
+          ? map['user'] as Map<String, dynamic>
+          : Map<String, dynamic>.from(map['user'] as Map);
+    }
+    final prefs = await SharedPreferences.getInstance();
+    if (_authToken != null) await prefs.setString(_prefKeyToken, _authToken!);
+    if (_currentUser != null) await prefs.setString(_prefKeyUser, json.encode(_currentUser));
+    if (userRole == 'guide' && _currentUser?['id'] != null) {
+      _savedGuideUserId = _currentUser!['id'].toString();
+      await prefs.setString(_prefKeyGuideUserId, _savedGuideUserId!);
+    }
+    authNotifier.value = _currentUser;
+    _updateStatus(SyncConnectionState.connected);
+  }
+
+  Future<Map<String, dynamic>?> fetchLoginConfig() async {
+    try {
+      final res = await http.get(buildUri('/api/v1/public/login-config')).timeout(const Duration(seconds: 5));
+      if (res.statusCode == 200) {
+        final data = json.decode(utf8.decode(res.bodyBytes));
+        return data is Map<String, dynamic> ? data : Map<String, dynamic>.from(data as Map);
+      }
+    } catch (e) {
+      debugPrint('[SyncService] login config error: $e');
+    }
+    return null;
+  }
+
+  Future<bool> roleLogin(String mode, String password, {String? roomId}) async {
+    try {
+      final body = <String, dynamic>{
+        'mode': mode,
+        'password': password,
+        if (mode == 'operator') 'room_id': roomId,
+        if (mode == 'guide' && _savedGuideUserId != null) 'user_id': _savedGuideUserId,
+      };
+      final res = await http
+          .post(
+            buildUri('/api/v1/auth/role-login'),
+            headers: {'Content-Type': 'application/json'},
+            body: json.encode(body),
+          )
+          .timeout(const Duration(seconds: 6));
+      if (res.statusCode == 200) {
+        await _storeAuthResponse(res);
+        return true;
+      }
+      final err = json.decode(utf8.decode(res.bodyBytes));
+      _lastErrorMessage = err['error']?['message'] ?? 'Błąd logowania (${res.statusCode})';
+      return false;
+    } catch (e) {
+      _lastErrorMessage = 'Nie można połączyć z serwerem logowania: $e';
+      return false;
+    }
+  }
+
+  Future<void> clearGuideIdentity() async {
+    _savedGuideUserId = null;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.remove(_prefKeyGuideUserId);
+    } catch (_) {}
+  }
+
+  Future<Map<String, dynamic>?> getAdminSettings() async {
+    try {
+      final res = await http.get(buildUri('/api/v1/admin/settings'), headers: _headers()).timeout(const Duration(seconds: 5));
+      if (res.statusCode == 200) {
+        final data = json.decode(utf8.decode(res.bodyBytes));
+        return data is Map<String, dynamic> ? data : Map<String, dynamic>.from(data as Map);
+      }
+    } catch (e) {
+      debugPrint('[SyncService] admin settings error: $e');
+    }
+    return null;
+  }
+
+  Future<bool> updateAdminSettings({
+    String? loginMode,
+    String? guidePassword,
+    String? operatorPassword,
+    bool? guideAssignmentsEnabled,
+  }) async {
+    final body = <String, dynamic>{
+      // ignore: use_null_aware_elements
+      if (loginMode != null) 'login_mode': loginMode,
+      // ignore: use_null_aware_elements
+      'guide_password': (guidePassword != null && guidePassword.isNotEmpty) ? guidePassword : null,
+      // ignore: use_null_aware_elements
+      'operator_password': (operatorPassword != null && operatorPassword.isNotEmpty) ? operatorPassword : null,
+      // ignore: use_null_aware_elements
+      if (guideAssignmentsEnabled != null) 'guide_assignments_enabled': guideAssignmentsEnabled,
+    };
+    try {
+      final res = await http.patch(
+        buildUri('/api/v1/admin/settings'),
+        headers: _headers(),
+        body: json.encode(body),
+      ).timeout(const Duration(seconds: 6));
+      if (res.statusCode == 200) return true;
+      final err = json.decode(utf8.decode(res.bodyBytes));
+      _lastErrorMessage = err['error']?['message'] ?? 'Błąd zapisu ustawień (${res.statusCode})';
+      return false;
+    } catch (e) {
+      _lastErrorMessage = 'Nie można zapisać ustawień: $e';
+      return false;
+    }
+  }
+
+  Future<Map<String, dynamic>?> _guideRequest(String path, {String method = 'GET'}) async {
+    try {
+      final uri = buildUri(path);
+      final res = method == 'POST'
+          ? await http.post(uri, headers: _headers()).timeout(const Duration(seconds: 6))
+          : await http.get(uri, headers: _headers()).timeout(const Duration(seconds: 6));
+      final data = json.decode(utf8.decode(res.bodyBytes));
+      final map = data is Map<String, dynamic> ? data : Map<String, dynamic>.from(data as Map);
+      if (res.statusCode == 200) return map;
+      _lastErrorMessage = map['error']?['message'] ?? 'Błąd przydziału sali (${res.statusCode})';
+      return null;
+    } catch (e) {
+      _lastErrorMessage = 'Nie można połączyć z serwerem przydziału: $e';
+      return null;
+    }
+  }
+
+  Future<Map<String, dynamic>?> fetchMyAssignment() => _guideRequest('/api/v1/guide/me');
+  Future<Map<String, dynamic>?> assignGuideRoom() => _guideRequest('/api/v1/guide/assign', method: 'POST');
+  Future<Map<String, dynamic>?> nextGuideRoom() => _guideRequest('/api/v1/guide/next', method: 'POST');
+  Future<Map<String, dynamic>?> releaseGuideRoom() => _guideRequest('/api/v1/guide/release', method: 'POST');
 
   Future<void> logout() async {
     if (_authToken != null) {

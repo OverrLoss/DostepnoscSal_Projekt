@@ -129,6 +129,54 @@ class TestGuideContract(unittest.TestCase):
         after = self.client.get("/api/v1/guide/me", headers=self.guide_headers[1]).json()
         self.assertIsNone(after["assignment"])
 
+    def test_08_tabbed_login_mode_and_role_login(self):
+        config = self.client.get("/api/v1/public/login-config").json()
+        self.assertEqual(config["login_mode"], "classic")
+
+        res = self.client.patch(
+            "/api/v1/admin/settings",
+            json={"login_mode": "tabbed"},
+            headers=self.admin_headers,
+        )
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual(self.client.get("/api/v1/public/login-config").json()["login_mode"], "tabbed")
+
+        bad = self.client.post(
+            "/api/v1/auth/role-login",
+            json={"mode": "guide", "password": "wrong"},
+        )
+        self.assertEqual(bad.status_code, 401)
+
+        first = self.client.post(
+            "/api/v1/auth/role-login",
+            json={"mode": "guide", "password": "guide123"},
+        )
+        self.assertEqual(first.status_code, 200)
+        self.assertEqual(first.json()["user"]["role"], "guide")
+        self.assertTrue(first.json()["user"]["display_name"].startswith("Oprowadzający "))
+
+        reused = self.client.post(
+            "/api/v1/auth/role-login",
+            json={"mode": "guide", "password": "guide123", "user_id": first.json()["user"]["id"]},
+        )
+        self.assertEqual(reused.status_code, 200)
+        self.assertEqual(reused.json()["user"]["id"], first.json()["user"]["id"])
+
+        room_id = self.client.get("/api/v1/public/rooms").json()[0]["id"]
+        operator = self.client.post(
+            "/api/v1/auth/role-login",
+            json={"mode": "operator", "password": "operator123", "room_id": room_id},
+        )
+        self.assertEqual(operator.status_code, 200)
+        self.assertEqual(operator.json()["user"]["role"], "operator")
+        self.assertEqual(operator.json()["user"]["room_id"], room_id)
+
+        self.client.patch(
+            "/api/v1/admin/settings",
+            json={"login_mode": "classic"},
+            headers=self.admin_headers,
+        )
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -159,6 +159,11 @@ Wyniki wpisuj w tabelę na końcu pliku albo w osobny arkusz: identyfikator scen
 | GUIDE-03 | Admin wyłącza `guide_assignments_enabled` i oprowadzający wywołuje `/guide/me` | 403 `FEATURE_DISABLED` |
 | GUIDE-04 | Gość próbuje zwolnić salę przypisaną oprowadzającemu | 403 `FORBIDDEN` |
 | GUIDE-05 | `POST /api/v1/guide/next` | Sala poprzednia wolna, nowa inna niż poprzednia, audyty `guide_released` i `guide_assigned` |
+| GUIDE-06 | Admin przełącza tryb logowania na „Zakładki" i wybiera zakładkę Oprowadzający | Wpisane tylko hasło daje konto „Oprowadzający N" i ekran z przydziałem sali |
+| GUIDE-07 | Ponowne logowanie tego samego oprowadzającego | Wykorzystane zostaje zapisane `user_id` — ten sam numer, nowy token |
+| GUIDE-08 | „Nowy oprowadzający" w ekranie oprowadzającego | Czyści zapisany `user_id`; kolejne logowanie tworzy „Oprowadzający N+1" |
+| GUIDE-09 | Zakładka Operator | Wybór sali z listy + wspólne hasło daje token operatora tej sali |
+| GUIDE-10 | Tryb klasyczny | Login+hasło i szybkie profile testowe działają jak dawniej |
 
 ---
 
