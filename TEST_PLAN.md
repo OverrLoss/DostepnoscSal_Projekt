@@ -150,6 +150,16 @@ Wyniki wpisuj w tabelę na końcu pliku albo w osobny arkusz: identyfikator scen
 | REL-04 | Sprawdź tag i Release na GitHubie | Dla wersji istnieje annotowany tag `vX.Y.Z` i Release z plikiem APK |
 | REL-05 | Sprawdź zawartość repozytorium | Brak `.cloudflared/`, tokenów, `*.apk`, `*.bin`, `*.db` i `__pycache__/` w Git |
 
+### Przydział sal dla oprowadzających (API)
+
+| ID | Scenariusz | Oczekiwany wynik |
+|---|---|---|
+| GUIDE-01 | `POST /api/v1/guide/assign` dwukrotnie przez tego samego oprowadzającego | Druga odpowiedź ma `created:false` i tę samą salę |
+| GUIDE-02 | Dwóch oprowadzających wywołuje `assign` równolegle | Każdy dostaje inną wolną salę |
+| GUIDE-03 | Admin wyłącza `guide_assignments_enabled` i oprowadzający wywołuje `/guide/me` | 403 `FEATURE_DISABLED` |
+| GUIDE-04 | Gość próbuje zwolnić salę przypisaną oprowadzającemu | 403 `FORBIDDEN` |
+| GUIDE-05 | `POST /api/v1/guide/next` | Sala poprzednia wolna, nowa inna niż poprzednia, audyty `guide_released` i `guide_assigned` |
+
 ---
 
 ## 11. Wyniki

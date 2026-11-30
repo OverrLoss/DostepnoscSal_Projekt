@@ -137,9 +137,22 @@ Semantyka statusu:
 | `PATCH` lub `POST /api/v1/rooms/{room_id}/alert-limit` | opcjonalnie user lub device, blokada `lock_info` dla usera | `AlertLimitChangeRequest` | `status`, `room_id`, `default_alert_limit_seconds`, `active_session`; 400 `ALERT_LIMIT_EXCEEDS_MAXIMUM`; aktualizacja sali i sesji, audyt, WS |
 | `PATCH /api/v1/sessions/{session_id}/alert-limit` | admin | `AlertLimitChangeRequest` z wymaganym `alert_limit_seconds` | `status`, `session_id`, `alert_limit_seconds`, `alert_due_at`; audyt `session_limit_changed`, WS |
 | `GET /api/v1/admin/settings` | admin | brak | mapa `system_settings` z wartościami liczbowymi jako `int` |
-| `PATCH /api/v1/admin/settings` | admin | `SystemSettingsUpdateRequest` | `{"status":"success","settings":{...}}`; audyt `system_settings_updated` |
+| `PATCH /api/v1/admin/settings` | admin | `SystemSettingsUpdateRequest` (także `guide_assignments_enabled: bool`) | `{"status":"success","settings":{...}}`; audyt `system_settings_updated` |
 
-Domyślny limit: 900 s (15 min), maksymalny: 7200 s (2 h). Monitor sprawdza przekroczenia co 2 s i zapisuje alert `occupancy_limit_exceeded` z unikalnością na sesję.
+Domyślny limit: 900 s (15 min), maksymalny: 7200 s (2 h). Monitor sprawdza przekroczenia co 2 s i zapisuje alert `occupancy_limit_exceeded` z unikalnością na sesję. `guide_assignments_enabled` włącza/wyłącza przydział sal dla roli `guide` (domyślnie włączony).
+
+### 4.4a. Przydział sal dla oprowadzających
+
+| Metoda i ścieżka | Auth | Odpowiedź i efekty |
+|---|---|---|
+| `GET /api/v1/guide/me` | `guide` | `{"assignment": {"session", "room"} lub null, "feature_enabled": true}`; 403 `FEATURE_DISABLED` gdy funkcja wyłączona |
+| `POST /api/v1/guide/assign` | `guide` | idempotentnie zwraca aktualną salę albo przydziela wolną; 409 `NO_FREE_ROOM`; audyt `guide_assigned`, WS `room.updated` |
+| `POST /api/v1/guide/next` | `guide` | zwalnia obecną salę i przydziela kolejną (nie tę samą); audyt `guide_released` + `guide_assigned`, WS |
+| `POST /api/v1/guide/release` | `guide` | zwalnia przypisaną salę; audyt `guide_released`, WS |
+| `GET /api/v1/admin/guides` | admin | lista kont `guide` z aktualnym przypisaniem |
+| `POST /api/v1/admin/guides/{guide_id}/release` | admin | ręczne zwolnienie sali oprowadzającego; audyt `guide_released`, WS |
+
+Przydział to aktywna sesja w `occupancy_sessions` z wypełnionym `guide_id`; unikalny indeks częściowy gwarantuje co najwyżej jedną aktywną salę na oprowadzającego. Kandydaci to sale wolne, bez przerwy i bez aktywnej sesji; wybór faworyzuje sali nieodwiedzone od północy czasu warszawskiego, potem `sortOrder`. Gość nie może zwolnić sesji oprowadzającego ani zmienić jej nazwy (403).
 
 ### 4.5. Administracja salami i kontami
 
@@ -155,7 +168,7 @@ Domyślny limit: 900 s (15 min), maksymalny: 7200 s (2 h). Monitor sprawdza prze
 | `POST /api/v1/admin/rooms/reset-positions` | `ResetPositionsRequest` | czyści `posX`, `posY`, `layout_scale`, `layout_angle`, `custom_path` |
 | `POST /api/v1/admin/rooms/reorder` | `ReorderRoomsRequest` | nadpisuje `sortOrder` wg kolejności listy |
 | `GET /api/v1/admin/users` | brak | `id`, `username`, `display_name`, `role`, `room_id`, `is_active`, `created_at`, `updated_at` |
-| `POST /api/v1/admin/users` | `CreateUserRequest` | `{"status":"success","id","username"}`; hash hasła, przypisanie operatora do sali, audyt |
+| `POST /api/v1/admin/users` | `CreateUserRequest` (rola `admin`, `operator` lub `guide`) | `{"status":"success","id","username"}`; hash hasła, przypisanie operatora do sali, audyt |
 | `PATCH /api/v1/admin/users/{user_id}` | `UpdateUserRequest` | `{"status":"success","user_id"}`, audyt |
 | `POST /api/v1/admin/users/{user_id}/password-reset` | `PasswordResetRequest` | `{"status":"success","user_id","new_password"}`; usuwa wszystkie tokeny użytkownika, audyt |
 
