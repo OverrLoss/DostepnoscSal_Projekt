@@ -75,6 +75,8 @@ class RoomSyncService {
       StreamController<Map<String, dynamic>>.broadcast();
   final StreamController<DateTime> _clockTickController =
       StreamController<DateTime>.broadcast();
+  final StreamController<Map<String, dynamic>> _deviceUpdateController =
+      StreamController<Map<String, dynamic>>.broadcast();
 
   /// Stream of room.updated events from server WebSocket.
   /// Listeners will be notified immediately when ESP or any client changes room status.
@@ -82,6 +84,9 @@ class RoomSyncService {
 
   /// Server-driven clock ticks — browsers throttle local timers in hidden tabs.
   Stream<DateTime> get clockTickStream => _clockTickController.stream;
+
+  /// Zdarzenia `device.updated` z serwera (np. rotacja kodu przez admina).
+  Stream<Map<String, dynamic>> get deviceUpdatedStream => _deviceUpdateController.stream;
 
   String get serverUrl => _serverUrl;
   String? get detectedLanUrl => _detectedLanUrl;
@@ -1077,6 +1082,12 @@ class RoomSyncService {
                 if (serverTime != null) {
                   _clockTickController.add(serverTime.toLocal());
                 }
+              }
+            }
+            if (type == 'device.updated') {
+              final data = msg['data'];
+              if (data is Map<String, dynamic>) {
+                _deviceUpdateController.add(data);
               }
             }
             // Respond to server pings

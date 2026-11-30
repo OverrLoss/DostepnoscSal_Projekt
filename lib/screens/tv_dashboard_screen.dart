@@ -21,6 +21,7 @@ class _TvDashboardScreenState extends State<TvDashboardScreen> {
   Timer? _refreshTimer;
   Timer? _codeRefreshTimer;
   StreamSubscription<DateTime>? _clockSubscription;
+  StreamSubscription<Map<String, dynamic>>? _deviceUpdateSubscription;
   DateTime _now = DateTime.now();
   String _deviceCode = '';
 
@@ -46,6 +47,9 @@ class _TvDashboardScreenState extends State<TvDashboardScreen> {
     });
     // Kod jest nadawany przez serwer i może zostać zrotowany w terminalu admina.
     RoomSyncService.instance.deviceCodeNotifier.addListener(_onDeviceCodeChanged);
+    _deviceUpdateSubscription = RoomSyncService.instance.deviceUpdatedStream.listen((_) {
+      RoomSyncService.instance.refreshThisDeviceCode();
+    });
     _codeRefreshTimer = Timer.periodic(const Duration(seconds: 30), (_) {
       RoomSyncService.instance.refreshThisDeviceCode();
     });
@@ -59,6 +63,7 @@ class _TvDashboardScreenState extends State<TvDashboardScreen> {
   void dispose() {
     _clockTimer?.cancel();
     _clockSubscription?.cancel();
+    _deviceUpdateSubscription?.cancel();
     _refreshTimer?.cancel();
     _codeRefreshTimer?.cancel();
     RoomSyncService.instance.deviceCodeNotifier.removeListener(_onDeviceCodeChanged);

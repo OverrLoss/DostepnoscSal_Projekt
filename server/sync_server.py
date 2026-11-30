@@ -2429,7 +2429,7 @@ def rotate_device_token(device_id: str, admin: sqlite3.Row = Depends(require_adm
     return {"status": "success", "device_id": device_id, "token": raw_token}
 
 @app.post("/api/v1/admin/devices/{device_id}/rotate-pair-code", tags=["Devices"])
-def rotate_device_pair_code(device_id: str, admin: sqlite3.Row = Depends(require_admin), db: sqlite3.Connection = Depends(get_db)):
+async def rotate_device_pair_code(device_id: str, admin: sqlite3.Row = Depends(require_admin), db: sqlite3.Connection = Depends(get_db)):
     cursor = db.cursor()
     dev = cursor.execute("SELECT 1 FROM devices WHERE id = ?", (device_id,)).fetchone()
     if not dev:
@@ -2441,6 +2441,7 @@ def rotate_device_pair_code(device_id: str, admin: sqlite3.Row = Depends(require
     )
     db.commit()
     log_audit(db, "user", admin["id"], "device_pair_code_rotated", "device", device_id, {})
+    await broadcast_ws_event("device.updated", {"device_id": device_id, "reason": "pair_code_rotated"})
     return {"status": "success", "device_id": device_id, "pair_code": pair_code}
 
 class UpdateDeviceRequest(BaseModel):
@@ -2490,7 +2491,7 @@ def update_device(device_id: str, req: UpdateDeviceRequest, admin: sqlite3.Row =
     return device_payload(db, updated)
 
 @app.delete("/api/v1/admin/devices/{device_id}", tags=["Devices"])
-def delete_device(device_id: str, admin: sqlite3.Row = Depends(require_admin), db: sqlite3.Connection = Depends(get_db)):
+async def delete_device(device_id: str, admin: sqlite3.Row = Depends(require_admin), db: sqlite3.Connection = Depends(get_db)):
     cursor = db.cursor()
     cursor.execute("SELECT * FROM devices WHERE id = ?", (device_id,))
     dev = cursor.fetchone()
@@ -2500,6 +2501,7 @@ def delete_device(device_id: str, admin: sqlite3.Row = Depends(require_admin), d
     cursor.execute("DELETE FROM devices WHERE id = ?", (device_id,))
     db.commit()
     log_audit(db, "user", admin["id"], "device_deleted", "device", device_id, {"name": dev["name"]})
+    await broadcast_ws_event("device.updated", {"device_id": device_id, "reason": "deleted"})
     return {"status": "success", "message": "Urządzenie zostało usunięte."}
 
 @app.get("/api/v1/device/state", tags=["Devices"])

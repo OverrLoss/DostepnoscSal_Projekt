@@ -234,8 +234,9 @@ Połączenie jest publiczne, bez autoryzacji. Koperta zdarzenia:
 | `alert.created` | `{id, room_id, session_id, triggered_at, type: "occupancy_limit_exceeded"}` |
 | `clock.tick` | `{time: "2026-11-21T09:00:00Z"}`, wysyłane co 1 s tylko gdy są połączenia |
 | `pong` | `{type: "pong", time}`, odpowiedź na `{"type":"ping"}` wysłaną przez klienta, bez koperty |
+| `device.updated` | `{device_id, reason: "pair_code_rotated" \| "deleted"}`. Zdarzenie nie zawiera kodu ani tokenu — wyświetlacz po jego otrzymaniu ponawia `GET /public/devices/{client_id}/code` (lub `claim`, gdy urządzenie usunięto). |
 
-Klient (`lib/services/room_sync_service.dart`) subskrybuje `room.updated` i `clock.tick`, łączy się ponownie z opóźnieniem od 3 s do 60 s i ma polling jako fallback.
+Klient (`lib/services/room_sync_service.dart`) subskrybuje `room.updated`, `clock.tick` i `device.updated`, łączy się ponownie z opóźnieniem od 3 s do 60 s i ma polling jako fallback.
 
 ---
 
