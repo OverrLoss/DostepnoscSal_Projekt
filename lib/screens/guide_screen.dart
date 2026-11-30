@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import '../services/room_sync_service.dart';
 import '../theme/app_theme.dart';
@@ -11,8 +12,13 @@ class GuideScreen extends StatefulWidget {
   State<GuideScreen> createState() => _GuideScreenState();
 }
 
-class _GuideScreenState extends State<GuideScreen> {
+class _GuideScreenState extends State<GuideScreen> with WidgetsBindingObserver {
   Map<String, dynamic>? _assignment;
+  List<Map<String, dynamic>> _events = [];
+  final TextEditingController _groupSizeController = TextEditingController(text: '1');
+  Timer? _clockTimer;
+  Timer? _refreshTimer;
+  DateTime _tick = DateTime.now();
   bool _loading = true;
   bool _busy = false;
   String? _error;
@@ -20,19 +26,58 @@ class _GuideScreenState extends State<GuideScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _refresh();
+    _clockTimer = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (mounted) setState(() => _tick = DateTime.now());
+    });
+    _refreshTimer = Timer.periodic(const Duration(seconds: 10), (_) {
+      if (mounted) _refresh();
+    });
     RoomSyncService.instance.roomUpdatedStream.listen((_) {
       if (mounted) _refresh();
     });
   }
 
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _clockTimer?.cancel();
+    _refreshTimer?.cancel();
+    _groupSizeController.dispose();
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && mounted) _refresh();
+  }
+
   Future<void> _refresh() async {
     final data = await RoomSyncService.instance.fetchMyAssignment();
+    final events = await RoomSyncService.instance.fetchPublicEvents();
     if (!mounted) return;
     setState(() {
       _assignment = data?['assignment'] as Map<String, dynamic>?;
+      _events = events;
       _loading = false;
     });
+  }
+
+  int get _groupSize => int.tryParse(_groupSizeController.text.trim()) ?? 1;
+
+  int _elapsedSeconds(String startedAt) {
+    final started = DateTime.tryParse(startedAt);
+    if (started == null) return 0;
+    return _tick.difference(started).inSeconds.clamp(0, 1 << 30);
+  }
+
+  String _formatDuration(int seconds) {
+    final h = seconds ~/ 3600;
+    final m = (seconds % 3600) ~/ 60;
+    final s = seconds % 60;
+    if (h > 0) return '${h}h ${m.toString().padLeft(2, '0')}:${s.toString().padLeft(2, '0')}';
+    return '${m.toString().padLeft(2, '0')}:${s.toString().padLeft(2, '0')}';
   }
 
   Future<void> _act(Future<Map<String, dynamic>?> Function() action) async {
@@ -86,7 +131,42 @@ class _GuideScreenState extends State<GuideScreen> {
                 ),
               ],
             ),
-            const SizedBox(height: 24),
+            const SizedBox(height: 12),
+            if (_events.isNotEmpty)
+              Container(
+                margin: const EdgeInsets.only(bottom: 10),
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                decoration: BoxDecoration(
+                  color: AppColors.warning.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(6),
+                  border: Border.all(color: AppColors.warning.withValues(alpha: 0.5)),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: _events.take(2).map((e) {
+                    final start = DateTime.tryParse(e['starts_at']?.toString() ?? '')?.toLocal();
+                    final time = start == null ? '' : '${start.hour.toString().padLeft(2, '0')}:${start.minute.toString().padLeft(2, '0')}';
+                    return Text(
+                      '$time · ${e['title']} → ${e['room_name']}',
+                      style: const TextStyle(color: AppColors.warning, fontSize: 12),
+                    );
+                  }).toList(),
+                ),
+              ),
+            TextField(
+              controller: _groupSizeController,
+              keyboardType: TextInputType.number,
+              style: const TextStyle(color: Colors.white, fontSize: 14),
+              decoration: const InputDecoration(
+                filled: true,
+                fillColor: Color(0xFF141414),
+                hintText: 'Liczba osób w grupie (bez Ciebie)',
+                hintStyle: TextStyle(color: Colors.white30),
+                prefixIcon: Icon(Icons.groups, color: Colors.white54),
+                border: OutlineInputBorder(borderSide: BorderSide.none),
+              ),
+            ),
+            const SizedBox(height: 12),
             Expanded(
               child: Center(
                 child: _loading
@@ -111,7 +191,7 @@ class _GuideScreenState extends State<GuideScreen> {
                                   ),
                                   icon: const Icon(Icons.search),
                                   label: const Text('Znajdź wolną salę'),
-                                  onPressed: _busy ? null : () => _act(sync.assignGuideRoom),
+                                  onPressed: _busy ? null : () => _act(() => sync.assignGuideRoom(groupSize: _groupSize)),
                                 ),
                               ),
                             ],
@@ -138,11 +218,12 @@ class _GuideScreenState extends State<GuideScreen> {
                                   '${room['floor'] ?? ''} · ${room['location'] ?? ''}',
                                   style: const TextStyle(color: Colors.white54, fontSize: 13),
                                 ),
-                                if (session != null && session['duration_seconds'] != null)
+                                if (session != null && session['started_at'] != null)
                                   Padding(
                                     padding: const EdgeInsets.only(top: 12),
                                     child: Text(
-                                      'Czas: ${Duration(seconds: session['duration_seconds'] as int).toString().split('.').first}',
+                                      'Czas: ${_formatDuration(_elapsedSeconds(session['started_at'] as String))}'
+                                      ' · grupa: ${session['group_size'] ?? _groupSize} osób',
                                       style: const TextStyle(color: AppColors.warning, fontSize: 13),
                                     ),
                                   ),
@@ -156,7 +237,7 @@ class _GuideScreenState extends State<GuideScreen> {
                                     ),
                                     icon: const Icon(Icons.arrow_forward),
                                     label: const Text('Następna sala'),
-                                    onPressed: _busy ? null : () => _act(sync.nextGuideRoom),
+                                    onPressed: _busy ? null : () => _act(() => sync.nextGuideRoom(groupSize: _groupSize)),
                                   ),
                                 ),
                                 const SizedBox(height: 10),

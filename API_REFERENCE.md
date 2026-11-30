@@ -148,13 +148,17 @@ Domyślny limit: 900 s (15 min), maksymalny: 7200 s (2 h). Monitor sprawdza prze
 | Metoda i ścieżka | Auth | Odpowiedź i efekty |
 |---|---|---|
 | `GET /api/v1/guide/me` | `guide` | `{"assignment": {"session", "room"} lub null, "feature_enabled": true}`; 403 `FEATURE_DISABLED` gdy funkcja wyłączona |
-| `POST /api/v1/guide/assign` | `guide` | idempotentnie zwraca aktualną salę albo przydziela wolną; 409 `NO_FREE_ROOM`; audyt `guide_assigned`, WS `room.updated` |
-| `POST /api/v1/guide/next` | `guide` | zwalnia obecną salę i przydziela kolejną (nie tę samą); audyt `guide_released` + `guide_assigned`, WS |
+| `POST /api/v1/guide/assign` | `guide` | `GuideAssignRequest` (`group_size`, liczba osób bez oprowadzającego); idempotentnie zwraca aktualną salę albo przydziela wolną; 409 `NO_FREE_ROOM` / `EVENT_ROOM_FULL`; audyt `guide_assigned`, WS `room.updated` |
+| `POST /api/v1/guide/next` | `guide` | `GuideAssignRequest`; zwalnia obecną salę i przydziela kolejną (nie tę samą); audyt `guide_released` + `guide_assigned`, WS |
 | `POST /api/v1/guide/release` | `guide` | zwalnia przypisaną salę; audyt `guide_released`, WS |
 | `GET /api/v1/admin/guides` | admin | lista kont `guide` z aktualnym przypisaniem |
 | `POST /api/v1/admin/guides/{guide_id}/release` | admin | ręczne zwolnienie sali oprowadzającego; audyt `guide_released`, WS |
+| `GET /api/v1/public/events` | publiczny | nadchodzące i aktywne wydarzenia (`title`, `room_name`, `starts_at`, `ends_at`) |
+| `GET /api/v1/admin/events` | admin | wszystkie wydarzenia (max 50) |
+| `POST /api/v1/admin/events` | admin | `GuideEventCreateRequest` (`room_id`, `title`, `starts_at` z strefą, `duration_minutes`); audyt `guide_event_created` |
+| `DELETE /api/v1/admin/events/{event_id}` | admin | usunięcie wydarzenia; audyt `guide_event_deleted` |
 
-Przydział to aktywna sesja w `occupancy_sessions` z wypełnionym `guide_id`; unikalny indeks częściowy gwarantuje co najwyżej jedną aktywną salę na oprowadzającego. Kandydaci to sale wolne, bez przerwy i bez aktywnej sesji; wybór faworyzuje sali nieodwiedzone od północy czasu warszawskiego, potem `sortOrder`. Gość nie może zwolnić sesji oprowadzającego ani zmienić jej nazwy (403).
+Przydział to aktywna sesja w `occupancy_sessions` z wypełnionym `guide_id`; unikalny indeks częściowy gwarantuje co najwyżej jedną aktywną salę na oprowadzającego. Kilka grup oprowadzających może współdzielić salę, jeśli suma ich `group_size` mieści się w `rooms.capacity` — oprowadzający nie jest liczony. Sesje ręczne/ESP pozostają wyłączne (osobny indeks częściowy). W oknie aktywnego wydarzenia przydział jest wymuszony do sali wydarzenia; gdy nie ma tam miejsca, zwracany jest 409 `EVENT_ROOM_FULL`. Poza wydarzeniem wybór faworyzuje sale nieodwiedzone od północy czasu warszawskiego, potem `sortOrder`. Gość nie może zwolnić sesji oprowadzającego ani zmienić jej nazwy (403).
 
 ### 4.5. Administracja salami i kontami
 

@@ -164,6 +164,10 @@ Wyniki wpisuj w tabelę na końcu pliku albo w osobny arkusz: identyfikator scen
 | GUIDE-08 | „Nowy oprowadzający" w ekranie oprowadzającego | Czyści zapisany `user_id`; kolejne logowanie tworzy „Oprowadzający N+1" |
 | GUIDE-09 | Zakładka Operator | Wybór sali z listy + wspólne hasło daje token operatora tej sali |
 | GUIDE-10 | Tryb klasyczny | Login+hasło i szybkie profile testowe działają jak dawniej |
+| GUIDE-11 | Licznik czasu w ekranie oprowadzającego |Wartość rośnie co sekundę bez odświeżania strony |
+| GUIDE-12 | Dwie grupy po 20 osób, sala ma `capacity=40` | Obie dostają tę samą salę; trzecia grupa jej nie dostaje |
+| GUIDE-13 | Wydarzenie w sali Aula 111 w aktywnym oknie czasu | Przydział wszystkich oprowadzających wskazuje Aulę 111; przy braku miejsca 409 `EVENT_ROOM_FULL` |
+| GUIDE-14 | Ręczne zajęcie sali przez operatora/ESP | Oprowadzający nie dostaje tej sali |
 
 ---
 
