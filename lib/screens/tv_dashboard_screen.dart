@@ -45,12 +45,14 @@ class _TvDashboardScreenState extends State<TvDashboardScreen> {
       _loadRooms(silent: true);
     });
     // Kod jest nadawany przez serwer i może zostać zrotowany w terminalu admina.
-    _codeRefreshTimer = Timer.periodic(const Duration(seconds: 30), (_) async {
-      await RoomSyncService.instance.refreshThisDeviceCode();
-      if (mounted) {
-        setState(() => _deviceCode = RoomSyncService.instance.deviceCode);
-      }
+    RoomSyncService.instance.deviceCodeNotifier.addListener(_onDeviceCodeChanged);
+    _codeRefreshTimer = Timer.periodic(const Duration(seconds: 30), (_) {
+      RoomSyncService.instance.refreshThisDeviceCode();
     });
+  }
+
+  void _onDeviceCodeChanged() {
+    if (mounted) setState(() => _deviceCode = RoomSyncService.instance.deviceCode);
   }
 
   @override
@@ -59,6 +61,7 @@ class _TvDashboardScreenState extends State<TvDashboardScreen> {
     _clockSubscription?.cancel();
     _refreshTimer?.cancel();
     _codeRefreshTimer?.cancel();
+    RoomSyncService.instance.deviceCodeNotifier.removeListener(_onDeviceCodeChanged);
     super.dispose();
   }
 

@@ -61,6 +61,9 @@ class RoomSyncService {
   final ValueNotifier<Map<String, dynamic>?> authNotifier =
       ValueNotifier<Map<String, dynamic>?>(null);
 
+  /// Kod urządzenia zmieniany przez serwer — TV odświeża się natychmiast.
+  final ValueNotifier<String> deviceCodeNotifier = ValueNotifier<String>('');
+
   String? _detectedLanUrl;
 
   // --- WebSocket live updates ---
@@ -133,6 +136,7 @@ class RoomSyncService {
       final savedToken = prefs.getString(_prefKeyToken);
       final savedUserJson = prefs.getString(_prefKeyUser);
       _deviceCode = (prefs.getString(_prefKeyDeviceCode) ?? '').trim().toUpperCase();
+      deviceCodeNotifier.value = _deviceCode;
       _clientId = (prefs.getString(_prefKeyClientId) ?? '').trim();
       if (_clientId.isEmpty) {
         final random = Random.secure();
@@ -185,15 +189,27 @@ class RoomSyncService {
       debugPrint('[SyncService] Error saving url: $e');
     }
     await checkConnection();
+    // Kod nadany przez poprzedni serwer nie jest ważny na nowym — wyczyść go
+    // i spróbuj uzyskać nowy zaktualizowanego serwera.
+    _deviceCode = '';
+    deviceCodeNotifier.value = '';
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.remove(_prefKeyDeviceCode);
+    } catch (e) {
+      debugPrint('[SyncService] clear device code error: $e');
+    }
+    await claimThisDevice();
   }
 
   Future<bool> _storeDeviceCode(String code) async {
     final normalized = code.trim().toUpperCase();
     if (!pairCodePattern.hasMatch(normalized)) return false;
-    _deviceCode = normalized;
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString(_prefKeyDeviceCode, normalized);
+      _deviceCode = normalized;
+      deviceCodeNotifier.value = normalized;
       return true;
     } catch (e) {
       debugPrint('[SyncService] _storeDeviceCode error: $e');
@@ -229,6 +245,8 @@ class RoomSyncService {
   }
 
   /// Odświeża kod po rotacji wykonanej w terminalu administratora.
+  /// Jeśli urządzenie nie zostało jeszcze zarejestrowane (np. serwer był
+  /// niedostępny przy starcie), ponawia `claim` zamiast zostawiać pusty kod.
   Future<void> refreshThisDeviceCode() async {
     if (_clientId.isEmpty) return;
     try {
@@ -238,8 +256,16 @@ class RoomSyncService {
         final data = json.decode(utf8.decode(res.bodyBytes)) as Map<String, dynamic>;
         final code = data['pair_code']?.toString();
         if (code != null && code != _deviceCode) await _storeDeviceCode(code);
+        return;
       }
-    } catch (_) {}
+      if (res.statusCode == 404) {
+        await claimThisDevice();
+        return;
+      }
+      _lastErrorMessage = 'Nie udało się odświeżyć kodu urządzenia (${res.statusCode}).';
+    } catch (e) {
+      _lastErrorMessage = 'Błąd połączenia przy odświeżaniu kodu: $e';
+    }
   }
 
   Uri buildUri(String path, [Map<String, String>? queryParams]) {
