@@ -6,7 +6,7 @@ REPO="OverrLoss/DostepnoscSal_Projekt"
 
 # Skrypt sam pobiera najnowsza wersje z main - nie trzeba go recznie wdrozyc na serwerze.
 if [ -z "${DEPLOY_SELF_UPDATED:-}" ]; then
-  self_tmp=$(mktemp)
+  self_tmp="/tmp/deploy_from_github_main.sh"
   if curl -fsSL --max-time 20 "https://raw.githubusercontent.com/$REPO/main/server/deploy_from_github.sh" -o "$self_tmp" && bash -n "$self_tmp"; then
     exec env DEPLOY_SELF_UPDATED=1 bash "$self_tmp" "$@"
   fi
@@ -62,6 +62,8 @@ for fw in cyd_firmware.bin esp8266_firmware.bin; do
   fw_url=$(printf '%s' "$meta" | python3 -c 'import json,sys; d=json.load(sys.stdin); print(next((a["browser_download_url"] for a in d.get("assets",[]) if a["name"]==sys.argv[1]), ""))' "$fw" 2>/dev/null)
   if [ -n "$fw_url" ]; then
     curl -fsSL --max-time 180 "$fw_url" -o "$BASE/server/$fw" || { echo "ERROR: nie pobrano $fw"; rm -rf "$BASE"; cp -a "$tmp/backup" "$BASE"; rm -rf "$tmp"; exit 1; }
+  else
+    echo "Ostrzezenie: brak assetu $fw w Release"
   fi
 done
 
