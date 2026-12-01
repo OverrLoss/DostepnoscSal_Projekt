@@ -85,36 +85,29 @@ except ImportError:
 
 # Configuration
 PORT = int(os.environ.get("PORT", "8081"))
-BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-PROJECT_ROOT = os.path.dirname(BASE_DIR)
-WEB_DIR = os.path.join(PROJECT_ROOT, "build", "web")
-DB_PATH = os.environ.get("DB_PATH") or os.path.join(BASE_DIR, "rooms_backend.db")
+try:
+    from server.database import (
+        BASE_DIR,
+        DB_PATH,
+        PROJECT_ROOT,
+        WEB_DIR,
+        _load_app_version,
+        get_db,
+        get_db_direct,
+    )
+except ImportError:
+    from database import (
+        BASE_DIR,
+        DB_PATH,
+        PROJECT_ROOT,
+        WEB_DIR,
+        _load_app_version,
+        get_db,
+        get_db_direct,
+    )
+
 SECRET_KEY = os.environ.get("SERVER_SECRET_KEY") or secrets.token_hex(32)
 SERVER_START_TIME = datetime.now(UTC)
-APP_VERSION_FILE = os.path.join(BASE_DIR, "app_version.json")
-
-def _load_app_version() -> dict:
-    """Load app version metadata from app_version.json.
-    Falls back to hardcoded defaults if file is missing or malformed.
-    Uses utf-8-sig encoding to tolerate BOM written by PowerShell/Windows tools.
-    """
-    for enc in ("utf-8-sig", "utf-8"):
-        try:
-            if os.path.exists(APP_VERSION_FILE):
-                with open(APP_VERSION_FILE, encoding=enc) as f:
-                    data = json.load(f)
-                if "versionCode" in data and "versionName" in data:
-                    return data
-        except Exception:  # noqa: BLE001, S112
-            continue
-    # Hardcoded fallback — will be overwritten by deploy_apk.py on each build
-    return {
-        "versionCode": 35,
-        "versionName": "1.3.30",
-        "releaseNotes": "Nowa wersja jest dostępna.",
-        "apkUrl": None,
-        "apkSize": None,
-    }
 
 # Utility functions
 try:
@@ -166,21 +159,7 @@ def get_primary_lan_ip() -> str:
         return "127.0.0.1"
 
 # Database Connection
-def get_db():
-    conn = sqlite3.connect(DB_PATH, timeout=10.0, check_same_thread=False)
-    conn.row_factory = sqlite3.Row
-    conn.execute("PRAGMA foreign_keys = ON;")
-    try:
-        yield conn
-    finally:
-        conn.close()
-
-def get_db_direct():
-    conn = sqlite3.connect(DB_PATH, timeout=10.0, check_same_thread=False)
-    conn.row_factory = sqlite3.Row
-    conn.execute("PRAGMA foreign_keys = ON;")
-    return conn
-
+# DB connections provided by database.py
 # Database Initialization & Migration
 INITIAL_ROOMS = [
     {"number": "104", "name": "Gwiezdne Wojny", "floor": "Piętro", "category": "EXTRAS", "description": "Pokazy tematyczne Star Wars i robotyki kosmicznej", "capacity": 25, "posX": 70.0, "posY": 60.0},
