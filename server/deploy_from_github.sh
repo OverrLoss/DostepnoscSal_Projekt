@@ -1,0 +1,64 @@
+#!/bin/bash
+# Auto-deploy produkcyjnego serwera z najnowszego Release na GitHub.
+# Uruchamiany co kilka minut przez systemd timer. Nie wymaga sekretow ani runnera.
+set -u
+REPO="OverrLoss/DostepnoscSal_Projekt"
+BASE="/opt/dostepnosc-sal"
+MARKER="$BASE/.deployed_tag"
+API="https://api.github.com/repos/$REPO/releases?per_page=20&x=$(date +%s)"
+
+meta_list=$(curl -fsSL --max-time 20 "$API") || { echo "API GitHub niedostepne"; exit 0; }
+tag=$(printf '%s' "$meta_list" | python3 -c 'import json,sys; d=json.load(sys.stdin); print(d[0].get("tag_name","") if d else "")' 2>/dev/null)
+id=$(printf '%s' "$meta_list" | python3 -c 'import json,sys; d=json.load(sys.stdin); print(d[0].get("id","") if d else "")' 2>/dev/null)
+[ -z "$tag" ] && { echo "Brak tagu w Release"; exit 0; }
+meta=$(curl -fsSL --max-time 20 "https://api.github.com/repos/$REPO/releases/tags/$tag") || { echo "Szczegoly Release niedostepne"; exit 0; }
+deployed=$(cat "$MARKER" 2>/dev/null || true)
+marker_expected="$tag:$id"
+if [ "$marker_expected" = "$deployed" ]; then exit 0; fi
+
+echo "Nowa wersja: $tag release=$id (poprzednia: ${deployed:-brak})"
+tmp=$(mktemp -d)
+mkdir -p "$BASE"
+cp -a "$BASE" "$tmp/backup"
+
+curl -fsSL --max-time 120 "https://github.com/$REPO/archive/refs/tags/$tag.tar.gz" -o "$tmp/src.tgz" || { rm -rf "$tmp"; exit 1; }
+tar -xzf "$tmp/src.tgz" -C "$tmp" || { rm -rf "$tmp"; exit 1; }
+src=$(find "$tmp" -maxdepth 1 -type d -name 'DostepnoscSal_Projekt-*' | head -1)
+[ -z "$src" ] && { rm -rf "$tmp"; exit 1; }
+
+# Baza, APK, firmware i SPA zostaja lokalne (nie sa w repozytorium)
+rsync -a --delete \
+  --exclude '.git' --exclude '.cloudflared' --exclude '.deployed_tag' --exclude '.venv' \
+  --exclude 'server/rooms_backend.db' --exclude 'server/*.db' \
+  --exclude 'server/*.apk' --exclude 'build' \
+  "$src/" "$BASE/" || { rm -rf "$BASE"; cp -a "$tmp/backup" "$BASE"; rm -rf "$tmp"; exit 1; }
+
+apk_url=$(printf '%s' "$meta" | python3 -c 'import json,sys; d=json.load(sys.stdin); print(next((a["browser_download_url"] for a in d.get("assets",[]) if a["name"].endswith(".apk")), ""))' 2>/dev/null)
+if [ -n "$apk_url" ]; then
+  curl -fsSL --max-time 180 "$apk_url" -o "$BASE/server/DostepnoscSal.apk" || echo "Ostrzezenie: nie pobrano APK"
+fi
+
+# Web SPA jako asset Release (opcjonalnie)
+web_url=$(printf '%s' "$meta" | python3 -c 'import json,sys; d=json.load(sys.stdin); print(next((a["browser_download_url"] for a in d.get("assets",[]) if a["name"].startswith("web_") and a["name"].endswith(".zip")), ""))' 2>/dev/null)
+if [ -n "$web_url" ]; then
+  mkdir -p "$tmp/web" && curl -fsSL --max-time 180 "$web_url" -o "$tmp/web.zip" && \
+    python3 -c 'import zipfile,sys; zipfile.ZipFile(sys.argv[1]).extractall(sys.argv[2])' "$tmp/web.zip" "$tmp/web" && \
+    rsync -a --delete --exclude '*.apk' "$tmp/web/" "$BASE/build/web/" || \
+    echo "Ostrzezenie: nie zaktualizowano SPA"
+fi
+
+printf '%s' "$marker_expected" > "$MARKER"
+systemctl restart dostepnosc-sal
+sleep 4
+if curl -fsS --max-time 5 http://127.0.0.1:8081/api/v1/health >/dev/null; then
+  echo "Wdrozono $tag"
+  rm -rf "$tmp"
+  exit 0
+fi
+
+echo "Health nie odpowiada - rollback do ${deployed:-poprzedniego stanu}"
+rm -rf "$BASE" && cp -a "$tmp/backup" "$BASE"
+if [ -n "$deployed" ]; then printf '%s' "$deployed" > "$MARKER"; else rm -f "$MARKER"; fi
+systemctl restart dostepnosc-sal
+rm -rf "$tmp"
+exit 1

@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../services/room_sync_service.dart';
 import '../theme/app_theme.dart';
 
@@ -64,7 +65,19 @@ class _GuideScreenState extends State<GuideScreen> with WidgetsBindingObserver {
     });
   }
 
-  int get _groupSize => int.tryParse(_groupSizeController.text.trim()) ?? 1;
+  int get _groupSize {
+    final v = int.tryParse(_groupSizeController.text.trim());
+    if (v == null || v < 1) return 1;
+    return v;
+  }
+
+  String? get _groupSizeError {
+    final text = _groupSizeController.text.trim();
+    if (text.isEmpty) return null;
+    final v = int.tryParse(text);
+    if (v == null || v < 1) return 'Podaj liczbę osób większą od 0';
+    return null;
+  }
 
   int _elapsedSeconds(String startedAt) {
     final started = DateTime.tryParse(startedAt);
@@ -108,10 +121,12 @@ class _GuideScreenState extends State<GuideScreen> with WidgetsBindingObserver {
     final room = _assignment?['room'] as Map<String, dynamic>?;
     final session = _assignment?['session'] as Map<String, dynamic>?;
 
-    return SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.all(20),
-        child: Column(
+    return Scaffold(
+      backgroundColor: Colors.transparent,
+      body: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(20),
+          child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Row(
@@ -156,14 +171,16 @@ class _GuideScreenState extends State<GuideScreen> with WidgetsBindingObserver {
             TextField(
               controller: _groupSizeController,
               keyboardType: TextInputType.number,
+              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
               style: const TextStyle(color: Colors.white, fontSize: 14),
-              decoration: const InputDecoration(
+              decoration: InputDecoration(
                 filled: true,
-                fillColor: Color(0xFF141414),
+                fillColor: const Color(0xFF141414),
                 hintText: 'Liczba osób w grupie (bez Ciebie)',
-                hintStyle: TextStyle(color: Colors.white30),
-                prefixIcon: Icon(Icons.groups, color: Colors.white54),
-                border: OutlineInputBorder(borderSide: BorderSide.none),
+                hintStyle: const TextStyle(color: Colors.white30),
+                prefixIcon: const Icon(Icons.groups, color: Colors.white54),
+                errorText: _groupSizeError,
+                border: const OutlineInputBorder(borderSide: BorderSide.none),
               ),
             ),
             const SizedBox(height: 12),
@@ -191,7 +208,7 @@ class _GuideScreenState extends State<GuideScreen> with WidgetsBindingObserver {
                                   ),
                                   icon: const Icon(Icons.search),
                                   label: const Text('Znajdź wolną salę'),
-                                  onPressed: _busy ? null : () => _act(() => sync.assignGuideRoom(groupSize: _groupSize)),
+                                  onPressed: (_busy || _groupSizeError != null) ? null : () => _act(() => sync.assignGuideRoom(groupSize: _groupSize)),
                                 ),
                               ),
                             ],
@@ -237,7 +254,7 @@ class _GuideScreenState extends State<GuideScreen> with WidgetsBindingObserver {
                                     ),
                                     icon: const Icon(Icons.arrow_forward),
                                     label: const Text('Następna sala'),
-                                    onPressed: _busy ? null : () => _act(() => sync.nextGuideRoom(groupSize: _groupSize)),
+                                    onPressed: (_busy || _groupSizeError != null) ? null : () => _act(() => sync.nextGuideRoom(groupSize: _groupSize)),
                                   ),
                                 ),
                                 const SizedBox(height: 10),
@@ -272,6 +289,7 @@ class _GuideScreenState extends State<GuideScreen> with WidgetsBindingObserver {
           ],
         ),
       ),
-    );
+    ),
+  );
   }
 }

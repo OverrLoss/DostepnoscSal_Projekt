@@ -514,6 +514,96 @@ class RoomSyncService {
     }
   }
 
+  Future<List<Map<String, dynamic>>> fetchUsers() async {
+    if (!isAdmin) return [];
+    try {
+      final res = await http.get(buildUri('/api/v1/admin/users'), headers: _headers()).timeout(const Duration(seconds: 5));
+      if (res.statusCode == 200) {
+        final list = json.decode(utf8.decode(res.bodyBytes)) as List<dynamic>;
+        return list.map((e) => Map<String, dynamic>.from(e as Map)).toList();
+      }
+    } catch (e) {
+      debugPrint('[SyncService] fetchUsers error: $e');
+    }
+    return [];
+  }
+
+  Future<bool> createRemoteUser({
+    required String username,
+    required String password,
+    required String displayName,
+    required String role,
+    String? roomId,
+  }) async {
+    if (!isAdmin) return false;
+    try {
+      final res = await http.post(
+        buildUri('/api/v1/admin/users'),
+        headers: _headers(),
+        body: json.encode({
+          'username': username.trim(),
+          'password': password,
+          'display_name': displayName.trim(),
+          'role': role,
+          'room_id': roomId,
+        }),
+      ).timeout(const Duration(seconds: 6));
+      return res.statusCode == 200;
+    } catch (e) {
+      _lastErrorMessage = 'Nie udało się utworzyć użytkownika: $e';
+      return false;
+    }
+  }
+
+  Future<bool> updateRemoteUser(
+    String userId, {
+    String? displayName,
+    String? role,
+    String? roomId,
+    bool? isActive,
+    String? password,
+  }) async {
+    if (!isAdmin) return false;
+    final body = <String, dynamic>{
+      // ignore: use_null_aware_elements
+      if (displayName != null) 'display_name': displayName,
+      // ignore: use_null_aware_elements
+      if (role != null) 'role': role,
+      // ignore: use_null_aware_elements
+      if (roomId != null) 'room_id': roomId,
+      // ignore: use_null_aware_elements
+      if (isActive != null) 'is_active': isActive,
+      // ignore: use_null_aware_elements
+      if (password != null && password.isNotEmpty) 'password': password,
+    };
+    try {
+      final res = await http.patch(
+        buildUri('/api/v1/admin/users/$userId'),
+        headers: _headers(),
+        body: json.encode(body),
+      ).timeout(const Duration(seconds: 6));
+      return res.statusCode == 200;
+    } catch (e) {
+      _lastErrorMessage = 'Nie udało się zapisać użytkownika: $e';
+      return false;
+    }
+  }
+
+  Future<bool> resetRemoteUserPassword(String userId, String password) async {
+    if (!isAdmin) return false;
+    try {
+      final res = await http.post(
+        buildUri('/api/v1/admin/users/$userId/password-reset'),
+        headers: _headers(),
+        body: json.encode({'new_password': password}),
+      ).timeout(const Duration(seconds: 6));
+      return res.statusCode == 200;
+    } catch (e) {
+      _lastErrorMessage = 'Nie udało się zresetować hasła: $e';
+      return false;
+    }
+  }
+
   Future<Map<String, dynamic>?> fetchLoginConfig() async {
     try {
       final res = await http.get(buildUri('/api/v1/public/login-config')).timeout(const Duration(seconds: 5));

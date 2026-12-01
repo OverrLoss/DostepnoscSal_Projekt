@@ -9,6 +9,7 @@ import '../services/room_sync_service.dart';
 import '../widgets/interactive_floor_map.dart';
 import '../widgets/single_room_panel.dart';
 import '../widgets/room_detail_sheet.dart';
+import '../widgets/user_management_dialog.dart';
 import '../widgets/diagnostics_dialog.dart';
 import '../widgets/esp_devices_dialog.dart';
 import '../services/app_update_service.dart';
@@ -2101,6 +2102,8 @@ class _RoomMainScreenState extends State<RoomMainScreen> {
                 DiagnosticsDialog.show(context);
               } else if (val == 'guide_events') {
                 _showGuideEventsDialog();
+              } else if (val == 'users_admin') {
+                showUserManagementDialog(context);
               } else if (val == 'force_refresh') {
                 _forceAppRefresh();
               } else if (val == 'free_all') {
@@ -2213,6 +2216,16 @@ class _RoomMainScreenState extends State<RoomMainScreen> {
                       Icon(Icons.event_note, color: AppColors.warning, size: 18),
                       SizedBox(width: 10),
                       Text('Wydarzenia dla oprowadzających', style: TextStyle(color: Colors.white)),
+                    ],
+                  ),
+                ),
+                const PopupMenuItem(
+                  value: 'users_admin',
+                  child: Row(
+                    children: [
+                      Icon(Icons.group, color: AppColors.cyan, size: 18),
+                      SizedBox(width: 10),
+                      Text('Użytkownicy i role', style: TextStyle(color: Colors.white)),
                     ],
                   ),
                 ),
@@ -2569,12 +2582,16 @@ class _RoomMainScreenState extends State<RoomMainScreen> {
                   style: const TextStyle(color: AppColors.textSecondary, fontSize: 14),
                 ),
               ),
-              Text(
-                '$occupied ${_plural(occupied, 'zajęta', 'zajęte', 'zajętych')}',
-                style: const TextStyle(
-                  color: AppColors.danger,
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
+              Flexible(
+                child: Text(
+                  '$occupied ${_plural(occupied, 'zajęta', 'zajęte', 'zajętych')}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: AppColors.danger,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ),
             ],
