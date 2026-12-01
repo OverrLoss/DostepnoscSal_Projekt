@@ -50,6 +50,8 @@ Język pracy: polski.
 
 - Najmniejsza poprawna zmiana; reuse istniejącego kodu; bez nowych zależności.
 - Komentarz tylko wtedy, gdy kod sam nie pokazuje dlaczego.
+- Limity długości plików: cel **<= 300 linii**, miękki limit **400**, twardy limit **500** dla kodu `.py`/`.dart` (wyjątki: wygenerowane, dane/seed, jednorazowe migracje — tylko z uzasadnieniem w komentarzu/PR). Po przekroczeniu miękkiego limitu przy kolejnej zmianie wydziel moduł.
+- Dziel kod na moduły wg odpowiedzialności (router/serwis/model/helper/db/migracja), nie po typie pliku “na siłę”. Nową funkcjonalność dodawaj do właściwego modułu; nie rozrastaj monolitów.
 
 ## Architektura wdrożenia (od 2026-11-24)
 
