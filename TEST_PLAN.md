@@ -171,6 +171,10 @@ Wyniki wpisuj w tabelę na końcu pliku albo w osobny arkusz: identyfikator scen
 | GUIDE-15 | Włączenie „Jedna sala" | Treść główna pokazuje panel sali ze statusem, przyciskami i limitem czasu |
 | GUIDE-16 | Próba zmiany zablokowanej sali przez operatora/gościa | 403 lub komunikat o blokadzie; admin może zmienić |
 | GUIDE-17 | Otwórz mapę z salą w przerwie i salą zablokowaną | Przerwa niebieska, zablokowana pomarańczowa, legenda pokazuje oba kolory |
+| DISP-01 | Admin wybiera urządzenie po kodzie i wpisuje wiadomość | Ekran TV/kiosk pokazuje wiadomość; endpoint publiczny zwraca `mode: message` |
+| DISP-02 | Admin wybiera „Pokaż kod" | Ekran pokazuje 6-znakowy kod; audyt `display_taken` |
+| DISP-03 | Admin zwalnia ekran lub mija czas trwania | Ekran wraca do widoku normalnego bez odświeżania strony |
+| DISP-04 | Użytkownik nie-admin wywołuje endpoint przejęcia | 401/403, ekran bez zmian |
 
 ---
 

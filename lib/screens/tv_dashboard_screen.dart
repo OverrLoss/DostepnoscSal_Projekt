@@ -24,11 +24,13 @@ class _TvDashboardScreenState extends State<TvDashboardScreen> {
   StreamSubscription<Map<String, dynamic>>? _deviceUpdateSubscription;
   DateTime _now = DateTime.now();
   String _deviceCode = '';
+  Map<String, dynamic>? _displayOverride;
 
   @override
   void initState() {
     super.initState();
     _deviceCode = RoomSyncService.instance.deviceCode;
+    _refreshDisplay();
     _loadRooms();
     _clockTimer = Timer.periodic(const Duration(seconds: 1), (_) {
       if (mounted) {
@@ -49,14 +51,24 @@ class _TvDashboardScreenState extends State<TvDashboardScreen> {
     RoomSyncService.instance.deviceCodeNotifier.addListener(_onDeviceCodeChanged);
     _deviceUpdateSubscription = RoomSyncService.instance.deviceUpdatedStream.listen((_) {
       RoomSyncService.instance.refreshThisDeviceCode();
+      _refreshDisplay();
     });
     _codeRefreshTimer = Timer.periodic(const Duration(seconds: 30), (_) {
       RoomSyncService.instance.refreshThisDeviceCode();
+      _refreshDisplay();
     });
   }
 
   void _onDeviceCodeChanged() {
     if (mounted) setState(() => _deviceCode = RoomSyncService.instance.deviceCode);
+  }
+
+  Future<void> _refreshDisplay() async {
+    final data = await RoomSyncService.instance.fetchDeviceDisplay();
+    if (!mounted) return;
+    setState(() {
+      _displayOverride = data != null && data['mode'] != 'normal' ? data : null;
+    });
   }
 
   @override
@@ -152,18 +164,59 @@ class _TvDashboardScreenState extends State<TvDashboardScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: const Color(0xFF090D16),
-      body: SafeArea(
-        child: Column(
-          children: [
-            _buildTvHeader(),
-            Expanded(
-              child: _isLoading && _rooms.isEmpty
-                  ? const Center(
-                      child: CircularProgressIndicator(color: AppColors.primary),
-                    )
-                  : _buildMainContent(),
+      body: Stack(
+        children: [
+          SafeArea(
+            child: Column(
+              children: [
+                _buildTvHeader(),
+                Expanded(
+                  child: _isLoading && _rooms.isEmpty
+                      ? const Center(
+                          child: CircularProgressIndicator(color: AppColors.primary),
+                        )
+                      : _buildMainContent(),
+                ),
+                _buildBottomRoomTicker(),
+              ],
             ),
-            _buildBottomRoomTicker(),
+          ),
+          if (_displayOverride != null) _buildDisplayOverride(),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildDisplayOverride() {
+    final mode = _displayOverride?['mode']?.toString() ?? 'message';
+    final text = mode == 'code'
+        ? (_displayOverride?['code']?.toString() ?? _deviceCode)
+        : (_displayOverride?['message']?.toString() ?? '');
+    return Positioned.fill(
+      child: Container(
+        color: const Color(0xFF090D16),
+        alignment: Alignment.center,
+        padding: const EdgeInsets.all(40),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(mode == 'code' ? Icons.badge_outlined : Icons.campaign_outlined,
+                color: AppColors.primary, size: 64),
+            const SizedBox(height: 24),
+            Text(
+              text,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: Colors.white,
+                fontSize: mode == 'code' ? 96 : 56,
+                fontWeight: FontWeight.bold,
+                fontFamily: mode == 'code' ? 'monospace' : null,
+                letterSpacing: mode == 'code' ? 8 : 0,
+              ),
+            ),
+            const SizedBox(height: 24),
+            const Text('Widok przejęty przez administratora',
+                style: TextStyle(color: Colors.white54, fontSize: 16)),
           ],
         ),
       ),

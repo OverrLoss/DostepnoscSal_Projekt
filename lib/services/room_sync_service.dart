@@ -566,6 +566,56 @@ class RoomSyncService {
     }
   }
 
+  Future<Map<String, dynamic>?> fetchDeviceDisplay() async {
+    if (_clientId.isEmpty) return null;
+    try {
+      final res = await http.get(buildUri('/api/v1/public/devices/$_clientId/display')).timeout(const Duration(seconds: 4));
+      if (res.statusCode == 200) {
+        final data = json.decode(utf8.decode(res.bodyBytes));
+        return data is Map<String, dynamic> ? data : Map<String, dynamic>.from(data as Map);
+      }
+    } catch (e) {
+      debugPrint('[SyncService] device display error: $e');
+    }
+    return null;
+  }
+
+  Future<bool> setDeviceDisplay(
+    String deviceId, {
+    required String mode,
+    String? message,
+    int durationSeconds = 60,
+  }) async {
+    if (!isAdmin) return false;
+    try {
+      final res = await http.post(
+        buildUri('/api/v1/admin/devices/$deviceId/display'),
+        headers: _headers(),
+        body: json.encode({
+          'mode': mode,
+          'message': message,
+          'duration_seconds': durationSeconds,
+        }),
+      ).timeout(const Duration(seconds: 6));
+      return res.statusCode == 200;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<bool> releaseDeviceDisplay(String deviceId) async {
+    if (!isAdmin) return false;
+    try {
+      final res = await http.delete(
+        buildUri('/api/v1/admin/devices/$deviceId/display'),
+        headers: _headers(),
+      ).timeout(const Duration(seconds: 6));
+      return res.statusCode == 200;
+    } catch (_) {
+      return false;
+    }
+  }
+
   Future<Map<String, dynamic>?> fetchMyAssignment() => _guideRequest('/api/v1/guide/me');
   Future<Map<String, dynamic>?> assignGuideRoom({int groupSize = 1}) =>
       _guideRequest('/api/v1/guide/assign', method: 'POST', body: {'group_size': groupSize});

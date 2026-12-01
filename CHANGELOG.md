@@ -11,6 +11,7 @@ Wpisy w sekcji bieżącej wersji opisują zmiany wprowadzone bez podnoszenia num
 - Blokada sal 1–7, Portierni, Kafeterii, 24–32, 18–20, 123–125, 109 i 107 dla nie-administratorów.
 - Nowe kolory sal: pomarańczowy dla zablokowanych i niebieski dla przerwy; legenda mapy rozszerzona.
 - Górny pasek i kontrolki widoku zwinięte do menu: „Widok" (mapa/lista, piętro, jedna sala, TV, opcje admina) oraz jedno menu akcji; na górze zostają tylko rola, status i „..." .
+- Przejęcie ekranu TV/kiosk z panelu administratora: pokazanie kodu urządzenia lub krótkiej wiadomości, czas trwania i zwolnienie ekranu; ekran odświeża się przez WS `device.updated` lub co 30 s.
 
 ## 1.3.28
 

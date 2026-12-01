@@ -404,6 +404,13 @@ def init_db():
         cursor.execute("ALTER TABLE devices ADD COLUMN pair_code_hint TEXT")
     if "client_id" not in dev_cols:
         cursor.execute("ALTER TABLE devices ADD COLUMN client_id TEXT")
+    dev_cols = {row["name"] for row in cursor.execute("PRAGMA table_info(devices)").fetchall()}
+    if "display_mode" not in dev_cols:
+        cursor.execute("ALTER TABLE devices ADD COLUMN display_mode TEXT NOT NULL DEFAULT 'normal'")
+    if "display_message" not in dev_cols:
+        cursor.execute("ALTER TABLE devices ADD COLUMN display_message TEXT")
+    if "display_until" not in dev_cols:
+        cursor.execute("ALTER TABLE devices ADD COLUMN display_until TEXT")
     cursor.execute(
         "CREATE UNIQUE INDEX IF NOT EXISTS idx_devices_pair_code_hash "
         "ON devices(pair_code_hash) WHERE pair_code_hash IS NOT NULL"
@@ -2627,6 +2634,16 @@ def reset_user_password(user_id: str, req: PasswordResetRequest, admin: sqlite3.
 # ==============================================================================
 # 6.6 Urządzenia ESP8266
 # ==============================================================================
+def _device_display_payload(dev: sqlite3.Row) -> Dict[str, Any]:
+    mode = dev["display_mode"] if "display_mode" in dev.keys() else "normal"
+    until = dev["display_until"] if "display_until" in dev.keys() else None
+    active = mode in ("code", "message") and bool(until) and parse_iso(until) > datetime.now(timezone.utc)
+    return {
+        "mode": mode if active else "normal",
+        "message": dev["display_message"] if active and "display_message" in dev.keys() else None,
+        "until": until if active else None,
+    }
+
 def device_payload(db: sqlite3.Connection, dev: sqlite3.Row) -> Dict[str, Any]:
     """Reprezentacja urządzenia używana przez panel administratora."""
     room = None
@@ -2666,6 +2683,7 @@ def device_payload(db: sqlite3.Connection, dev: sqlite3.Row) -> Dict[str, Any]:
         "firmware_version": dev["firmware_version"],
         "chip_type": dev["chip_type"],
         "pair_code_hint": dev["pair_code_hint"],
+        "display": _device_display_payload(dev),
         "capabilities": {
             "can_set_status": device_type == "controller",
             "can_show_only": device_type in ("kiosk", "display"),
@@ -2799,6 +2817,71 @@ async def rotate_device_pair_code(device_id: str, admin: sqlite3.Row = Depends(r
     log_audit(db, "user", admin["id"], "device_pair_code_rotated", "device", device_id, {})
     await broadcast_ws_event("device.updated", {"device_id": device_id, "reason": "pair_code_rotated"})
     return {"status": "success", "device_id": device_id, "pair_code": pair_code}
+
+class DeviceDisplayRequest(BaseModel):
+    mode: str = Field(..., pattern="^(code|message|normal)$")
+    message: Optional[str] = None
+    duration_seconds: int = Field(60, ge=5, le=3600)
+
+@app.post("/api/v1/admin/devices/{device_id}/display", tags=["Devices"])
+async def set_device_display(
+    device_id: str,
+    req: DeviceDisplayRequest,
+    admin: sqlite3.Row = Depends(require_admin),
+    db: sqlite3.Connection = Depends(get_db),
+):
+    dev = db.execute("SELECT * FROM devices WHERE id = ?", (device_id,)).fetchone()
+    if not dev:
+        raise DomainException(404, "RESOURCE_NOT_FOUND", "Urządzenie nie istnieje.")
+    if req.mode == "message" and not (req.message or "").strip():
+        raise DomainException(400, "VALIDATION_ERROR", "Podaj treść wiadomości.")
+
+    if req.mode == "normal":
+        db.execute(
+            "UPDATE devices SET display_mode = 'normal', display_message = NULL, display_until = NULL, updated_at = ? WHERE id = ?",
+            (utc_now(), device_id),
+        )
+        audit_action = "display_released"
+    else:
+        until = (datetime.now(timezone.utc) + timedelta(seconds=req.duration_seconds)).strftime("%Y-%m-%dT%H:%M:%SZ")
+        message = None if req.mode == "code" else " ".join((req.message or "").split())[:32]
+        db.execute(
+            "UPDATE devices SET display_mode = ?, display_message = ?, display_until = ?, updated_at = ? WHERE id = ?",
+            (req.mode, message, until, utc_now(), device_id),
+        )
+        audit_action = "display_taken"
+    db.commit()
+    updated = db.execute("SELECT * FROM devices WHERE id = ?", (device_id,)).fetchone()
+    log_audit(db, "user", admin["id"], audit_action, "device", device_id, {"mode": req.mode})
+    await broadcast_ws_event("device.updated", {"device_id": device_id, "reason": "display_override"})
+    return {"status": "success", "display": _device_display_payload(updated)}
+
+@app.delete("/api/v1/admin/devices/{device_id}/display", tags=["Devices"])
+async def release_device_display(
+    device_id: str,
+    admin: sqlite3.Row = Depends(require_admin),
+    db: sqlite3.Connection = Depends(get_db),
+):
+    if not db.execute("SELECT 1 FROM devices WHERE id = ?", (device_id,)).fetchone():
+        raise DomainException(404, "RESOURCE_NOT_FOUND", "Urządzenie nie istnieje.")
+    db.execute(
+        "UPDATE devices SET display_mode = 'normal', display_message = NULL, display_until = NULL, updated_at = ? WHERE id = ?",
+        (utc_now(), device_id),
+    )
+    db.commit()
+    log_audit(db, "user", admin["id"], "display_released", "device", device_id, {})
+    await broadcast_ws_event("device.updated", {"device_id": device_id, "reason": "display_override"})
+    return {"status": "success"}
+
+@app.get("/api/v1/public/devices/{client_id}/display", tags=["Devices"])
+def public_device_display(client_id: str, db: sqlite3.Connection = Depends(get_db)):
+    dev = db.execute("SELECT * FROM devices WHERE client_id = ?", (client_id,)).fetchone()
+    if not dev:
+        raise DomainException(404, "RESOURCE_NOT_FOUND", "Urządzenie nie istnieje.")
+    payload = _device_display_payload(dev)
+    if payload["mode"] == "code":
+        payload["code"] = dev["pair_code_hint"]
+    return payload
 
 class UpdateDeviceRequest(BaseModel):
     name: Optional[str] = None

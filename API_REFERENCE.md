@@ -107,6 +107,7 @@ Błędy prostych endpointów (APK, firmware) zwracają `{"detail": "..."}`. Każ
 | `GET /api/v1/public/rooms/{room_id}` | `room_id` w ścieżce | jedna sala publiczna, `404 RESOURCE_NOT_FOUND` |
 | `POST /api/v1/public/devices/claim` | `DeviceClaimRequest{client_id, name?, device_type?}` | automatyczna rejestracja wyświetlacza/TV bez konta: `device_id`, `name`, `device_type`, `pair_code`. Idempotentna względem `client_id` — przy ponownym wywołaniu zwraca ten sam kod. Serwer nadaje kod; audyt `device_claimed` |
 | `GET /api/v1/public/devices/{client_id}/code` | `client_id` w ścieżce | aktualny `pair_code` — używany przez wyświetlacz do odświeżenia po rotacji w terminalu administratora, `404 RESOURCE_NOT_FOUND` |
+| `GET /api/v1/public/devices/{client_id}/display` | `client_id` w ścieżce | aktywne przejęcie ekranu: `mode`, `message`, `until`; w trybie `code` także `code`. Wygasłe przejęcie zwraca `mode: normal` |
 
 `client_id` to lokalny identyfikator instalacji aplikacji (8–64 znaków `[A-Za-z0-9_-]`), generowany przy pierwszym uruchomieniu. Endpoint publiczny nie daje uprawnień zarządzania — do edycji parametrów urządzenia wymagany jest token administratora i wpisanie kodu w `POST /api/v1/admin/devices/resolve`.
 
@@ -198,6 +199,8 @@ Wszystkie endpointy w tej grupie wymagają roli `admin`.
 | `GET /api/v1/admin/devices/{device_id}/audit` | admin | brak | ostatnie 100 wpisów `audit_logs` dla urządzenia **oraz** dla aktualnie przypisanej sali (`resource_type='room'`), z deserializowanym `details` |
 | `POST /api/v1/admin/devices/{device_id}/rotate-token` | admin | brak | nowy `token` jednorazowo, audyt `device_token_rotated` |
 | `POST /api/v1/admin/devices/{device_id}/rotate-pair-code` | admin | brak | nowy `pair_code` jednorazowo, audyt `device_pair_code_rotated` |
+| `POST /api/v1/admin/devices/{device_id}/display` | admin | `DeviceDisplayRequest{mode: code\|message\|normal, message?, duration_seconds}` | przejęcie ekranu: pokazuje kod lub wiadomość (max 32 znaki) przez zadany czas; audyt `display_taken` / `display_released`, WS `device.updated` |
+| `DELETE /api/v1/admin/devices/{device_id}/display` | admin | brak | zwolnienie ekranu i powrót do widoku normalnego; audyt `display_released` |
 | `PATCH /api/v1/admin/devices/{device_id}` | admin | `UpdateDeviceRequest` | pełna reprezentacja urządzenia; audyt |
 | `DELETE /api/v1/admin/devices/{device_id}` | admin | brak | usunięcie i wyczyszczenie `rooms.device_id`, audyt |
 | `GET /api/v1/device/state` | device | `X-Firmware-Version?`, `X-Chip-Type?` | `device_id`, `room_id`, `room_name`, `status`, `server_time`, `active_session`, `firmware{chip, version, has_update, url}`; aktualizacja `last_seen_at` |
@@ -242,7 +245,7 @@ Połączenie jest publiczne, bez autoryzacji. Koperta zdarzenia:
 | `alert.created` | `{id, room_id, session_id, triggered_at, type: "occupancy_limit_exceeded"}` |
 | `clock.tick` | `{time: "2026-11-21T09:00:00Z"}`, wysyłane co 1 s tylko gdy są połączenia |
 | `pong` | `{type: "pong", time}`, odpowiedź na `{"type":"ping"}` wysłaną przez klienta, bez koperty |
-| `device.updated` | `{device_id, reason: "pair_code_rotated" \| "deleted"}`. Zdarzenie nie zawiera kodu ani tokenu — wyświetlacz po jego otrzymaniu ponawia `GET /public/devices/{client_id}/code` (lub `claim`, gdy urządzenie usunięto). |
+| `device.updated` | `{device_id, reason: "pair_code_rotated" \| "deleted" \| "display_override"}`. Zdarzenie nie zawiera kodu, tokenu ani wiadomości — wyświetlacz po jego otrzymaniu ponawia `GET /public/devices/{client_id}/code` i `GET /public/devices/{client_id}/display` (lub `claim`, gdy urządzenie usunięto). |
 
 Klient (`lib/services/room_sync_service.dart`) subskrybuje `room.updated`, `clock.tick` i `device.updated`, łączy się ponownie z opóźnieniem od 3 s do 60 s i ma polling jako fallback.
 

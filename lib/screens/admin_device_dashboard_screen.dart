@@ -19,6 +19,9 @@ class _AdminDeviceDashboardScreenState extends State<AdminDeviceDashboardScreen>
   final RoomSyncService _sync = RoomSyncService.instance;
   final TextEditingController _codeController = TextEditingController();
   final TextEditingController _limitController = TextEditingController(text: '900');
+  final TextEditingController _displayMessageController = TextEditingController(text: 'Powitanie');
+  final TextEditingController _displayDurationController = TextEditingController(text: '120');
+  String _displayMode = 'normal';
 
   Map<String, dynamic>? _device;
   List<Map<String, dynamic>> _audit = [];
@@ -48,6 +51,8 @@ class _AdminDeviceDashboardScreenState extends State<AdminDeviceDashboardScreen>
   void dispose() {
     _codeController.dispose();
     _limitController.dispose();
+    _displayMessageController.dispose();
+    _displayDurationController.dispose();
     super.dispose();
   }
 
@@ -86,6 +91,11 @@ class _AdminDeviceDashboardScreenState extends State<AdminDeviceDashboardScreen>
       _device = device;
       _selectedRoomId = device['room_id']?.toString();
       _selectedDeviceType = device['device_type']?.toString() ?? 'controller';
+      final display = device['display'] as Map<String, dynamic>?;
+      _displayMode = display?['mode']?.toString() ?? 'normal';
+      if (display?['message'] != null) {
+        _displayMessageController.text = display!['message'].toString();
+      }
       _lockStatus = false;
       _lockInfo = false;
       _lockLayout = false;
@@ -121,7 +131,15 @@ class _AdminDeviceDashboardScreenState extends State<AdminDeviceDashboardScreen>
     final id = _device?['id']?.toString();
     if (id == null) return;
     final fresh = await _sync.getDevice(id);
-    if (mounted && fresh != null) setState(() => _device = fresh);
+    if (!mounted || fresh == null) return;
+    setState(() {
+      _device = fresh;
+      final display = fresh['display'] as Map<String, dynamic>?;
+      _displayMode = display?['mode']?.toString() ?? 'normal';
+      if (display?['message'] != null) {
+        _displayMessageController.text = display!['message'].toString();
+      }
+    });
   }
 
   void _show(String message) {
@@ -249,6 +267,27 @@ class _AdminDeviceDashboardScreenState extends State<AdminDeviceDashboardScreen>
       await _refreshAudit();
     } else {
       _show('Nie udało się wygenerować nowego kodu.');
+    }
+  }
+
+  Future<void> _setDisplay(String mode) async {
+    final id = _device?['id']?.toString();
+    if (id == null) return;
+    setState(() => _busy = true);
+    final ok = await _sync.setDeviceDisplay(
+      id,
+      mode: mode,
+      message: mode == 'message' ? _displayMessageController.text.trim() : null,
+      durationSeconds: int.tryParse(_displayDurationController.text.trim()) ?? 120,
+    );
+    if (!mounted) return;
+    setState(() => _busy = false);
+    _show(ok
+        ? (mode == 'normal' ? 'Ekran zwolniony.' : 'Ekran przejęty — odświeżenie przez WS lub do 30 s.')
+        : 'Nie udało się zmienić trybu ekranu.');
+    if (ok) {
+      await _reloadDevice();
+      await _refreshAudit();
     }
   }
 
@@ -585,6 +624,62 @@ class _AdminDeviceDashboardScreenState extends State<AdminDeviceDashboardScreen>
               padding: const EdgeInsets.only(top: 8),
               child: SelectableText('Nowy kod: $_newPairCode', style: const TextStyle(color: AppColors.success, fontSize: 18)),
             ),
+          const Divider(height: 32),
+          _sectionTitle('Przejęcie ekranu (TV / kiosk)'),
+          Text(
+            _displayMode == 'normal'
+                ? 'Ekran pracuje normalnie.'
+                : 'Ekran przejęty (tryb: $_displayMode).',
+            style: TextStyle(color: _displayMode == 'normal' ? Colors.white54 : AppColors.warning, fontSize: 12),
+          ),
+          const SizedBox(height: 8),
+          TextField(
+            controller: _displayMessageController,
+            style: const TextStyle(color: Colors.white),
+            decoration: const InputDecoration(
+              labelText: 'Wiadomość do wyświetlenia',
+              labelStyle: TextStyle(color: Colors.white54),
+              filled: true,
+              fillColor: Colors.black,
+              border: OutlineInputBorder(borderSide: BorderSide.none),
+            ),
+          ),
+          const SizedBox(height: 8),
+          TextField(
+            controller: _displayDurationController,
+            keyboardType: TextInputType.number,
+            style: const TextStyle(color: Colors.white),
+            decoration: const InputDecoration(
+              labelText: 'Czas przejęcia (sekundy)',
+              labelStyle: TextStyle(color: Colors.white54),
+              filled: true,
+              fillColor: Colors.black,
+              border: OutlineInputBorder(borderSide: BorderSide.none),
+            ),
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            children: [
+              ElevatedButton.icon(
+                onPressed: _busy ? null : () => _setDisplay('code'),
+                icon: const Icon(Icons.badge_outlined, size: 16),
+                label: const Text('Pokaż kod'),
+                style: ElevatedButton.styleFrom(backgroundColor: AppColors.primary, foregroundColor: Colors.black),
+              ),
+              ElevatedButton.icon(
+                onPressed: _busy ? null : () => _setDisplay('message'),
+                icon: const Icon(Icons.campaign_outlined, size: 16),
+                label: const Text('Pokaż wiadomość'),
+                style: ElevatedButton.styleFrom(backgroundColor: AppColors.warning, foregroundColor: Colors.black),
+              ),
+              OutlinedButton.icon(
+                onPressed: _busy ? null : () => _setDisplay('normal'),
+                icon: const Icon(Icons.screen_search_desktop_outlined, size: 16),
+                label: const Text('Zwolnij ekran'),
+              ),
+            ],
+          ),
           const Divider(height: 32),
           _sectionTitle('Token API urządzenia'),
           const Text(
