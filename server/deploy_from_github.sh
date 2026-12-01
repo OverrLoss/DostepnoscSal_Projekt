@@ -3,6 +3,16 @@
 # Uruchamiany co kilka minut przez systemd timer. Nie wymaga sekretow ani runnera.
 set -u
 REPO="OverrLoss/DostepnoscSal_Projekt"
+
+# Skrypt sam pobiera najnowsza wersje z main - nie trzeba go recznie wdrozyc na serwerze.
+if [ -z "${DEPLOY_SELF_UPDATED:-}" ]; then
+  self_tmp=$(mktemp)
+  if curl -fsSL --max-time 20 "https://raw.githubusercontent.com/$REPO/main/server/deploy_from_github.sh" -o "$self_tmp" && bash -n "$self_tmp"; then
+    exec env DEPLOY_SELF_UPDATED=1 bash "$self_tmp" "$@"
+  fi
+  rm -f "$self_tmp"
+fi
+
 BASE="/opt/dostepnosc-sal"
 MARKER="$BASE/.deployed_tag"
 API="https://api.github.com/repos/$REPO/releases?per_page=20&x=$(date +%s)"

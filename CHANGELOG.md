@@ -17,6 +17,9 @@ Wpisy w sekcji bieżącej wersji opisują zmiany wprowadzone bez podnoszenia num
 - Narzędzia: zbiorczy test E2E API, odtwarzanie bazy z kopii i poprawiona detekcja Pythona w `server_control.ps1`.
 - Wydawanie: binarki firmware są assetami Release i są pobierane przez auto-deploy razem z APK oraz SPA.
 - Naprawa: wersja firmware CYD zgodna z serwerem (1.3.9) — brak pętli OTA; kod parowania zapisywany do pamięci tylko przy zmianie. Dokumentacja wersji firmware uaktualniona.
+- ESP8266: kod parowania odświeżany z serwera co 5 min, więc rotacja kodu w panelu admina pojawia się też w portalu urządzenia; przy braku rejestracji urządzenie wykonuje `claim`.
+- Auto-deploy: skrypt na serwerze pobiera najnowszą wersję z `main`, bez ręcznej podmiany pliku.
+- Repozytorium: lokalne katalogi `Academic-Scheduler-main/` i `backup/` wykluczone z Git.
 
 ## 1.3.28
 

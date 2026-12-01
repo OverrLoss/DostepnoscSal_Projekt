@@ -80,3 +80,7 @@ __pycache__/
 *.cloudflared.json
 server/*.db
 *.apk
+
+# Obce projekty i lokalne kopie (nie sa czescia repozytorium)
+Academic-Scheduler-main/
+backup/

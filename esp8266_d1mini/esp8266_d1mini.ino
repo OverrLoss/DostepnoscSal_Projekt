@@ -328,8 +328,9 @@ void loop() {
     }
   }
 
-  // 5a. Pobranie kodu parowania, jesli jeszcze go nie ma
-  if (WiFi.status() == WL_CONNECTED && devicePairCode.length() == 0 && now - lastPairCodeAttempt >= 60000) {
+  // 5a. Odswiezenie kodu parowania (równiez po rotacji w panelu admina)
+  unsigned long pairRetry = devicePairCode.length() == 0 ? 60000 : 300000;
+  if (WiFi.status() == WL_CONNECTED && now - lastPairCodeAttempt >= pairRetry) {
     lastPairCodeAttempt = now;
     claimDevicePairCode();
   }
@@ -1006,29 +1007,44 @@ void savePairCode() {
 
 void claimDevicePairCode() {
   if (WiFi.status() != WL_CONNECTED) return;
-  if (devicePairCode.length() > 0) return;
 
   String serverBase = String(config.serverUrl);
   if (serverBase.length() == 0) serverBase = "https://sale.pwojtaszek.5g.in";
-  String endpoint = serverBase + "/api/v1/public/devices/claim";
+  String codeUrl = serverBase + "/api/v1/public/devices/" + deviceId + "/code";
+  String claimUrl = serverBase + "/api/v1/public/devices/claim";
 
   HTTPClient http;
   http.setTimeout(5000);
   http.setFollowRedirects(HTTPC_STRICT_FOLLOW_REDIRECTS);
 
-  bool beginOk = false;
   WiFiClient plainClient;
   WiFiClientSecure secureClient;
+  secureClient.setInsecure();
+  secureClient.setBufferSizes(1024, 512);
+  bool https = serverBase.startsWith("https://");
 
-  if (endpoint.startsWith("https://")) {
-    secureClient.setInsecure();
-    secureClient.setBufferSizes(1024, 512);
-    beginOk = http.begin(secureClient, endpoint);
-  } else {
-    beginOk = http.begin(plainClient, endpoint);
+  // Kod moze zostac zrotowany w panelu admina - czytaj aktualny kod z serwera.
+  if (https ? http.begin(secureClient, codeUrl) : http.begin(plainClient, codeUrl)) {
+    int httpCode = http.GET();
+    if (httpCode == 200) {
+      StaticJsonDocument<256> resp;
+      if (!deserializeJson(resp, http.getString())) {
+        const char* code = resp["pair_code"] | "";
+        if (code && strlen(code) > 0 && devicePairCode != String(code)) {
+          devicePairCode = String(code);
+          savePairCode();
+          Serial.println("[PAIR] Kod po rotacji: " + devicePairCode);
+        }
+      }
+      http.end();
+      return;
+    }
+    if (httpCode != 404) { http.end(); return; }
+    http.end();
   }
 
-  if (beginOk) {
+  // Urzadzenie nie jest jeszcze zarejestrowane - claim jest idempotentny.
+  if (https ? http.begin(secureClient, claimUrl) : http.begin(plainClient, claimUrl)) {
     http.addHeader("Content-Type", "application/json");
     StaticJsonDocument<256> doc;
     doc["client_id"] = deviceId;
@@ -1042,7 +1058,7 @@ void claimDevicePairCode() {
       DeserializationError err = deserializeJson(resp, http.getString());
       if (!err) {
         const char* code = resp["pair_code"] | "";
-        if (code && strlen(code) > 0) {
+        if (code && strlen(code) > 0 && devicePairCode != String(code)) {
           devicePairCode = String(code);
           savePairCode();
           Serial.println("[PAIR] Kod parowania: " + devicePairCode);
