@@ -2,6 +2,13 @@
 
 Wpisy w sekcji bieżącej wersji opisują zmiany wprowadzone bez podnoszenia numeru wersji. Dopisuj nowe pozycje, nigdy nie usuwaj ani nie nadpisuj istniejących. Przed commitem i przed wydaniem sprawdź `git log <ostatni tag>..HEAD` i uzupełnij brakujące wpisy — także zmiany innych kontrybutorów. Notatki Release powstają z tej sekcji.
 
+## 1.3.31
+
+- Refaktor serwera: `server/sync_server.py` rozbity na shim aplikacji i moduły domenowe (`database.py`, `db_init.py`, `db_schema.py`, `db_migrations.py`, `db_seed.py`, `deps.py`, `realtime.py`, `device_helpers.py`, `schemas.py`, `utils.py`).
+- Endpointy API wydzielone do routerów: `routes_public_auth.py`, `routes_rooms.py`, `routes_guide.py`, `routes_admin.py`, `routes_devices_admin.py`, `routes_devices_runtime.py`, `routes_system.py`; zachowany dotychczasowy kontrakt API i punkt wejścia serwera.
+- Kompatybilność: `sync_server.py` nadal eksportuje `app`, `get_db_direct`, `init_db`; `database.py` ma lazy re-export nazw przeniesionych do warstwy init/seed.
+- Jakość: CI rozszerzone o nowe moduły serwera w `py_compile`, `ruff.toml` uzupełniony o reguły B008 dla routerów FastAPI; testy kontraktowe serwera i testy Flutter przechodzą.
+
 ## 1.3.30
 
 - Firmware CYD: krótki kod urządzenia wyświetlany na ekranie; wersja 1.3.9 zgodna z serwerem (brak pętli OTA).

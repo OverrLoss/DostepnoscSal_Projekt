@@ -1,8 +1,9 @@
 {
-  "versionCode": 35,
-  "versionName": "1.3.30",
-  "apkSize": 56910518,
-  "apkUrl": "https://sale.pwojtaszek.5g.in/DostepnoscSal.apk?v=35",
-  "releaseNotes": "- Firmware CYD: krótki kod urządzenia wyświetlany na ekranie; wersja 1.3.9 zgodna z serwerem (brak pętli OTA).\n- Firmware ESP8266: kod parowania w panelu WWW i odświeżanie po rotacji z panelu administratora; wersja 1.3.11.\n- Wydawanie: binarki firmware jako assety Release pobierane przez auto-deploy; skrypt deployu aktualizuje się sam z `main`.\n- Narzędzia: zbiorczy test E2E API i odtwarzanie bazy z kopii.\n- Dokumentacja: spójne wersje aplikacji i firmware.",
-  "builtAt": "2026-12-01T19:59:29Z"
+  "versionCode": 36,
+  "versionName": "1.3.31",
+  "apkSize": 0,
+  "apkUrl": "https://sale.pwojtaszek.5g.in/DostepnoscSal.apk?v=36",
+  "releaseNotes": "Refaktor serwera: podział sync_server.py na moduły, routery i warstwy DB; brak zmian w zachowaniu API.",
+  "builtAt": "2026-12-01T00:00:00Z",
+  "build": ""
 }
