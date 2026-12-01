@@ -1,0 +1,5 @@
+target-version = "py313"
+line-length = 120
+
+[lint.per-file-ignores]
+"server/sync_server.py" = ["B008"]

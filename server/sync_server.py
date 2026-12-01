@@ -3,31 +3,28 @@ Dostępność Sal - FastAPI Backend Server (Kontrakt v0.1)
 Politechnika Rzeszowska
 """
 
-import os
-import sys
-import json
-import uuid
-import hmac
-import socket
-import sqlite3
 import asyncio
 import hashlib
-import secrets
-import threading
+import hmac
+import json
+import os
 import platform
 import re
-from datetime import datetime, timezone, timedelta
+import secrets
+import socket
+import sqlite3
+import sys
+import threading
+import uuid
+from datetime import UTC, datetime, timedelta
+from typing import Any
 from zoneinfo import ZoneInfo
-from typing import Optional, List, Dict, Any
 
-from fastapi import (
-    FastAPI, WebSocket, WebSocketDisconnect, Depends, HTTPException,
-    Header, Request
-)
-from fastapi.responses import JSONResponse, FileResponse
-from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel, Field
 import uvicorn
+from fastapi import Depends, FastAPI, Header, HTTPException, Request, WebSocket, WebSocketDisconnect
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse, JSONResponse
+from pydantic import BaseModel, Field
 
 # Configuration
 PORT = int(os.environ.get("PORT", "8081"))
@@ -36,7 +33,7 @@ PROJECT_ROOT = os.path.dirname(BASE_DIR)
 WEB_DIR = os.path.join(PROJECT_ROOT, "build", "web")
 DB_PATH = os.environ.get("DB_PATH") or os.path.join(BASE_DIR, "rooms_backend.db")
 SECRET_KEY = os.environ.get("SERVER_SECRET_KEY") or secrets.token_hex(32)
-SERVER_START_TIME = datetime.now(timezone.utc)
+SERVER_START_TIME = datetime.now(UTC)
 APP_VERSION_FILE = os.path.join(BASE_DIR, "app_version.json")
 
 def _load_app_version() -> dict:
@@ -51,7 +48,7 @@ def _load_app_version() -> dict:
                     data = json.load(f)
                 if "versionCode" in data and "versionName" in data:
                     return data
-        except Exception:
+        except Exception:  # noqa: BLE001, S112
             continue
     # Hardcoded fallback — will be overwritten by deploy_apk.py on each build
     return {
@@ -64,14 +61,14 @@ def _load_app_version() -> dict:
 
 # Utility functions
 def utc_now() -> str:
-    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    return datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 def parse_iso(ts_str: str) -> datetime:
     if ts_str.endswith("Z"):
         ts_str = ts_str[:-1] + "+00:00"
     return datetime.fromisoformat(ts_str)
 
-def hash_password(password: str, salt: Optional[str] = None) -> str:
+def hash_password(password: str, salt: str | None = None) -> str:
     if not salt:
         salt = secrets.token_hex(16)
     hashed = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt.encode("utf-8"), 100000)
@@ -82,7 +79,7 @@ def verify_password(password: str, stored_hash: str) -> bool:
         salt, expected_hex = stored_hash.split(":")
         check_hash = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt.encode("utf-8"), 100000).hex()
         return hmac.compare_digest(check_hash, expected_hex)
-    except Exception:
+    except Exception:  # noqa: BLE001
         return False
 
 def hash_token(token: str) -> str:
@@ -113,7 +110,7 @@ def new_pair_code(cursor: sqlite3.Cursor) -> str:
             return code
     raise RuntimeError("Nie udało się wygenerować unikalnego kodu urządzenia.")
 
-def room_exists(db: sqlite3.Connection, room_id: Optional[str]) -> bool:
+def room_exists(db: sqlite3.Connection, room_id: str | None) -> bool:
     if not room_id:
         return False
     return db.execute("SELECT 1 FROM rooms WHERE id = ?", (room_id,)).fetchone() is not None
@@ -125,7 +122,7 @@ def get_primary_lan_ip() -> str:
         ip = s.getsockname()[0]
         s.close()
         return ip
-    except Exception:
+    except Exception:  # noqa: BLE001
         return "127.0.0.1"
 
 # Database Connection
@@ -217,14 +214,14 @@ SVG_SPECIAL = {
 }
 
 
-def svg_polygon_ids(floor: str) -> List[str]:
+def svg_polygon_ids(floor: str) -> list[str]:
     """Wczytuje ID wielokątów z plików planu (jedyne źródło geometrii)."""
     name = "floor1_plan.dart" if floor == "Piętro" else "floor0_plan.dart"
     path = os.path.join(PROJECT_ROOT, "lib", "widgets", name)
     try:
         with open(path, encoding="utf-8") as f:
             return re.findall(r"'(room-[^']+)':\s*'M", f.read())
-    except Exception:
+    except Exception:  # noqa: BLE001
         return []
 
 
@@ -737,7 +734,7 @@ def init_db():
     if r5 and r5[0] == "room-0-09":
         conn.execute("PRAGMA foreign_keys = OFF")
         for table in ("users", "devices", "occupancy_sessions", "alerts"):
-            cursor.execute("UPDATE %s SET room_id = '4' WHERE room_id = '5'" % table)
+            cursor.execute(f"UPDATE {table} SET room_id = '4' WHERE room_id = '5'")
         cursor.execute("DELETE FROM rooms WHERE id = '5'")
         conn.commit()
         conn.execute("PRAGMA foreign_keys = ON")
@@ -856,7 +853,7 @@ def init_db():
 # In-Memory WebSocket Manager
 class ConnectionManager:
     def __init__(self):
-        self.active_connections: List[WebSocket] = []
+        self.active_connections: list[WebSocket] = []
 
     async def connect(self, websocket: WebSocket):
         await websocket.accept()
@@ -876,7 +873,7 @@ class ConnectionManager:
         for connection in self.active_connections:
             try:
                 await connection.send_text(json.dumps(payload))
-            except Exception:
+            except Exception:  # noqa: BLE001
                 dead_connections.append(connection)
         for dc in dead_connections:
             self.disconnect(dc)
@@ -903,7 +900,7 @@ app.add_middleware(
 
 # Standardized Error Response Exception
 class DomainException(HTTPException):
-    def __init__(self, status_code: int, code: str, message: str, details: Optional[Dict[str, Any]] = None):
+    def __init__(self, status_code: int, code: str, message: str, details: dict[str, Any] | None = None):
         super().__init__(status_code=status_code, detail={"code": code, "message": message, "details": details or {}})
 
 @app.exception_handler(DomainException)
@@ -929,7 +926,7 @@ async def add_request_id(request: Request, call_next):
     return response
 
 # Dependency: Authentication
-def extract_bearer_token(authorization: Optional[str]) -> Optional[str]:
+def extract_bearer_token(authorization: str | None) -> str | None:
     if not authorization:
         return None
     parts = authorization.split(" ", 1)
@@ -938,7 +935,7 @@ def extract_bearer_token(authorization: Optional[str]) -> Optional[str]:
     token = parts[1].strip()
     return token or None
 
-def get_current_user_optional(authorization: Optional[str] = Header(None), db: sqlite3.Connection = Depends(get_db)):
+def get_current_user_optional(authorization: str | None = Header(None), db: sqlite3.Connection = Depends(get_db)):
     token = extract_bearer_token(authorization)
     if not token:
         return None
@@ -951,7 +948,7 @@ def get_current_user_optional(authorization: Optional[str] = Header(None), db: s
     user = cursor.fetchone()
     return user
 
-def require_current_user(user: Optional[sqlite3.Row] = Depends(get_current_user_optional)):
+def require_current_user(user: sqlite3.Row | None = Depends(get_current_user_optional)):
     if not user:
         raise DomainException(401, "UNAUTHENTICATED", "Wymagane uwierzytelnienie.")
     return user
@@ -976,8 +973,8 @@ def require_guide(
     return user
 
 def get_current_device_optional(
-    authorization: Optional[str] = Header(None),
-    x_device_token: Optional[str] = Header(None),
+    authorization: str | None = Header(None),
+    x_device_token: str | None = Header(None),
     db: sqlite3.Connection = Depends(get_db)
 ):
     token = None
@@ -994,7 +991,7 @@ def get_current_device_optional(
     cursor.execute("SELECT * FROM devices WHERE token_hash = ? AND is_active = 1", (token_h,))
     return cursor.fetchone()
 
-def require_device(device: Optional[sqlite3.Row] = Depends(get_current_device_optional)):
+def require_device(device: sqlite3.Row | None = Depends(get_current_device_optional)):
     if not device:
         raise DomainException(401, "UNAUTHENTICATED", "Niepoprawny lub nieaktywny token urządzenia ESP.")
     return device
@@ -1008,7 +1005,7 @@ def ensure_room_unlocked(db: sqlite3.Connection, room_id: str, field: str, user=
         raise DomainException(403, "ROOM_LOCKED", "Ta czynność jest zablokowana dla tej sali.")
 
 # Audit Logging Helper
-def log_audit(db: sqlite3.Connection, actor_type: str, actor_id: str, action: str, res_type: str, res_id: str, details: Optional[Dict] = None):
+def log_audit(db: sqlite3.Connection, actor_type: str, actor_id: str, action: str, res_type: str, res_id: str, details: dict | None = None):
     cursor = db.cursor()
     cursor.execute("""
         INSERT INTO audit_logs (id, created_at, actor_type, actor_id, action, resource_type, resource_id, details)
@@ -1020,13 +1017,13 @@ def log_audit(db: sqlite3.Connection, actor_type: str, actor_id: str, action: st
     db.commit()
 
 # Active Session Formatter
-def format_active_session(session_row: Optional[sqlite3.Row]) -> Optional[Dict[str, Any]]:
+def format_active_session(session_row: sqlite3.Row | None) -> dict[str, Any] | None:
     if not session_row:
         return None
     
     started_at = session_row["started_at"]
     alert_due_at = session_row["alert_due_at"]
-    now_dt = datetime.now(timezone.utc)
+    now_dt = datetime.now(UTC)
     started_dt = parse_iso(started_at)
     due_dt = parse_iso(alert_due_at)
     
@@ -1043,8 +1040,8 @@ def format_active_session(session_row: Optional[sqlite3.Row]) -> Optional[Dict[s
         "alert_triggered_at": session_row["alert_triggered_at"],
         "alert_due": is_alert_due,
         "occupant_name": _session_occupant(session_row),
-        "guide_id": session_row["guide_id"] if "guide_id" in session_row.keys() else None,
-        "group_size": session_row["group_size"] if "group_size" in session_row.keys() else None,
+        "guide_id": session_row["guide_id"] if "guide_id" in session_row.keys() else None,  # noqa: SIM118
+        "group_size": session_row["group_size"] if "group_size" in session_row.keys() else None,  # noqa: SIM118
     }
 
 
@@ -1061,7 +1058,7 @@ def end_all_active_sessions(db: sqlite3.Connection, room_id: str, actor_str: str
         )
     return rows
 
-def build_room_representation(r: sqlite3.Row, db: sqlite3.Connection) -> Dict[str, Any]:
+def build_room_representation(r: sqlite3.Row, db: sqlite3.Connection) -> dict[str, Any]:
     """Pełne dane sali w tym samym formacie co /api/v1/public/rooms.
     (Wcześniej ta funkcja była wywoływana, ale nie istniała — zapis położenia
     sali kończył się błędem 500.)"""
@@ -1102,14 +1099,14 @@ async def broadcast_ws_event(event_type: str, data: Any):
     await ws_manager.broadcast(event_type, data)
 
 
-def _session_occupant(session_row) -> Optional[str]:
+def _session_occupant(session_row) -> str | None:
     """Nick osoby zajmującej salę (wiersz z bazy albo słownik z zapytania JOIN)."""
     try:
         if isinstance(session_row, dict):
             return session_row.get("occupant_name")
-        if "occupant_name" in session_row.keys():
+        if "occupant_name" in session_row.keys():  # noqa: SIM118
             return session_row["occupant_name"]
-    except Exception:
+    except Exception:  # noqa: BLE001, S110
         pass
     return None
 
@@ -1173,7 +1170,7 @@ async def alert_monitor_loop():
                     except sqlite3.IntegrityError:
                         pass # Alert already registered for this session
             conn.close()
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001
             sys.stderr.write(f"[Alert Monitor] Error: {e}\n")
 
 async def clock_tick_loop():
@@ -1195,8 +1192,8 @@ async def startup_event():
 # ==============================================================================
 class DeviceClaimRequest(BaseModel):
     client_id: str = Field(..., min_length=8, max_length=64, pattern=r"^[A-Za-z0-9_-]+$")
-    name: Optional[str] = Field(None, max_length=80)
-    device_type: Optional[str] = "kiosk"
+    name: str | None = Field(None, max_length=80)
+    device_type: str | None = "kiosk"
 
 @app.post("/api/v1/public/devices/claim", tags=["Public"])
 def claim_device(req: DeviceClaimRequest, db: sqlite3.Connection = Depends(get_db)):
@@ -1246,7 +1243,7 @@ def get_device_code(client_id: str, db: sqlite3.Connection = Depends(get_db)):
     return {"pair_code": dev["pair_code_hint"]}
 
 @app.get("/api/v1/public/rooms", tags=["Public"])
-def get_public_rooms(floor: Optional[str] = None, db: sqlite3.Connection = Depends(get_db)):
+def get_public_rooms(floor: str | None = None, db: sqlite3.Connection = Depends(get_db)):
     cursor = db.cursor()
     query = """
         SELECT r.*, 
@@ -1377,7 +1374,7 @@ def login(req: LoginRequest, db: sqlite3.Connection = Depends(get_db)):
         raise DomainException(401, "UNAUTHENTICATED", "Niepoprawny login lub hasło.")
     
     token = secrets.token_urlsafe(32)
-    now_dt = datetime.now(timezone.utc)
+    now_dt = datetime.now(UTC)
     expires_dt = now_dt + timedelta(days=7)
     
     cursor.execute("""
@@ -1404,16 +1401,16 @@ def login(req: LoginRequest, db: sqlite3.Connection = Depends(get_db)):
 class RoleLoginRequest(BaseModel):
     mode: str = Field(..., pattern="^(guide|operator)$")
     password: str
-    room_id: Optional[str] = None
-    user_id: Optional[str] = None
+    room_id: str | None = None
+    user_id: str | None = None
 
-def _get_setting_value(db: sqlite3.Connection, key: str, default: Optional[str] = None) -> Optional[str]:
+def _get_setting_value(db: sqlite3.Connection, key: str, default: str | None = None) -> str | None:
     row = db.execute("SELECT value FROM system_settings WHERE key = ?", (key,)).fetchone()
     return row["value"] if row else default
 
-def _issue_token_response(db: sqlite3.Connection, user: sqlite3.Row) -> Dict[str, Any]:
+def _issue_token_response(db: sqlite3.Connection, user: sqlite3.Row) -> dict[str, Any]:
     token = secrets.token_urlsafe(32)
-    expires_dt = datetime.now(timezone.utc) + timedelta(days=7)
+    expires_dt = datetime.now(UTC) + timedelta(days=7)
     db.execute(
         "INSERT INTO auth_tokens (token, user_id, created_at, expires_at) VALUES (?, ?, ?, ?)",
         (token, user["id"], utc_now(), expires_dt.strftime("%Y-%m-%dT%H:%M:%SZ")),
@@ -1499,7 +1496,7 @@ def role_login(req: RoleLoginRequest, db: sqlite3.Connection = Depends(get_db)):
     return _issue_token_response(db, user)
 
 @app.post("/api/v1/auth/logout", tags=["Auth"])
-def logout(authorization: Optional[str] = Header(None), db: sqlite3.Connection = Depends(get_db)):
+def logout(authorization: str | None = Header(None), db: sqlite3.Connection = Depends(get_db)):
     if authorization and authorization.startswith("Bearer "):
         token = authorization.split(" ")[1]
         cursor = db.cursor()
@@ -1508,7 +1505,7 @@ def logout(authorization: Optional[str] = Header(None), db: sqlite3.Connection =
     return {"status": "success", "message": "Wylogowano pomyślnie."}
 
 @app.post("/api/v1/auth/refresh", tags=["Auth"])
-def refresh_token(authorization: Optional[str] = Header(None), db: sqlite3.Connection = Depends(get_db)):
+def refresh_token(authorization: str | None = Header(None), db: sqlite3.Connection = Depends(get_db)):
     if not authorization or not authorization.startswith("Bearer "):
         raise DomainException(401, "UNAUTHENTICATED", "Brak tokena do odświeżenia.")
     token = authorization.split(" ")[1]
@@ -1524,7 +1521,7 @@ def refresh_token(authorization: Optional[str] = Header(None), db: sqlite3.Conne
         raise DomainException(401, "UNAUTHENTICATED", "Token wygasł lub jest nieprawidłowy.")
     
     new_token = secrets.token_urlsafe(32)
-    now_dt = datetime.now(timezone.utc)
+    now_dt = datetime.now(UTC)
     expires_dt = now_dt + timedelta(days=7)
     cursor.execute("DELETE FROM auth_tokens WHERE token = ?", (token,))
     cursor.execute("""
@@ -1562,7 +1559,7 @@ def get_me(user: sqlite3.Row = Depends(require_current_user)):
 class StatusChangeRequest(BaseModel):
     status: str = Field(..., pattern="^(free|occupied)$")
     is_break: bool = False
-    occupant_name: Optional[str] = Field(None, max_length=40)
+    occupant_name: str | None = Field(None, max_length=40)
 
 @app.get("/api/v1/rooms", tags=["Rooms"])
 def get_rooms_detailed(user: sqlite3.Row = Depends(require_current_user), db: sqlite3.Connection = Depends(get_db)):
@@ -1682,13 +1679,13 @@ def get_room_detailed(room_id: str, user: sqlite3.Row = Depends(require_current_
     }
 
 class OccupantChangeRequest(BaseModel):
-    occupant_name: Optional[str] = Field(None, max_length=40)
+    occupant_name: str | None = Field(None, max_length=40)
 
 @app.patch("/api/v1/rooms/{room_id}/occupant", tags=["Rooms"])
 async def change_room_occupant(
     room_id: str,
     req: OccupantChangeRequest,
-    user: Optional[sqlite3.Row] = Depends(get_current_user_optional),
+    user: sqlite3.Row | None = Depends(get_current_user_optional),
     db: sqlite3.Connection = Depends(get_db)
 ):
     """Zmienia nazwę osoby przy aktywnej sesji (np. gdy ktoś zmienił swoją nazwę)."""
@@ -1724,7 +1721,7 @@ async def change_room_occupant(
 async def change_room_status(
     room_id: str,
     req: StatusChangeRequest,
-    user: Optional[sqlite3.Row] = Depends(get_current_user_optional),
+    user: sqlite3.Row | None = Depends(get_current_user_optional),
     db: sqlite3.Connection = Depends(get_db)
 ):
     if not user:
@@ -1742,7 +1739,7 @@ async def change_room_status(
     target_status = req.status
     current_status = room["status"]
     target_break = req.is_break
-    current_break = bool(room["is_break"]) if "is_break" in room.keys() else False
+    current_break = bool(room["is_break"]) if "is_break" in room.keys() else False  # noqa: SIM118
     now_iso = utc_now()
     now_dt = parse_iso(now_iso)
     changed = False
@@ -1876,7 +1873,7 @@ def _guide_assign_room(
     guide_id: str,
     display_name: str,
     group_size: int = 1,
-    exclude_room_id: Optional[str] = None,
+    exclude_room_id: str | None = None,
 ):
     """Przydziela salę w jednej transakcji. Liczba osób grupy nie uwzględnia oprowadzającego."""
     existing = _guide_active_session(db, guide_id)
@@ -1887,7 +1884,7 @@ def _guide_assign_room(
     now_dt = parse_iso(now_iso)
     event = _active_guide_event(db)
     warsaw_midnight = datetime.now(ZoneInfo("Europe/Warsaw")).replace(hour=0, minute=0, second=0, microsecond=0)
-    today_iso = warsaw_midnight.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    today_iso = warsaw_midnight.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
 
     if event:
         candidates = db.execute("""
@@ -2090,12 +2087,12 @@ def create_guide_event(
     if not db.execute("SELECT 1 FROM rooms WHERE id = ?", (req.room_id,)).fetchone():
         raise DomainException(404, "RESOURCE_NOT_FOUND", "Sala nie istnieje.")
     try:
-        start_dt = datetime.fromisoformat(req.starts_at.replace("Z", "+00:00"))
+        start_dt = datetime.fromisoformat(req.starts_at)
     except ValueError:
         raise DomainException(400, "VALIDATION_ERROR", "Nieprawidłowa data rozpoczęcia.")
     if start_dt.tzinfo is None:
         raise DomainException(400, "VALIDATION_ERROR", "Podaj datę ze strefą czasową.")
-    start_utc = start_dt.astimezone(timezone.utc)
+    start_utc = start_dt.astimezone(UTC)
     end_utc = start_utc + timedelta(minutes=req.duration_minutes)
     event_id = str(uuid.uuid4())
     db.execute("""
@@ -2167,16 +2164,16 @@ def get_room_alerts(room_id: str, user: sqlite3.Row = Depends(require_current_us
 # 6.4 Limity i Ustawienia
 # ==============================================================================
 class AlertLimitChangeRequest(BaseModel):
-    alert_limit_seconds: Optional[int] = Field(None, ge=1)
-    limit_seconds: Optional[int] = None
+    alert_limit_seconds: int | None = Field(None, ge=1)
+    limit_seconds: int | None = None
 
 @app.patch("/api/v1/rooms/{room_id}/alert-limit", tags=["Limits"])
 @app.post("/api/v1/rooms/{room_id}/alert-limit", tags=["Limits"])
 async def update_room_default_limit(
     room_id: str,
     req: AlertLimitChangeRequest,
-    user: Optional[sqlite3.Row] = Depends(get_current_user_optional),
-    device: Optional[sqlite3.Row] = Depends(get_current_device_optional),
+    user: sqlite3.Row | None = Depends(get_current_user_optional),
+    device: sqlite3.Row | None = Depends(get_current_device_optional),
     db: sqlite3.Connection = Depends(get_db)
 ):
     if not user and not device:
@@ -2286,12 +2283,12 @@ def get_system_settings(admin: sqlite3.Row = Depends(require_admin), db: sqlite3
     return result
 
 class SystemSettingsUpdateRequest(BaseModel):
-    default_alert_limit_seconds: Optional[int] = Field(None, ge=1)
-    max_alert_limit_seconds: Optional[int] = Field(None, ge=1)
-    guide_assignments_enabled: Optional[bool] = None
-    login_mode: Optional[str] = Field(None, pattern="^(classic|tabbed)$")
-    guide_password: Optional[str] = None
-    operator_password: Optional[str] = None
+    default_alert_limit_seconds: int | None = Field(None, ge=1)
+    max_alert_limit_seconds: int | None = Field(None, ge=1)
+    guide_assignments_enabled: bool | None = None
+    login_mode: str | None = Field(None, pattern="^(classic|tabbed)$")
+    guide_password: str | None = None
+    operator_password: str | None = None
 
 @app.patch("/api/v1/admin/settings", tags=["Limits"])
 def update_system_settings(req: SystemSettingsUpdateRequest, admin: sqlite3.Row = Depends(require_admin), db: sqlite3.Connection = Depends(get_db)):
@@ -2326,7 +2323,7 @@ def update_system_settings(req: SystemSettingsUpdateRequest, admin: sqlite3.Row 
 # 6.5 Administracja salami i kontami
 # ==============================================================================
 class ForceRefreshRequest(BaseModel):
-    message: Optional[str] = Field(None, max_length=120)
+    message: str | None = Field(None, max_length=120)
 
 @app.get("/api/v1/public/app-refresh", tags=["System"])
 def public_app_refresh(db: sqlite3.Connection = Depends(get_db)):
@@ -2352,15 +2349,15 @@ async def force_app_refresh(
 class CreateRoomRequest(BaseModel):
     id: str
     name: str
-    location: Optional[str] = ""
+    location: str | None = ""
     floor: str = "Parter"
     category: str = "Laboratorium"
-    description: Optional[str] = ""
+    description: str | None = ""
     capacity: int = 30
-    posX: Optional[float] = None
-    posY: Optional[float] = None
-    svg_id: Optional[str] = None
-    default_alert_limit_seconds: Optional[int] = None
+    posX: float | None = None
+    posY: float | None = None
+    svg_id: str | None = None
+    default_alert_limit_seconds: int | None = None
 
 @app.post("/api/v1/admin/rooms", tags=["Admin"])
 def create_room(req: CreateRoomRequest, admin: sqlite3.Row = Depends(require_admin), db: sqlite3.Connection = Depends(get_db)):
@@ -2379,17 +2376,17 @@ def create_room(req: CreateRoomRequest, admin: sqlite3.Row = Depends(require_adm
     return {"status": "success", "id": req.id}
 
 class UpdateRoomRequest(BaseModel):
-    name: Optional[str] = None
-    location: Optional[str] = None
-    floor: Optional[str] = None
-    category: Optional[str] = None
-    description: Optional[str] = None
-    capacity: Optional[int] = None
-    posX: Optional[float] = None
-    posY: Optional[float] = None
-    operator_id: Optional[str] = None
-    svg_id: Optional[str] = None
-    default_alert_limit_seconds: Optional[int] = None
+    name: str | None = None
+    location: str | None = None
+    floor: str | None = None
+    category: str | None = None
+    description: str | None = None
+    capacity: int | None = None
+    posX: float | None = None
+    posY: float | None = None
+    operator_id: str | None = None
+    svg_id: str | None = None
+    default_alert_limit_seconds: int | None = None
 
 @app.patch("/api/v1/admin/rooms/{room_id}", tags=["Admin"])
 def update_room_admin(room_id: str, req: UpdateRoomRequest, admin: sqlite3.Row = Depends(require_admin), db: sqlite3.Connection = Depends(get_db)):
@@ -2416,9 +2413,9 @@ def update_room_admin(room_id: str, req: UpdateRoomRequest, admin: sqlite3.Row =
     return {"status": "success", "room_id": room_id}
 
 class RoomLocksRequest(BaseModel):
-    lock_status: Optional[bool] = None
-    lock_info: Optional[bool] = None
-    lock_layout: Optional[bool] = None
+    lock_status: bool | None = None
+    lock_info: bool | None = None
+    lock_layout: bool | None = None
 
 @app.patch("/api/v1/admin/rooms/{room_id}/locks", tags=["Admin"])
 def set_room_locks(room_id: str, req: RoomLocksRequest, admin: sqlite3.Row = Depends(require_admin), db: sqlite3.Connection = Depends(get_db)):
@@ -2520,7 +2517,7 @@ async def set_room_path(room_id: str, req: RoomPathRequest, admin: sqlite3.Row =
 
 
 class ResetPositionsRequest(BaseModel):
-    floor: Optional[str] = None
+    floor: str | None = None
 
 @app.post("/api/v1/admin/rooms/reset-positions", tags=["Admin"])
 def reset_room_positions(req: ResetPositionsRequest, admin: sqlite3.Row = Depends(require_admin), db: sqlite3.Connection = Depends(get_db)):
@@ -2536,7 +2533,7 @@ def reset_room_positions(req: ResetPositionsRequest, admin: sqlite3.Row = Depend
     return {"status": "success", "rooms": rooms}
 
 class ReorderRoomsRequest(BaseModel):
-    roomIds: List[str]
+    roomIds: list[str]
 
 @app.post("/api/v1/admin/rooms/reorder", tags=["Admin"])
 def reorder_rooms(req: ReorderRoomsRequest, admin: sqlite3.Row = Depends(require_admin), db: sqlite3.Connection = Depends(get_db)):
@@ -2560,7 +2557,7 @@ class CreateUserRequest(BaseModel):
     password: str
     display_name: str
     role: str = Field(..., pattern="^(admin|operator|guide)$")
-    room_id: Optional[str] = None
+    room_id: str | None = None
 
 @app.post("/api/v1/admin/users", tags=["Admin"])
 def create_user(req: CreateUserRequest, admin: sqlite3.Row = Depends(require_admin), db: sqlite3.Connection = Depends(get_db)):
@@ -2586,11 +2583,11 @@ def create_user(req: CreateUserRequest, admin: sqlite3.Row = Depends(require_adm
     return {"status": "success", "id": user_id, "username": req.username}
 
 class UpdateUserRequest(BaseModel):
-    display_name: Optional[str] = None
-    role: Optional[str] = None
-    room_id: Optional[str] = None
-    is_active: Optional[bool] = None
-    password: Optional[str] = None
+    display_name: str | None = None
+    role: str | None = None
+    room_id: str | None = None
+    is_active: bool | None = None
+    password: str | None = None
 
 @app.patch("/api/v1/admin/users/{user_id}", tags=["Admin"])
 def update_user_admin(user_id: str, req: UpdateUserRequest, admin: sqlite3.Row = Depends(require_admin), db: sqlite3.Connection = Depends(get_db)):
@@ -2638,7 +2635,7 @@ def update_user_admin(user_id: str, req: UpdateUserRequest, admin: sqlite3.Row =
     return {"status": "success", "user_id": user_id}
 
 class PasswordResetRequest(BaseModel):
-    new_password: Optional[str] = None
+    new_password: str | None = None
 
 @app.post("/api/v1/admin/users/{user_id}/password-reset", tags=["Admin"])
 def reset_user_password(user_id: str, req: PasswordResetRequest, admin: sqlite3.Row = Depends(require_admin), db: sqlite3.Connection = Depends(get_db)):
@@ -2658,17 +2655,17 @@ def reset_user_password(user_id: str, req: PasswordResetRequest, admin: sqlite3.
 # ==============================================================================
 # 6.6 Urządzenia ESP8266
 # ==============================================================================
-def _device_display_payload(dev: sqlite3.Row) -> Dict[str, Any]:
-    mode = dev["display_mode"] if "display_mode" in dev.keys() else "normal"
-    until = dev["display_until"] if "display_until" in dev.keys() else None
-    active = mode in ("code", "message") and bool(until) and parse_iso(until) > datetime.now(timezone.utc)
+def _device_display_payload(dev: sqlite3.Row) -> dict[str, Any]:
+    mode = dev["display_mode"] if "display_mode" in dev.keys() else "normal"  # noqa: SIM118
+    until = dev["display_until"] if "display_until" in dev.keys() else None,  # noqa: SIM118
+    active = mode in ("code", "message") and bool(until) and parse_iso(until) > datetime.now(UTC)
     return {
         "mode": mode if active else "normal",
-        "message": dev["display_message"] if active and "display_message" in dev.keys() else None,
+        "message": dev["display_message"] if active and "display_message" in dev.keys() else None,  # noqa: SIM118
         "until": until if active else None,
     }
 
-def device_payload(db: sqlite3.Connection, dev: sqlite3.Row) -> Dict[str, Any]:
+def device_payload(db: sqlite3.Connection, dev: sqlite3.Row) -> dict[str, Any]:
     """Reprezentacja urządzenia używana przez panel administratora."""
     room = None
     operator = None
@@ -2716,8 +2713,8 @@ def device_payload(db: sqlite3.Connection, dev: sqlite3.Row) -> Dict[str, Any]:
 
 class RegisterDeviceRequest(BaseModel):
     name: str
-    room_id: Optional[str] = None
-    device_type: Optional[str] = None
+    room_id: str | None = None
+    device_type: str | None = None
 
 @app.post("/api/v1/admin/devices", tags=["Devices"])
 def register_device(req: RegisterDeviceRequest, admin: sqlite3.Row = Depends(require_admin), db: sqlite3.Connection = Depends(get_db)):
@@ -2844,7 +2841,7 @@ async def rotate_device_pair_code(device_id: str, admin: sqlite3.Row = Depends(r
 
 class DeviceDisplayRequest(BaseModel):
     mode: str = Field(..., pattern="^(code|message|normal)$")
-    message: Optional[str] = None
+    message: str | None = None
     duration_seconds: int = Field(60, ge=5, le=3600)
 
 @app.post("/api/v1/admin/devices/{device_id}/display", tags=["Devices"])
@@ -2867,7 +2864,7 @@ async def set_device_display(
         )
         audit_action = "display_released"
     else:
-        until = (datetime.now(timezone.utc) + timedelta(seconds=req.duration_seconds)).strftime("%Y-%m-%dT%H:%M:%SZ")
+        until = (datetime.now(UTC) + timedelta(seconds=req.duration_seconds)).strftime("%Y-%m-%dT%H:%M:%SZ")
         message = None if req.mode == "code" else " ".join((req.message or "").split())[:32]
         db.execute(
             "UPDATE devices SET display_mode = ?, display_message = ?, display_until = ?, updated_at = ? WHERE id = ?",
@@ -2908,10 +2905,10 @@ def public_device_display(client_id: str, db: sqlite3.Connection = Depends(get_d
     return payload
 
 class UpdateDeviceRequest(BaseModel):
-    name: Optional[str] = None
-    room_id: Optional[str] = None
-    is_active: Optional[bool] = None
-    device_type: Optional[str] = None
+    name: str | None = None
+    room_id: str | None = None
+    is_active: bool | None = None
+    device_type: str | None = None
 
 @app.patch("/api/v1/admin/devices/{device_id}", tags=["Devices"])
 def update_device(device_id: str, req: UpdateDeviceRequest, admin: sqlite3.Row = Depends(require_admin), db: sqlite3.Connection = Depends(get_db)):
@@ -2972,8 +2969,8 @@ async def delete_device(device_id: str, admin: sqlite3.Row = Depends(require_adm
 @app.get("/api/v1/device/state", tags=["Devices"])
 def get_device_assigned_room_state(
     device: sqlite3.Row = Depends(require_device),
-    x_firmware_version: Optional[str] = Header(None),
-    x_chip_type: Optional[str] = Header(None),
+    x_firmware_version: str | None = Header(None),
+    x_chip_type: str | None = Header(None),
     db: sqlite3.Connection = Depends(get_db)
 ):
     room_id = device["room_id"]
@@ -3065,7 +3062,7 @@ async def set_device_room_status(
     target_status = req.status
     current_status = room["status"]
     target_break = req.is_break
-    current_break = bool(room["is_break"]) if "is_break" in room.keys() else False
+    current_break = bool(room["is_break"]) if "is_break" in room.keys() else False  # noqa: SIM118
     now_iso = utc_now()
     now_dt = parse_iso(now_iso)
     changed = False
@@ -3151,16 +3148,16 @@ def device_heartbeat(device: sqlite3.Row = Depends(require_device), db: sqlite3.
     return {"status": "ok", "server_time": now}
 
 class DeviceAlertLimitRequest(BaseModel):
-    limit_seconds: Optional[int] = None
-    alert_limit_seconds: Optional[int] = None
+    limit_seconds: int | None = None
+    alert_limit_seconds: int | None = None
 
 @app.post("/api/v1/device/alert-limit", tags=["Devices"])
 @app.patch("/api/v1/device/alert-limit", tags=["Devices"])
 async def device_set_alert_limit(
     req: DeviceAlertLimitRequest,
-    room_id: Optional[str] = None,
-    device: Optional[sqlite3.Row] = Depends(get_current_device_optional),
-    user: Optional[sqlite3.Row] = Depends(get_current_user_optional),
+    room_id: str | None = None,
+    device: sqlite3.Row | None = Depends(get_current_device_optional),
+    user: sqlite3.Row | None = Depends(get_current_user_optional),
     db: sqlite3.Connection = Depends(get_db)
 ):
     target_room_id = room_id
@@ -3226,11 +3223,11 @@ async def websocket_endpoint(websocket: WebSocket):
                 msg = json.loads(data)
                 if msg.get("type") == "ping":
                     await websocket.send_text(json.dumps({"type": "pong", "time": utc_now()}))
-            except Exception:
+            except Exception:  # noqa: BLE001, S110
                 pass
     except WebSocketDisconnect:
         ws_manager.disconnect(websocket)
-    except Exception:
+    except Exception:  # noqa: BLE001
         ws_manager.disconnect(websocket)
 
 # ==============================================================================
@@ -3263,7 +3260,7 @@ def get_service_info(db: sqlite3.Connection = Depends(get_db)):
     db_size = os.path.getsize(DB_PATH) if os.path.exists(DB_PATH) else 0
     db_size_formatted = f"{db_size / 1024:.1f} KB" if db_size < 1048576 else f"{db_size / 1048576:.2f} MB"
 
-    uptime_sec = int((datetime.now(timezone.utc) - SERVER_START_TIME).total_seconds())
+    uptime_sec = int((datetime.now(UTC) - SERVER_START_TIME).total_seconds())
     mins, sec = divmod(uptime_sec, 60)
     hours, mins = divmod(mins, 60)
     uptime_human = f"{hours}h {mins}m {sec}s" if hours > 0 else f"{mins}m {sec}s"
@@ -3448,7 +3445,7 @@ def start_udp_beacon():
                         "lanUrl": f"http://{lan_ip}:{PORT}"
                     })
                     sock.sendto(reply.encode("utf-8"), addr)
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001
             sys.stderr.write(f"[UDP Beacon] Error: {e}\n")
 
     t = threading.Thread(target=worker, daemon=True)
