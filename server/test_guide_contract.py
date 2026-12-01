@@ -102,7 +102,7 @@ class TestGuideContract(unittest.TestCase):
         assigned = self.client.get("/api/v1/guide/me", headers=self.guide_headers[0]).json()
         room_id = assigned["assignment"]["room"]["id"]
         res = self.client.patch(
-            f"/api/v1/rooms/{room_id}/status",
+            "/api/v1/rooms/Aula%20111/status",
             json={"status": "free"},
             headers={},
         )
@@ -247,7 +247,7 @@ class TestGuideContract(unittest.TestCase):
         self._release_all()
         room_id = "Aula 111"
         self.client.patch(
-            f"/api/v1/rooms/{room_id}/status",
+            "/api/v1/rooms/Aula%20111/status",
             json={"status": "occupied"},
             headers=self.admin_headers,
         )
@@ -258,7 +258,7 @@ class TestGuideContract(unittest.TestCase):
         ).json()
         self.assertNotEqual(assignment["assignment"]["room"]["id"], room_id)
         self.client.patch(
-            f"/api/v1/rooms/{room_id}/status",
+            "/api/v1/rooms/Aula%20111/status",
             json={"status": "free"},
             headers=self.admin_headers,
         )
