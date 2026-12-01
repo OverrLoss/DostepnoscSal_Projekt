@@ -5,13 +5,13 @@ import sys
 import tempfile
 import unittest
 
-_tmp = tempfile.NamedTemporaryFile(prefix="guide_test_", suffix=".db", delete=False)
+_tmp = tempfile.NamedTemporaryFile(prefix="guide_test_", suffix=".db", delete=False)  # noqa: SIM115
 _tmp.close()
 os.environ["DB_PATH"] = _tmp.name
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from fastapi.testclient import TestClient  # noqa: E402
-from sync_server import app, init_db, get_db_direct  # noqa: E402
+from fastapi.testclient import TestClient
+from sync_server import app, get_db_direct, init_db
 
 
 class TestGuideContract(unittest.TestCase):
@@ -99,8 +99,6 @@ class TestGuideContract(unittest.TestCase):
         self.assertNotEqual(res.json()["assignment"]["room"]["id"], old_room)
 
     def test_05_guest_cannot_release_guide_session(self):
-        assigned = self.client.get("/api/v1/guide/me", headers=self.guide_headers[0]).json()
-        room_id = assigned["assignment"]["room"]["id"]
         res = self.client.patch(
             "/api/v1/rooms/Aula%20111/status",
             json={"status": "free"},

@@ -2,14 +2,15 @@
 Testy akceptacyjne kontraktu DostępnośćSal (API-01 do API-25)
 """
 
-import sys
 import os
+import sys
 import tempfile
 import unittest
+
 from fastapi.testclient import TestClient
 
 # Testy mutują bazę — zawsze na tymczasowej instancji, nigdy na rooms_backend.db.
-_tmp_db = tempfile.NamedTemporaryFile(prefix="dostepnosc_test_", suffix=".db", delete=False)
+_tmp_db = tempfile.NamedTemporaryFile(prefix="dostepnosc_test_", suffix=".db", delete=False)  # noqa: SIM115
 _tmp_db.close()
 os.environ["DB_PATH"] = _tmp_db.name
 
@@ -19,7 +20,8 @@ OTHER_ROOM = "Aula%20111"
 
 # Add server directory to path
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from sync_server import app, init_db, get_db_direct
+from sync_server import app, get_db_direct, init_db
+
 
 class TestDostepnoscSalContract(unittest.TestCase):
     @classmethod

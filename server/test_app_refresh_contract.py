@@ -5,13 +5,13 @@ import sys
 import tempfile
 import unittest
 
-_tmp = tempfile.NamedTemporaryFile(prefix="refresh_test_", suffix=".db", delete=False)
+_tmp = tempfile.NamedTemporaryFile(prefix="refresh_test_", suffix=".db", delete=False)  # noqa: SIM115
 _tmp.close()
 os.environ["DB_PATH"] = _tmp.name
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from fastapi.testclient import TestClient  # noqa: E402
-from sync_server import app, init_db, get_db_direct  # noqa: E402
+from fastapi.testclient import TestClient
+from sync_server import app, get_db_direct, init_db
 
 
 class TestAppRefreshContract(unittest.TestCase):

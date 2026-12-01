@@ -2657,7 +2657,7 @@ def reset_user_password(user_id: str, req: PasswordResetRequest, admin: sqlite3.
 # ==============================================================================
 def _device_display_payload(dev: sqlite3.Row) -> dict[str, Any]:
     mode = dev["display_mode"] if "display_mode" in dev.keys() else "normal"  # noqa: SIM118
-    until = dev["display_until"] if "display_until" in dev.keys() else None,  # noqa: SIM118
+    until = dev["display_until"] if "display_until" in dev.keys() else None  # noqa: SIM118
     active = mode in ("code", "message") and bool(until) and parse_iso(until) > datetime.now(UTC)
     return {
         "mode": mode if active else "normal",

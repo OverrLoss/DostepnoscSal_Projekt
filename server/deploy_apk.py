@@ -14,14 +14,14 @@ Użycie:
 Wymaganie: Android SDK Build-Tools muszą być zainstalowane (dla aapt2).
 """
 
-import os
-import sys
-import json
 import glob
+import json
+import os
 import re
 import shutil
 import subprocess
-from datetime import datetime
+import sys
+from datetime import UTC, datetime
 
 PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SERVER_DIR    = os.path.join(PROJECT_ROOT, "server")
@@ -53,16 +53,10 @@ def get_apk_version(apk_path: str) -> tuple[int, str] | None:
         return None
 
     try:
-        if "aapt2" in aapt:
-            result = subprocess.run(
-                [aapt, "dump", "badging", apk_path],
-                capture_output=True, text=True, timeout=15
-            )
-        else:
-            result = subprocess.run(
-                [aapt, "dump", "badging", apk_path],
-                capture_output=True, text=True, timeout=15
-            )
+        result = subprocess.run(
+            [aapt, "dump", "badging", apk_path],
+            capture_output=True, text=True, timeout=15, check=False
+        )
 
         output = result.stdout
         vc_match  = re.search(r"versionCode='(\d+)'", output)
@@ -70,7 +64,7 @@ def get_apk_version(apk_path: str) -> tuple[int, str] | None:
 
         if vc_match and vn_match:
             return int(vc_match.group(1)), vn_match.group(1)
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001
         print(f"[deploy] aapt error: {e}")
     return None
 
@@ -83,7 +77,7 @@ def update_version_json(version_code: int, version_name: str, apk_size: int):
             # utf-8-sig tolerates BOM written by PowerShell / Windows tools
             with open(VERSION_FILE, encoding="utf-8-sig") as f:
                 data = json.load(f)
-        except Exception:
+        except Exception:  # noqa: BLE001
             data = {}
     else:
         data = {}
@@ -95,7 +89,7 @@ def update_version_json(version_code: int, version_name: str, apk_size: int):
     data["versionName"] = version_name
     data["apkSize"] = apk_size
     data["apkUrl"]  = f"https://sale.pwojtaszek.5g.in/DostepnoscSal.apk?v={version_code}"
-    data["builtAt"] = datetime.utcnow().strftime("%Y-%m-%dT%H:%M:%SZ")
+    data["builtAt"] = datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
 
     with open(VERSION_FILE, "w", encoding="utf-8") as f:
         json.dump(data, f, ensure_ascii=False, indent=2)
@@ -130,14 +124,14 @@ def copy_apk(src: str, version_name: str, version_code: int):
                     try:
                         os.remove(old)
                         print(f"[deploy] Usunięto starą wersję: {old}")
-                    except Exception:
+                    except Exception:  # noqa: BLE001, S110
                         pass
 
     for dest in destinations:
         try:
             shutil.copy2(src, dest)
             print(f"[deploy] OK: {dest}")
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001
             print(f"[deploy] BŁĄD kopiowania do {dest}: {e}")
 
 def main():
@@ -176,7 +170,7 @@ def main():
     # Update version JSON
     update_version_json(version_code, version_name, apk_size)
 
-    print(f"\n[deploy] ✓ Dystrybucja zakończona pomyślnie!")
+    print("\n[deploy] ✓ Dystrybucja zakończona pomyślnie!")
     print(f"[deploy] APK URL: https://sale.pwojtaszek.5g.in/DostepnoscSal.apk?v={version_code}")
     print("[deploy] Zrestartuj sync_server.py jeśli jest uruchomiony, aby odświeżyć apkSize.\n")
 

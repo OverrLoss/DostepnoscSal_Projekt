@@ -5,7 +5,7 @@ import sys
 import tempfile
 import unittest
 
-_tmp = tempfile.NamedTemporaryFile(prefix="e2e_smoke_", suffix=".db", delete=False)
+_tmp = tempfile.NamedTemporaryFile(prefix="e2e_smoke_", suffix=".db", delete=False)  # noqa: SIM115
 _tmp.close()
 os.environ["DB_PATH"] = _tmp.name
 
@@ -16,7 +16,7 @@ for module_name in ("test_contract", "test_guide_contract", "test_device_display
     try:
         module = __import__(module_name)
         suites.append(unittest.defaultTestLoader.loadTestsFromModule(module))
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001
         print(f"Nie można załadować {module_name}: {exc}")
         raise SystemExit(1)
 
