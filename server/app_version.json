@@ -1,9 +1,9 @@
 {
   "versionCode": 36,
   "versionName": "1.3.31",
-  "apkSize": 0,
+  "apkSize": 56910514,
   "apkUrl": "https://sale.pwojtaszek.5g.in/DostepnoscSal.apk?v=36",
   "releaseNotes": "Refaktor serwera: podział sync_server.py na moduły, routery i warstwy DB; brak zmian w zachowaniu API.",
-  "builtAt": "2026-12-01T00:00:00Z",
+  "builtAt": "2026-12-01T22:45:53Z",
   "build": ""
 }
