@@ -24,7 +24,65 @@ import uvicorn
 from fastapi import Depends, FastAPI, Header, HTTPException, Request, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
-from pydantic import BaseModel, Field
+
+try:
+    from server.schemas import (
+        AlertLimitChangeRequest,
+        CreateRoomRequest,
+        CreateUserRequest,
+        DeviceAlertLimitRequest,
+        DeviceClaimRequest,
+        DeviceDisplayRequest,
+        DeviceResolveRequest,
+        ForceRefreshRequest,
+        GuideAssignRequest,
+        GuideEventCreateRequest,
+        LoginRequest,
+        OccupantChangeRequest,
+        PasswordResetRequest,
+        RegisterDeviceRequest,
+        ReorderRoomsRequest,
+        ResetPositionsRequest,
+        RoleLoginRequest,
+        RoomLayoutRequest,
+        RoomLocksRequest,
+        RoomPathRequest,
+        RoomPositionRequest,
+        StatusChangeRequest,
+        SystemSettingsUpdateRequest,
+        UpdateDeviceRequest,
+        UpdateRoomRequest,
+        UpdateUserRequest,
+    )
+except ImportError:
+    from schemas import (
+        AlertLimitChangeRequest,
+        CreateRoomRequest,
+        CreateUserRequest,
+        DeviceAlertLimitRequest,
+        DeviceClaimRequest,
+        DeviceDisplayRequest,
+        DeviceResolveRequest,
+        ForceRefreshRequest,
+        GuideAssignRequest,
+        GuideEventCreateRequest,
+        LoginRequest,
+        OccupantChangeRequest,
+        PasswordResetRequest,
+        RegisterDeviceRequest,
+        ReorderRoomsRequest,
+        ResetPositionsRequest,
+        RoleLoginRequest,
+        RoomLayoutRequest,
+        RoomLocksRequest,
+        RoomPathRequest,
+        RoomPositionRequest,
+        StatusChangeRequest,
+        SystemSettingsUpdateRequest,
+        UpdateDeviceRequest,
+        UpdateRoomRequest,
+        UpdateUserRequest,
+    )
 
 # Configuration
 PORT = int(os.environ.get("PORT", "8081"))
@@ -1190,11 +1248,6 @@ async def startup_event():
 # ==============================================================================
 # 6.1 Publiczny podgląd sal i rejestracja wyświetlaczy
 # ==============================================================================
-class DeviceClaimRequest(BaseModel):
-    client_id: str = Field(..., min_length=8, max_length=64, pattern=r"^[A-Za-z0-9_-]+$")
-    name: str | None = Field(None, max_length=80)
-    device_type: str | None = "kiosk"
-
 @app.post("/api/v1/public/devices/claim", tags=["Public"])
 def claim_device(req: DeviceClaimRequest, db: sqlite3.Connection = Depends(get_db)):
     """Rejestracja wyświetlacza/TV bez konta — kod identyfikacyjny nadaje serwer."""
@@ -1360,10 +1413,6 @@ def get_public_room(room_id: str, db: sqlite3.Connection = Depends(get_db)):
 # ==============================================================================
 # 6.2 Uwierzytelnianie kont
 # ==============================================================================
-class LoginRequest(BaseModel):
-    username: str
-    password: str
-
 @app.post("/api/v1/auth/login", tags=["Auth"])
 def login(req: LoginRequest, db: sqlite3.Connection = Depends(get_db)):
     cursor = db.cursor()
@@ -1397,12 +1446,6 @@ def login(req: LoginRequest, db: sqlite3.Connection = Depends(get_db)):
             "room_id": user["room_id"]
         }
     }
-
-class RoleLoginRequest(BaseModel):
-    mode: str = Field(..., pattern="^(guide|operator)$")
-    password: str
-    room_id: str | None = None
-    user_id: str | None = None
 
 def _get_setting_value(db: sqlite3.Connection, key: str, default: str | None = None) -> str | None:
     row = db.execute("SELECT value FROM system_settings WHERE key = ?", (key,)).fetchone()
@@ -1556,11 +1599,6 @@ def get_me(user: sqlite3.Row = Depends(require_current_user)):
 # ==============================================================================
 # 6.3 Sale i Status (Zalogowani / Operator / Admin)
 # ==============================================================================
-class StatusChangeRequest(BaseModel):
-    status: str = Field(..., pattern="^(free|occupied)$")
-    is_break: bool = False
-    occupant_name: str | None = Field(None, max_length=40)
-
 @app.get("/api/v1/rooms", tags=["Rooms"])
 def get_rooms_detailed(user: sqlite3.Row = Depends(require_current_user), db: sqlite3.Connection = Depends(get_db)):
     cursor = db.cursor()
@@ -1677,9 +1715,6 @@ def get_room_detailed(room_id: str, user: sqlite3.Row = Depends(require_current_
         "created_at": r["created_at"],
         "updated_at": r["updated_at"]
     }
-
-class OccupantChangeRequest(BaseModel):
-    occupant_name: str | None = Field(None, max_length=40)
 
 @app.patch("/api/v1/rooms/{room_id}/occupant", tags=["Rooms"])
 async def change_room_occupant(
@@ -1991,9 +2026,6 @@ def _guide_release_room(db: sqlite3.Connection, guide_id: str, actor_id: str, ac
     log_audit(db, actor_type, actor_id, "guide_released", "room", session["room_id"], {"session_id": session["id"]})
     return session["room_id"], session["id"]
 
-class GuideAssignRequest(BaseModel):
-    group_size: int = Field(1, ge=1)
-
 @app.get("/api/v1/guide/me", tags=["Guide"])
 def guide_me(guide: sqlite3.Row = Depends(require_guide), db: sqlite3.Connection = Depends(get_db)):
     session = _guide_active_session(db, guide["id"])
@@ -2047,12 +2079,6 @@ async def guide_release(guide: sqlite3.Row = Depends(require_guide), db: sqlite3
     if room_id:
         await ws_manager.broadcast("room.updated", {"room_id": room_id, "status": "free", "active_session": None})
     return {"status": "success", "room_id": room_id, "session_id": session_id}
-
-class GuideEventCreateRequest(BaseModel):
-    room_id: str
-    title: str
-    starts_at: str
-    duration_minutes: int = Field(15, ge=1, le=480)
 
 def _event_payload(row, db):
     room = db.execute("SELECT name FROM rooms WHERE id = ?", (row["room_id"],)).fetchone()
@@ -2163,10 +2189,6 @@ def get_room_alerts(room_id: str, user: sqlite3.Row = Depends(require_current_us
 # ==============================================================================
 # 6.4 Limity i Ustawienia
 # ==============================================================================
-class AlertLimitChangeRequest(BaseModel):
-    alert_limit_seconds: int | None = Field(None, ge=1)
-    limit_seconds: int | None = None
-
 @app.patch("/api/v1/rooms/{room_id}/alert-limit", tags=["Limits"])
 @app.post("/api/v1/rooms/{room_id}/alert-limit", tags=["Limits"])
 async def update_room_default_limit(
@@ -2282,14 +2304,6 @@ def get_system_settings(admin: sqlite3.Row = Depends(require_admin), db: sqlite3
     result["operator_password_configured"] = any(r["key"] == "operator_shared_password_hash" for r in rows)
     return result
 
-class SystemSettingsUpdateRequest(BaseModel):
-    default_alert_limit_seconds: int | None = Field(None, ge=1)
-    max_alert_limit_seconds: int | None = Field(None, ge=1)
-    guide_assignments_enabled: bool | None = None
-    login_mode: str | None = Field(None, pattern="^(classic|tabbed)$")
-    guide_password: str | None = None
-    operator_password: str | None = None
-
 @app.patch("/api/v1/admin/settings", tags=["Limits"])
 def update_system_settings(req: SystemSettingsUpdateRequest, admin: sqlite3.Row = Depends(require_admin), db: sqlite3.Connection = Depends(get_db)):
     cursor = db.cursor()
@@ -2315,16 +2329,13 @@ def update_system_settings(req: SystemSettingsUpdateRequest, admin: sqlite3.Row 
             (hash_password(req.operator_password),),
         )
     db.commit()
-    safe_details = req.dict(exclude_none=True, exclude={"guide_password", "operator_password"})
+    safe_details = req.model_dump(exclude_none=True, exclude={"guide_password", "operator_password"})
     log_audit(db, "user", admin["id"], "system_settings_updated", "system", "settings", safe_details)
     return {"status": "success", "settings": safe_details}
 
 # ==============================================================================
 # 6.5 Administracja salami i kontami
 # ==============================================================================
-class ForceRefreshRequest(BaseModel):
-    message: str | None = Field(None, max_length=120)
-
 @app.get("/api/v1/public/app-refresh", tags=["System"])
 def public_app_refresh(db: sqlite3.Connection = Depends(get_db)):
     token = int(_get_setting_value(db, "force_refresh_token", "0") or 0)
@@ -2346,19 +2357,6 @@ async def force_app_refresh(
     await broadcast_ws_event("app.force_refresh", {"token": token, "message": message})
     return {"status": "success", "token": token, "message": message}
 
-class CreateRoomRequest(BaseModel):
-    id: str
-    name: str
-    location: str | None = ""
-    floor: str = "Parter"
-    category: str = "Laboratorium"
-    description: str | None = ""
-    capacity: int = 30
-    posX: float | None = None
-    posY: float | None = None
-    svg_id: str | None = None
-    default_alert_limit_seconds: int | None = None
-
 @app.post("/api/v1/admin/rooms", tags=["Admin"])
 def create_room(req: CreateRoomRequest, admin: sqlite3.Row = Depends(require_admin), db: sqlite3.Connection = Depends(get_db)):
     cursor = db.cursor()
@@ -2375,19 +2373,6 @@ def create_room(req: CreateRoomRequest, admin: sqlite3.Row = Depends(require_adm
     log_audit(db, "user", admin["id"], "room_created", "room", req.id)
     return {"status": "success", "id": req.id}
 
-class UpdateRoomRequest(BaseModel):
-    name: str | None = None
-    location: str | None = None
-    floor: str | None = None
-    category: str | None = None
-    description: str | None = None
-    capacity: int | None = None
-    posX: float | None = None
-    posY: float | None = None
-    operator_id: str | None = None
-    svg_id: str | None = None
-    default_alert_limit_seconds: int | None = None
-
 @app.patch("/api/v1/admin/rooms/{room_id}", tags=["Admin"])
 def update_room_admin(room_id: str, req: UpdateRoomRequest, admin: sqlite3.Row = Depends(require_admin), db: sqlite3.Connection = Depends(get_db)):
     cursor = db.cursor()
@@ -2398,7 +2383,7 @@ def update_room_admin(room_id: str, req: UpdateRoomRequest, admin: sqlite3.Row =
 
     fields = []
     values = []
-    for k, v in req.dict(exclude_unset=True).items():
+    for k, v in req.model_dump(exclude_unset=True).items():
         fields.append(f"{k} = ?")
         values.append(v)
     
@@ -2408,21 +2393,16 @@ def update_room_admin(room_id: str, req: UpdateRoomRequest, admin: sqlite3.Row =
         values.append(room_id)
         cursor.execute(f"UPDATE rooms SET {', '.join(fields)} WHERE id = ?", values)
         db.commit()
-        log_audit(db, "user", admin["id"], "room_updated", "room", room_id, req.dict(exclude_unset=True))
+        log_audit(db, "user", admin["id"], "room_updated", "room", room_id, req.model_dump(exclude_unset=True))
     
     return {"status": "success", "room_id": room_id}
-
-class RoomLocksRequest(BaseModel):
-    lock_status: bool | None = None
-    lock_info: bool | None = None
-    lock_layout: bool | None = None
 
 @app.patch("/api/v1/admin/rooms/{room_id}/locks", tags=["Admin"])
 def set_room_locks(room_id: str, req: RoomLocksRequest, admin: sqlite3.Row = Depends(require_admin), db: sqlite3.Connection = Depends(get_db)):
     cursor = db.cursor()
     if not cursor.execute("SELECT 1 FROM rooms WHERE id = ?", (room_id,)).fetchone():
         raise DomainException(404, "RESOURCE_NOT_FOUND", "Sala nie istnieje.")
-    values = {k: v for k, v in req.dict(exclude_unset=True).items() if v is not None}
+    values = {k: v for k, v in req.model_dump(exclude_unset=True).items() if v is not None}
     if values:
         sets = ", ".join(f"{k} = ?" for k in values)
         cursor.execute(f"UPDATE rooms SET {sets}, updated_at = ? WHERE id = ?",
@@ -2445,10 +2425,6 @@ def delete_room_admin(room_id: str, admin: sqlite3.Row = Depends(require_admin),
     log_audit(db, "user", admin["id"], "room_deleted", "room", room_id)
     return {"status": "success", "message": "Sala została usunięta."}
 
-class RoomPositionRequest(BaseModel):
-    posX: float
-    posY: float
-
 @app.post("/api/v1/admin/rooms/{room_id}/position", tags=["Admin"])
 async def set_room_position(room_id: str, req: RoomPositionRequest, admin: sqlite3.Row = Depends(require_admin), db: sqlite3.Connection = Depends(get_db)):
     cursor = db.cursor()
@@ -2463,10 +2439,6 @@ async def set_room_position(room_id: str, req: RoomPositionRequest, admin: sqlit
     updated = build_room_representation(cursor.fetchone(), db)
     await broadcast_ws_event("room.updated", updated)
     return {"status": "success", "room": updated}
-
-class RoomLayoutRequest(BaseModel):
-    scale: float = Field(1.0, ge=0.4, le=3.0)
-    angle: float = Field(0.0, ge=-360, le=360)
 
 @app.post("/api/v1/admin/rooms/{room_id}/layout", tags=["Admin"])
 async def set_room_layout(room_id: str, req: RoomLayoutRequest, admin: sqlite3.Row = Depends(require_admin), db: sqlite3.Connection = Depends(get_db)):
@@ -2490,10 +2462,6 @@ async def set_room_layout(room_id: str, req: RoomLayoutRequest, admin: sqlite3.R
     await broadcast_ws_event("room.updated", updated)
     return {"status": "success", "room": updated}
 
-class RoomPathRequest(BaseModel):
-    path: str = Field(..., max_length=2000)
-
-
 @app.post("/api/v1/admin/rooms/{room_id}/path", tags=["Admin"])
 async def set_room_path(room_id: str, req: RoomPathRequest, admin: sqlite3.Row = Depends(require_admin), db: sqlite3.Connection = Depends(get_db)):
     """Własna ścieżka (linie) sali na planie; pusty string przywraca domyślną."""
@@ -2516,9 +2484,6 @@ async def set_room_path(room_id: str, req: RoomPathRequest, admin: sqlite3.Row =
     return {"status": "success", "room": updated}
 
 
-class ResetPositionsRequest(BaseModel):
-    floor: str | None = None
-
 @app.post("/api/v1/admin/rooms/reset-positions", tags=["Admin"])
 def reset_room_positions(req: ResetPositionsRequest, admin: sqlite3.Row = Depends(require_admin), db: sqlite3.Connection = Depends(get_db)):
     cursor = db.cursor()
@@ -2531,9 +2496,6 @@ def reset_room_positions(req: ResetPositionsRequest, admin: sqlite3.Row = Depend
     cursor.execute("SELECT * FROM rooms ORDER BY sortOrder ASC, id ASC")
     rooms = [build_room_representation(r, db) for r in cursor.fetchall()]
     return {"status": "success", "rooms": rooms}
-
-class ReorderRoomsRequest(BaseModel):
-    roomIds: list[str]
 
 @app.post("/api/v1/admin/rooms/reorder", tags=["Admin"])
 def reorder_rooms(req: ReorderRoomsRequest, admin: sqlite3.Row = Depends(require_admin), db: sqlite3.Connection = Depends(get_db)):
@@ -2551,13 +2513,6 @@ def list_users(admin: sqlite3.Row = Depends(require_admin), db: sqlite3.Connecti
     cursor = db.cursor()
     cursor.execute("SELECT id, username, display_name, role, room_id, is_active, created_at, updated_at FROM users ORDER BY created_at DESC")
     return [dict(r) for r in cursor.fetchall()]
-
-class CreateUserRequest(BaseModel):
-    username: str
-    password: str
-    display_name: str
-    role: str = Field(..., pattern="^(admin|operator|guide)$")
-    room_id: str | None = None
 
 @app.post("/api/v1/admin/users", tags=["Admin"])
 def create_user(req: CreateUserRequest, admin: sqlite3.Row = Depends(require_admin), db: sqlite3.Connection = Depends(get_db)):
@@ -2581,13 +2536,6 @@ def create_user(req: CreateUserRequest, admin: sqlite3.Row = Depends(require_adm
     db.commit()
     log_audit(db, "user", admin["id"], "user_created", "user", user_id, {"username": req.username, "role": req.role})
     return {"status": "success", "id": user_id, "username": req.username}
-
-class UpdateUserRequest(BaseModel):
-    display_name: str | None = None
-    role: str | None = None
-    room_id: str | None = None
-    is_active: bool | None = None
-    password: str | None = None
 
 @app.patch("/api/v1/admin/users/{user_id}", tags=["Admin"])
 def update_user_admin(user_id: str, req: UpdateUserRequest, admin: sqlite3.Row = Depends(require_admin), db: sqlite3.Connection = Depends(get_db)):
@@ -2633,9 +2581,6 @@ def update_user_admin(user_id: str, req: UpdateUserRequest, admin: sqlite3.Row =
         log_audit(db, "user", admin["id"], "user_updated", "user", user_id)
 
     return {"status": "success", "user_id": user_id}
-
-class PasswordResetRequest(BaseModel):
-    new_password: str | None = None
 
 @app.post("/api/v1/admin/users/{user_id}/password-reset", tags=["Admin"])
 def reset_user_password(user_id: str, req: PasswordResetRequest, admin: sqlite3.Row = Depends(require_admin), db: sqlite3.Connection = Depends(get_db)):
@@ -2711,11 +2656,6 @@ def device_payload(db: sqlite3.Connection, dev: sqlite3.Row) -> dict[str, Any]:
         },
     }
 
-class RegisterDeviceRequest(BaseModel):
-    name: str
-    room_id: str | None = None
-    device_type: str | None = None
-
 @app.post("/api/v1/admin/devices", tags=["Devices"])
 def register_device(req: RegisterDeviceRequest, admin: sqlite3.Row = Depends(require_admin), db: sqlite3.Connection = Depends(get_db)):
     device_type = (req.device_type or "controller").lower()
@@ -2762,9 +2702,6 @@ def list_devices(admin: sqlite3.Row = Depends(require_admin), db: sqlite3.Connec
         FROM devices
     """)
     return [dict(r) for r in cursor.fetchall()]
-
-class DeviceResolveRequest(BaseModel):
-    code: str = Field(..., min_length=4, max_length=32)
 
 @app.post("/api/v1/admin/devices/resolve", tags=["Devices"])
 def resolve_device(req: DeviceResolveRequest, admin: sqlite3.Row = Depends(require_admin), db: sqlite3.Connection = Depends(get_db)):
@@ -2839,11 +2776,6 @@ async def rotate_device_pair_code(device_id: str, admin: sqlite3.Row = Depends(r
     await broadcast_ws_event("device.updated", {"device_id": device_id, "reason": "pair_code_rotated"})
     return {"status": "success", "device_id": device_id, "pair_code": pair_code}
 
-class DeviceDisplayRequest(BaseModel):
-    mode: str = Field(..., pattern="^(code|message|normal)$")
-    message: str | None = None
-    duration_seconds: int = Field(60, ge=5, le=3600)
-
 @app.post("/api/v1/admin/devices/{device_id}/display", tags=["Devices"])
 async def set_device_display(
     device_id: str,
@@ -2903,12 +2835,6 @@ def public_device_display(client_id: str, db: sqlite3.Connection = Depends(get_d
     if payload["mode"] == "code":
         payload["code"] = dev["pair_code_hint"]
     return payload
-
-class UpdateDeviceRequest(BaseModel):
-    name: str | None = None
-    room_id: str | None = None
-    is_active: bool | None = None
-    device_type: str | None = None
 
 @app.patch("/api/v1/admin/devices/{device_id}", tags=["Devices"])
 def update_device(device_id: str, req: UpdateDeviceRequest, admin: sqlite3.Row = Depends(require_admin), db: sqlite3.Connection = Depends(get_db)):
@@ -3146,10 +3072,6 @@ def device_heartbeat(device: sqlite3.Row = Depends(require_device), db: sqlite3.
     cursor.execute("UPDATE devices SET last_seen_at = ? WHERE id = ?", (now, device["id"]))
     db.commit()
     return {"status": "ok", "server_time": now}
-
-class DeviceAlertLimitRequest(BaseModel):
-    limit_seconds: int | None = None
-    alert_limit_seconds: int | None = None
 
 @app.post("/api/v1/device/alert-limit", tags=["Devices"])
 @app.patch("/api/v1/device/alert-limit", tags=["Devices"])

@@ -1,7 +1,8 @@
 param(
     [Parameter(Mandatory = $true)][string]$Tag,
     [string]$Notes = '',
-    [string]$Version = ''
+    [string]$Version = '',
+    [switch]$Force
 )
 
 # Tworzy Release i uploaduje APK, SPA oraz binarki firmware. Nie zawiera danych tunelu ani Cloudflare.
@@ -47,15 +48,22 @@ try {
     $status = $_.Exception.Response.StatusCode.value__
     if ($status -ne 422) { throw }
     $r = Invoke-RestMethod -Uri "https://api.github.com/repos/OverrLoss/DostepnoscSal_Projekt/releases/tags/$Tag" -Headers $h -TimeoutSec 30
+    $patch = @{ body = $Notes; name = $Tag; draft = $false; prerelease = $false } | ConvertTo-Json -Compress
+    $r = Invoke-RestMethod -Method Patch -Uri $r.url -Headers $h -ContentType 'application/json; charset=utf-8' -Body ([Text.Encoding]::UTF8.GetBytes($patch)) -TimeoutSec 30
     Write-Output ("RELEASE-EXISTS " + $r.tag_name)
 }
 
 $up = $r.upload_url -replace '\{.*$', ''
-$existing = @((Invoke-RestMethod -Uri $r.assets_url -Headers $h -TimeoutSec 30).name)
+$assets = @((Invoke-RestMethod -Uri $r.assets_url -Headers $h -TimeoutSec 30))
 foreach ($file in @($apk, $web) + $firmware) {
     if (-not (Test-Path $file)) { Write-Output ("POMINIETO " + (Split-Path $file -Leaf)); continue }
     $name = Split-Path $file -Leaf
-    if ($existing -contains $name) { Write-Output ("SKIP " + $name); continue }
+    $existingAsset = $assets | Where-Object { $_.name -eq $name } | Select-Object -First 1
+    if ($existingAsset) {
+        if (-not $Force) { Write-Output ("SKIP " + $name); continue }
+        Invoke-RestMethod -Method Delete -Uri $existingAsset.url -Headers $h -TimeoutSec 30 | Out-Null
+        Write-Output ("REPLACE " + $name)
+    }
     $a = Invoke-RestMethod -Method Post -Uri ($up + '?name=' + $name) -Headers $h `
         -ContentType 'application/octet-stream' -InFile $file -TimeoutSec 300
     Write-Output ("ASSET " + $a.name + " " + $a.size)

@@ -43,25 +43,35 @@ rsync -a --delete \
   --exclude 'server/*.apk' --exclude 'server/*firmware*.bin' --exclude 'build' \
   "$src/" "$BASE/" || { rm -rf "$BASE"; cp -a "$tmp/backup" "$BASE"; rm -rf "$tmp"; exit 1; }
 
-apk_url=$(printf '%s' "$meta" | python3 -c 'import json,sys; d=json.load(sys.stdin); print(next((a["browser_download_url"] for a in d.get("assets",[]) if a["name"].endswith(".apk")), ""))' 2>/dev/null)
+apk_info=$(printf '%s' "$meta" | python3 -c 'import json,sys; d=json.load(sys.stdin); a=next((x for x in d.get("assets",[]) if x["name"].endswith(".apk")),None); print((a["browser_download_url"]+"|"+str(a["size"])) if a else "|")' 2>/dev/null)
+apk_url="${apk_info%%|*}"; apk_size="${apk_info##*|}"
 if [ -n "$apk_url" ]; then
-  curl -fsSL --max-time 180 "$apk_url" -o "$BASE/server/DostepnoscSal.apk" || echo "Ostrzezenie: nie pobrano APK"
+  curl -fsSL --max-time 180 "$apk_url" -o "$BASE/server/DostepnoscSal.apk" || { echo "Ostrzezenie: nie pobrano APK"; }
+  if [ -f "$BASE/server/DostepnoscSal.apk" ] && [ -n "$apk_size" ] && [ "$(wc -c < "$BASE/server/DostepnoscSal.apk")" != "$apk_size" ]; then
+    echo "ERROR: zly rozmiar APK"; rm -rf "$BASE"; cp -a "$tmp/backup" "$BASE"; rm -rf "$tmp"; exit 1
+  fi
 fi
 
 # Web SPA jako asset Release (opcjonalnie)
-web_url=$(printf '%s' "$meta" | python3 -c 'import json,sys; d=json.load(sys.stdin); print(next((a["browser_download_url"] for a in d.get("assets",[]) if a["name"].startswith("web_") and a["name"].endswith(".zip")), ""))' 2>/dev/null)
+web_info=$(printf '%s' "$meta" | python3 -c 'import json,sys; d=json.load(sys.stdin); a=next((x for x in d.get("assets",[]) if x["name"].startswith("web_") and x["name"].endswith(".zip")),None); print((a["browser_download_url"]+"|"+str(a["size"])) if a else "|")' 2>/dev/null)
+web_url="${web_info%%|*}"; web_size="${web_info##*|}"
 if [ -n "$web_url" ]; then
-  mkdir -p "$tmp/web" && curl -fsSL --max-time 180 "$web_url" -o "$tmp/web.zip" && \
-    python3 -c 'import zipfile,sys; zipfile.ZipFile(sys.argv[1]).extractall(sys.argv[2])' "$tmp/web.zip" "$tmp/web" && \
-    rsync -a --delete --exclude '*.apk' "$tmp/web/" "$BASE/build/web/" || \
-    echo "Ostrzezenie: nie zaktualizowano SPA"
+  mkdir -p "$tmp/web" && curl -fsSL --max-time 180 "$web_url" -o "$tmp/web.zip" || { echo "ERROR: nie pobrano SPA"; rm -rf "$BASE"; cp -a "$tmp/backup" "$BASE"; rm -rf "$tmp"; exit 1; }
+  if [ -n "$web_size" ] && [ "$(wc -c < "$tmp/web.zip")" != "$web_size" ]; then
+    echo "ERROR: zly rozmiar SPA"; rm -rf "$BASE"; cp -a "$tmp/backup" "$BASE"; rm -rf "$tmp"; exit 1
+  fi
+  python3 -c 'import zipfile,sys; zipfile.ZipFile(sys.argv[1]).extractall(sys.argv[2])' "$tmp/web.zip" "$tmp/web" &&     rsync -a --delete --exclude '*.apk' "$tmp/web/" "$BASE/build/web/" ||     echo "Ostrzezenie: nie zaktualizowano SPA"
 fi
 
 # Firmware jako assety Release - nadpisuje lokalne binarki uzywane przez OTA
 for fw in cyd_firmware.bin esp8266_firmware.bin; do
-  fw_url=$(printf '%s' "$meta" | python3 -c 'import json,sys; d=json.load(sys.stdin); print(next((a["browser_download_url"] for a in d.get("assets",[]) if a["name"]==sys.argv[1]), ""))' "$fw" 2>/dev/null)
+  fw_info=$(printf '%s' "$meta" | python3 -c 'import json,sys; d=json.load(sys.stdin); a=next((x for x in d.get("assets",[]) if x["name"]==sys.argv[1]),None); print((a["browser_download_url"]+"|"+str(a["size"])) if a else "|")' "$fw" 2>/dev/null)
+  fw_url="${fw_info%%|*}"; fw_size="${fw_info##*|}"
   if [ -n "$fw_url" ]; then
     curl -fsSL --max-time 180 "$fw_url" -o "$BASE/server/$fw" || { echo "ERROR: nie pobrano $fw"; rm -rf "$BASE"; cp -a "$tmp/backup" "$BASE"; rm -rf "$tmp"; exit 1; }
+    if [ -n "$fw_size" ] && [ "$(wc -c < "$BASE/server/$fw")" != "$fw_size" ]; then
+      echo "ERROR: zly rozmiar $fw"; rm -rf "$BASE"; cp -a "$tmp/backup" "$BASE"; rm -rf "$tmp"; exit 1
+    fi
   else
     echo "Ostrzezenie: brak assetu $fw w Release"
   fi
