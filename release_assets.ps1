@@ -4,7 +4,7 @@ param(
     [string]$Version = ''
 )
 
-# Tworzy Release i uploaduje APK oraz SPA. Nie zawiera danych tunelu ani Cloudflare.
+# Tworzy Release i uploaduje APK, SPA oraz binarki firmware. Nie zawiera danych tunelu ani Cloudflare.
 $ErrorActionPreference = 'Stop'
 if (-not $Version) { $Version = $Tag -replace '^v', '' }
 
@@ -22,6 +22,10 @@ if (-not $Notes) { $Notes = "Wersja $Version" }
 $apk = Join-Path $root "build\web\DostepnoscSal_v$Version.apk"
 if (-not (Test-Path $apk)) { $apk = Join-Path $root 'DostepnoscSal.apk' }
 $web = Join-Path $root "web_v$Version.zip"
+$firmware = @(
+    (Join-Path $root 'server\cyd_firmware.bin'),
+    (Join-Path $root 'server\esp8266_firmware.bin')
+)
 
 $cred = ("protocol=https`nhost=github.com`n`n" | git credential fill)
 $tok = ($cred | Where-Object { $_ -like 'password=*' }).Substring(9)
@@ -40,7 +44,7 @@ $r = Invoke-RestMethod -Method Post -Uri 'https://api.github.com/repos/OverrLoss
 Write-Output ("RELEASE " + $r.tag_name)
 
 $up = $r.upload_url -replace '\{.*$', ''
-foreach ($file in @($apk, $web)) {
+foreach ($file in @($apk, $web) + $firmware) {
     if (-not (Test-Path $file)) { Write-Output ("POMINIETO " + (Split-Path $file -Leaf)); continue }
     $name = Split-Path $file -Leaf
     $a = Invoke-RestMethod -Method Post -Uri ($up + '?name=' + $name) -Headers $h `

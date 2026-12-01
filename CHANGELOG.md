@@ -13,6 +13,9 @@ Wpisy w sekcji bieżącej wersji opisują zmiany wprowadzone bez podnoszenia num
 - Górny pasek i kontrolki widoku zwinięte do menu: „Widok" (mapa/lista, piętro, jedna sala, TV, opcje admina) oraz jedno menu akcji; na górze zostają tylko rola, status i „..." .
 - Przejęcie ekranu TV/kiosk z panelu administratora: pokazanie kodu urządzenia lub krótkiej wiadomości, czas trwania i zwolnienie ekranu; ekran odświeża się przez WS `device.updated` lub co 30 s.
 - Wymuszone odświeżenie aplikacji bez zmiany wersji: admin wysyła token i komunikat; web przeładowuje stronę, Android odświeża dane i pokazuje komunikat.
+- Firmware: krótki kod urządzenia wyświetlany na ekranie CYD i w panelu WWW ESP8266; wersje podniesione do 1.3.9 (CYD) i 1.3.11 (ESP8266).
+- Narzędzia: zbiorczy test E2E API, odtwarzanie bazy z kopii i poprawiona detekcja Pythona w `server_control.ps1`.
+- Wydawanie: binarki firmware są assetami Release i są pobierane przez auto-deploy razem z APK oraz SPA.
 
 ## 1.3.28
 

@@ -30,7 +30,7 @@ src=$(find "$tmp" -maxdepth 1 -type d -name 'DostepnoscSal_Projekt-*' | head -1)
 rsync -a --delete \
   --exclude '.git' --exclude '.cloudflared' --exclude '.deployed_tag' --exclude '.venv' \
   --exclude 'server/rooms_backend.db' --exclude 'server/*.db' \
-  --exclude 'server/*.apk' --exclude 'build' \
+  --exclude 'server/*.apk' --exclude 'server/*firmware*.bin' --exclude 'build' \
   "$src/" "$BASE/" || { rm -rf "$BASE"; cp -a "$tmp/backup" "$BASE"; rm -rf "$tmp"; exit 1; }
 
 apk_url=$(printf '%s' "$meta" | python3 -c 'import json,sys; d=json.load(sys.stdin); print(next((a["browser_download_url"] for a in d.get("assets",[]) if a["name"].endswith(".apk")), ""))' 2>/dev/null)
@@ -46,6 +46,12 @@ if [ -n "$web_url" ]; then
     rsync -a --delete --exclude '*.apk' "$tmp/web/" "$BASE/build/web/" || \
     echo "Ostrzezenie: nie zaktualizowano SPA"
 fi
+
+# Firmware jako assety Release - nadpisuje lokalne binarki uzywane przez OTA
+for fw in cyd_firmware.bin esp8266_firmware.bin; do
+  fw_url=$(printf '%s' "$meta" | python3 -c 'import json,sys; d=json.load(sys.stdin); print(next((a["browser_download_url"] for a in d.get("assets",[]) if a["name"]==sys.argv[1]), ""))' "$fw" 2>/dev/null)
+  [ -n "$fw_url" ] && curl -fsSL --max-time 180 "$fw_url" -o "$BASE/server/$fw" || echo "Ostrzezenie: nie pobrano $fw"
+done
 
 printf '%s' "$marker_expected" > "$MARKER"
 systemctl restart dostepnosc-sal
