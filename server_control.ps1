@@ -16,7 +16,7 @@ function Get-Python {
 }
 
 function Get-ServerPid {
-    Get-CimInstance Win32_Process -Filter "Name = 'python.exe'" -ErrorAction SilentlyContinue |
+    Get-CimInstance Win32_Process -Filter "Name LIKE 'python%.exe'" -ErrorAction SilentlyContinue |
         Where-Object { $_.CommandLine -like '*sync_server.py*' } |
         Select-Object -First 1 -ExpandProperty ProcessId
 }
