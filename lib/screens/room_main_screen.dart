@@ -17,6 +17,7 @@ import 'admin_device_dashboard_screen.dart';
 import 'guide_screen.dart';
 import 'tv_dashboard_screen.dart';
 import '../theme/app_theme.dart';
+import '../utils/room_colors.dart';
 import '../services/occupant_nick.dart';
 
 class RoomMainScreen extends StatefulWidget {
@@ -1925,7 +1926,7 @@ class _RoomMainScreenState extends State<RoomMainScreen> {
               ),
             ),
             const Text(
-              'Politechnika Rzeszowska, wersja 1.3.28',
+              'Politechnika Rzeszowska, wersja 1.3.29',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(color: AppColors.textSecondary, fontSize: 11),
@@ -2693,8 +2694,10 @@ class _RoomMainScreenState extends State<RoomMainScreen> {
         // Map Legend
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 2, 16, 0),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
+          child: Wrap(
+            alignment: WrapAlignment.center,
+            spacing: 10,
+            runSpacing: 6,
             children: [
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
@@ -2711,7 +2714,6 @@ class _RoomMainScreenState extends State<RoomMainScreen> {
                   ],
                 ),
               ),
-              const SizedBox(width: 10),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                 decoration: BoxDecoration(
@@ -2724,6 +2726,36 @@ class _RoomMainScreenState extends State<RoomMainScreen> {
                     Icon(Icons.cancel, size: 12, color: AppColors.danger),
                     SizedBox(width: 4),
                     Text('Niedostępna (Zajęta)', style: TextStyle(color: AppColors.danger, fontSize: 11)),
+                  ],
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                decoration: BoxDecoration(
+                  color: AppColors.breakRoom.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(AppColors.radiusPill),
+                ),
+                child: const Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.coffee_outlined, size: 12, color: AppColors.breakRoom),
+                    SizedBox(width: 4),
+                    Text('Przerwa', style: TextStyle(color: AppColors.breakRoom, fontSize: 11)),
+                  ],
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                decoration: BoxDecoration(
+                  color: AppColors.locked.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(AppColors.radiusPill),
+                ),
+                child: const Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.lock_outline, size: 12, color: AppColors.locked),
+                    SizedBox(width: 4),
+                    Text('Zablokowana', style: TextStyle(color: AppColors.locked, fontSize: 11)),
                   ],
                 ),
               ),
@@ -3131,7 +3163,7 @@ class _RoomMainScreenState extends State<RoomMainScreen> {
 
   Widget _buildRoomCard(Room room, {bool isReordering = false}) {
     final isAvailable = room.isAvailable;
-    final statusColor = room.isBreak ? AppColors.warning : (isAvailable ? AppColors.success : AppColors.danger);
+    final statusColor = roomStatusColor(room);
 
     return Container(
       margin: const EdgeInsets.only(bottom: 10),

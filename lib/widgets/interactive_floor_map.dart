@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../models/room_model.dart';
 import '../theme/app_theme.dart';
+import '../utils/room_colors.dart';
 import 'floor0_plan.dart';
 import 'floor1_plan.dart';
 
@@ -866,9 +867,7 @@ class _InteractiveFloorMapState extends State<InteractiveFloorMap> {
     final pathD = room.customPath ?? d;
     final path = floor1Path(pathD);
     final c = label ?? path.getBounds().center;
-    final color = room.isBreak || room.isAlertDue
-        ? AppColors.warning
-        : (room.isAvailable ? AppColors.success : AppColors.danger);
+    final color = roomStatusColor(room);
     final duration = room.isAvailable ? '' : room.durationFormatted;
     final editing = _isEditMode && _selectedKey == key && widget.onRoomPathChanged != null;
     final subs = editing ? (_draftPaths[key] ??= _svgSubpaths(pathD)) : <List<Offset>>[];
@@ -1091,7 +1090,7 @@ class _InteractiveFloorMapState extends State<InteractiveFloorMap> {
   List<Widget> _buildGarazRooms() {
     final garazRoom = _findRoom('Garaż') ?? _findRoom('GARAŻ');
     if (garazRoom == null) return [];
-    final garazColor = garazRoom.isBreak ? AppColors.warning : (garazRoom.isAvailable ? AppColors.success : AppColors.danger);
+    final garazColor = roomStatusColor(garazRoom);
 
     // Karta garażu zawsze na środku obrysu garażu. Zapisana pozycja tej sali
     // dotyczy kafelka na planie parteru, więc tu jej nie używamy (wcześniej karta
@@ -1319,18 +1318,11 @@ class _InteractiveFloorMapState extends State<InteractiveFloorMap> {
   }) {
     final isAvailable = room.isAvailable;
     final isAlert = room.isAlertDue || room.isBreak;
-    final color = isDragging
-        ? AppColors.primary
-        : (isAlert
-            ? AppColors.warning
-            : (isAvailable ? AppColors.success : AppColors.danger));
+    final statusColor = roomStatusColor(room);
+    final color = isDragging ? AppColors.primary : statusColor;
     final bgColor = isDragging
         ? AppColors.primary.withValues(alpha: 0.2)
-        : (isAlert
-            ? AppColors.warning.withValues(alpha: 0.22)
-            : (isAvailable
-                ? AppColors.success.withValues(alpha: 0.14)
-                : AppColors.danger.withValues(alpha: 0.16)));
+        : statusColor.withValues(alpha: 0.18);
 
     final duration = room.durationFormatted;
 
@@ -1464,8 +1456,7 @@ class _InteractiveFloorMapState extends State<InteractiveFloorMap> {
   }
 
   Widget _buildExtraRoomChip(Room room) {
-    final isAvailable = room.isAvailable;
-    final color = isAvailable ? AppColors.success : AppColors.danger;
+    final color = roomStatusColor(room);
 
     return InkWell(
       onTap: () {

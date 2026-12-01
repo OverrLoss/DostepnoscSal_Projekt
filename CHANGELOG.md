@@ -2,6 +2,15 @@
 
 Wpisy w sekcji bieżącej wersji opisują zmiany wprowadzone bez podnoszenia numeru wersji. Dopisuj nowe pozycje, nigdy nie usuwaj ani nie nadpisuj istniejących. Przed commitem i przed wydaniem sprawdź `git log <ostatni tag>..HEAD` i uzupełnij brakujące wpisy — także zmiany innych kontrybutorów. Notatki Release powstają z tej sekcji.
 
+## 1.3.29
+
+- Identyfikacja urządzeń krótkim kodem, panel administratora i poprawki uprawnień/blokad z gałęzi `feature/device-qr-pairing`.
+- Logowanie w zakładkach włączane przez admina: oprowadzający (tylko hasło), operator (sala + wspólne hasło), admin (login + hasło). Tryb klasyczny z szybkimi profilami zachowany.
+- Przydział wolnych sal dla oprowadzających: liczba osób grupy, współdzielenie sali w ramach `capacity`, wydarzenia z wymuszeniem sali i odświeżanie licznika czasu.
+- „Jedna sala" pokazuje na całym ekranie panel w stylu operatora.
+- Blokada sal 1–7, Portierni, Kafeterii, 24–32, 18–20, 123–125, 109 i 107 dla nie-administratorów.
+- Nowe kolory sal: pomarańczowy dla zablokowanych i niebieski dla przerwy; legenda mapy rozszerzona.
+
 ## 1.3.28
 
 - Przywrócenie wszystkich zmian układu sal i interfejsu (mapy parteru i piętra, edycja linii sal, nowe ikony PWA) przy numerze wersji 1.3.28.
@@ -53,3 +62,4 @@ Wpisy w sekcji bieżącej wersji opisują zmiany wprowadzone bez podnoszenia num
 - Wydarzenia w salach z harmonogramem (sala, godzina, czas trwania) — w oknie wydarzenia przydział kieruje wszystkich oprowadzających do tej sali, z zachowaniem limitu osób. Panel wydarzeń w menu administratora.
 - „Jedna sala" wyświetla na całym ekranie panel w stylu operatora (status, przerwa, limit czasu) zamiast filtrować mapę.
 - Jednorazowa blokada (`lock_status`, `lock_info`, `lock_layout`) sal 1–7, Portierni, Kafeterii, 24–32, 18–20, 123–125, 109 i 107 — zmiany może wykonać tylko administrator.
+- Nowe kolory sal: pomarańczowy dla zablokowanych i niebieski dla przerwy; legenda na mapie rozszerzona o oba stany.

@@ -10,6 +10,8 @@ import 'package:flutter/material.dart';
 /// Akcentem jest biel (zaznaczone elementy: białe tło, czarny tekst).
 /// Pozostałe ekrany i okna dialogowe używają pełnych (nieprzezroczystych)
 /// powierzchni w tej samej kolorystyce, żeby tekst był zawsze czytelny.
+/// Status sali: zielony — wolna, czerwony — zajęta, niebieski — przerwa,
+/// pomarańczowy — sala zablokowana dla nie-administratorów.
 class AppColors {
   AppColors._();
 
@@ -42,6 +44,8 @@ class AppColors {
   static const Color success = Color(0xFF34C759);
   static const Color warning = Color(0xFFD4D4D4);
   static const Color danger = Color(0xFFFF453A);
+  static const Color breakRoom = Color(0xFF0A84FF);
+  static const Color locked = Color(0xFFFF9F0A);
   static const Color cyan = Color(0xFFBDBDBD);
 
   // ── Tekst ─────────────────────────────────────────────────────────────
