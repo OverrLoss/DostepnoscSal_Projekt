@@ -609,50 +609,6 @@ class _RoomMainScreenState extends State<RoomMainScreen> {
     }
   }
 
-  Widget _buildMyNickButton() {
-    final hasNick = _myNick.isNotEmpty;
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 12),
-      child: InkWell(
-        onTap: _editMyNick,
-        borderRadius: BorderRadius.circular(AppColors.radiusPill),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10),
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: AppColors.glass,
-            borderRadius: BorderRadius.circular(AppColors.radiusPill),
-            border: Border.all(color: AppColors.glassStroke),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                hasNick ? Icons.person_rounded : Icons.person_add_alt_1_rounded,
-                size: 15,
-                color: hasNick ? AppColors.textPrimary : AppColors.textSecondary,
-              ),
-              const SizedBox(width: 5),
-              ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 110),
-                child: Text(
-                  hasNick ? _myNick : 'Ustaw nazwę',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: hasNick ? AppColors.textPrimary : AppColors.textSecondary,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
   Future<void> _setAllFloorAvailability(bool isAvailable) async {
     final sync = RoomSyncService.instance;
     if (!sync.isAdmin) {
@@ -1934,8 +1890,6 @@ class _RoomMainScreenState extends State<RoomMainScreen> {
           ],
         ),
         actions: [
-          _buildMyNickButton(),
-          const SizedBox(width: 4),
           // Auth Role Indicator & Login Button
           ValueListenableBuilder<Map<String, dynamic>?>(
             valueListenable: RoomSyncService.instance.authNotifier,
@@ -1999,28 +1953,6 @@ class _RoomMainScreenState extends State<RoomMainScreen> {
               );
             },
           ),
-          IconButton(
-            tooltip: 'Tryb TV (Wszystkie piętra na jednym ekranie)',
-            icon: const Icon(Icons.tv_rounded, color: AppColors.cyan),
-            onPressed: _openTvDashboard,
-          ),
-          IconButton(
-            tooltip: 'Kod identyfikacyjny tego urządzenia',
-            icon: const Icon(Icons.badge_outlined, color: AppColors.cyan),
-            onPressed: _showDeviceCodeDialog,
-          ),
-          ValueListenableBuilder<Map<String, dynamic>?>(
-            valueListenable: RoomSyncService.instance.authNotifier,
-            builder: (context, user, _) {
-              final isAdmin = user?['role'] == 'admin';
-              if (!isAdmin) return const SizedBox.shrink();
-              return IconButton(
-                tooltip: 'Terminal administratora — zarządzanie urządzeniem po kodzie',
-                icon: const Icon(Icons.admin_panel_settings, color: AppColors.primary),
-                onPressed: _openAdminDeviceDashboard,
-              );
-            },
-          ),
           ValueListenableBuilder<SyncConnectionState>(
             valueListenable: RoomSyncService.instance.connectionNotifier,
             builder: (context, state, _) {
@@ -2072,31 +2004,18 @@ class _RoomMainScreenState extends State<RoomMainScreen> {
               );
             },
           ),
-          if (kIsWeb)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
-              child: ElevatedButton.icon(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.success,
-                  foregroundColor: Colors.white,
-                  elevation: 0,
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 0),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(5)),
-                ),
-                icon: const Icon(Icons.download, size: 16),
-                label: const Text(
-                  'Pobierz APK',
-                  style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold),
-                ),
-                onPressed: _downloadApk,
-              ),
-            ),
           PopupMenuButton<String>(
             icon: const Icon(Icons.more_vert, color: Colors.white70),
             color: const Color(0xFF2A2A2A),
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
             onSelected: (val) {
-              if (val == 'tv_dashboard') {
+              if (val == 'my_nick') {
+                _editMyNick();
+              } else if (val == 'sync_settings') {
+                _showSyncSettingsDialog();
+              } else if (val == 'device_code') {
+                _showDeviceCodeDialog();
+              } else if (val == 'tv_dashboard') {
                 _openTvDashboard();
               } else if (val == 'device_dashboard') {
                 _openAdminDeviceDashboard();
@@ -2119,6 +2038,37 @@ class _RoomMainScreenState extends State<RoomMainScreen> {
               }
             },
             itemBuilder: (ctx) => [
+              const PopupMenuItem(
+                value: 'my_nick',
+                child: Row(
+                  children: [
+                    Icon(Icons.person_outline, color: AppColors.textSecondary, size: 18),
+                    SizedBox(width: 10),
+                    Text('Ustaw nazwę', style: TextStyle(color: Colors.white)),
+                  ],
+                ),
+              ),
+              const PopupMenuItem(
+                value: 'sync_settings',
+                child: Row(
+                  children: [
+                    Icon(Icons.cloud_sync, color: AppColors.textSecondary, size: 18),
+                    SizedBox(width: 10),
+                    Text('Synchronizacja i ustawienia', style: TextStyle(color: Colors.white)),
+                  ],
+                ),
+              ),
+              const PopupMenuItem(
+                value: 'device_code',
+                child: Row(
+                  children: [
+                    Icon(Icons.badge_outlined, color: AppColors.cyan, size: 18),
+                    SizedBox(width: 10),
+                    Text('Kod tego urządzenia', style: TextStyle(color: Colors.white)),
+                  ],
+                ),
+              ),
+              const PopupMenuDivider(),
               const PopupMenuItem(
                 value: 'tv_dashboard',
                 child: Row(
@@ -2303,212 +2253,150 @@ class _RoomMainScreenState extends State<RoomMainScreen> {
   }
 
   Widget _buildTopControls() {
-    return Container(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-      color: Colors.transparent,
-      child: Column(
-        children: [
-          // Switch between Map and List View
-          Row(
-            children: [
-              Expanded(
-                child: SegmentedButton<int>(
-                  segments: const [
-                    ButtonSegment(
-                      value: 0,
-                      icon: Icon(Icons.map_outlined, size: 18),
-                      label: Text('Plan budynku (Mapa)', style: TextStyle(fontSize: 12)),
-                    ),
-                    ButtonSegment(
-                      value: 1,
-                      icon: Icon(Icons.list_alt_rounded, size: 18),
-                      label: Text('Lista sal', style: TextStyle(fontSize: 12)),
-                    ),
-                  ],
-                  selected: {_currentViewIndex},
-                  style: ButtonStyle(
-                    backgroundColor: WidgetStateProperty.resolveWith((states) {
-                      if (states.contains(WidgetState.selected)) {
-                        return AppColors.primary.withValues(alpha: 0.22);
-                      }
-                      return AppColors.glass;
-                    }),
-                    foregroundColor: WidgetStateProperty.resolveWith((states) {
-                      if (states.contains(WidgetState.selected)) {
-                        return AppColors.primary;
-                      }
-                      return AppColors.textSecondary;
-                    }),
-                    side: const WidgetStatePropertyAll(
-                      BorderSide(color: AppColors.glassStroke),
-                    ),
-                  ),
-                  onSelectionChanged: (set) {
-                    setState(() {
-                      _currentViewIndex = set.first;
-                    });
-                    _saveCurrentState();
-                    _loadRooms();
-                  },
-                ),
-              ),
-            ],
-          ),
+    final sync = RoomSyncService.instance;
+    final modeLabel = _currentViewIndex == 0 ? 'Mapa' : 'Lista';
+    final label = 'Widok: $modeLabel · $_selectedFloor'
+        '${_singleRoom != null ? ' · $_singleRoom' : ''}';
 
-          const SizedBox(height: 10),
-
-          // Floor Selector & Actions Bar (plenty of room in browser/desktop)
-          Row(
-            children: [
-              Expanded(
-                child: SizedBox(
-                  height: 38,
-                  child: ListView(
-                    scrollDirection: Axis.horizontal,
-                    children: [
-                      _buildFloorChip('Wszystkie'),
-                      ..._floors.map((fl) => _buildFloorChip(fl)),
-                    ],
-                  ),
-                ),
-              ),
-              if (_currentViewIndex == 0 && RoomSyncService.instance.isAdmin) ...[
-                const SizedBox(width: 8),
-                _buildLayoutEditButton(),
-              ],
-              if (RoomSyncService.instance.isOperator) ...[
-                const SizedBox(width: 8),
-                OutlinedButton.icon(
-                  icon: const Icon(Icons.meeting_room_outlined, size: 16, color: AppColors.warning),
-                  label: const Text('Moja sala',
-                      style: TextStyle(color: AppColors.warning, fontSize: 12, fontWeight: FontWeight.bold)),
-                  style: OutlinedButton.styleFrom(
-                    side: const BorderSide(color: AppColors.warning),
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppColors.radiusPill)),
-                  ),
-                  onPressed: _openMyRoomPanel,
-                ),
-              ],
-              const SizedBox(width: 8),
-              OutlinedButton.icon(
-                icon: Icon(_singleRoom == null ? Icons.meeting_room_outlined : Icons.grid_view_rounded, size: 16),
-                label: Text(_singleRoom == null ? 'Jedna sala' : 'Wszystkie sale',
-                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
-                style: OutlinedButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppColors.radiusPill)),
-                ),
-                onPressed: () => _toggleSingleRoom(),
-              ),
-              if (_singleRoom != null) ...[
-                const SizedBox(width: 8),
-                SizedBox(
-                  height: 38,
-                  child: DropdownButton<String>(
-                    value: _allRooms.any((r) => r.number == _singleRoom) ? _singleRoom : null,
-                    hint: const Text('Wybierz salę', style: TextStyle(color: Colors.white54, fontSize: 12)),
-                    dropdownColor: const Color(0xFF1F1F1F),
-                    style: const TextStyle(color: Colors.white, fontSize: 12),
-                    items: _allRooms
-                        .map((r) => DropdownMenuItem<String>(value: r.number, child: Text(r.number)))
-                        .toList(),
-                    onChanged: (value) => _selectSingleRoom(value),
-                  ),
-                ),
-              ],
-              const SizedBox(width: 8),
-              _buildTvModeButton(),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildLayoutEditButton() {
-    if (_isEditMode) {
-      return Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          IconButton(
-            tooltip: 'Przywróć domyślny układ sal',
-            icon: const Icon(Icons.refresh_rounded, color: AppColors.primary, size: 20),
-            onPressed: () => _confirmResetPositions(_selectedFloor == 'Wszystkie' ? 'Piętro' : _selectedFloor),
-          ),
-          ElevatedButton.icon(
-            icon: const Icon(Icons.check, size: 16),
-            label: const Text('Zakończ', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.primary,
-              foregroundColor: AppColors.onPrimary,
-              elevation: 0,
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppColors.radiusPill)),
-            ),
-            onPressed: () {
-              setState(() => _isEditMode = false);
-            },
-          ),
-        ],
-      );
+    void selectView(int index) {
+      setState(() => _currentViewIndex = index);
+      _saveCurrentState();
+      _loadRooms();
     }
 
-    return OutlinedButton.icon(
-      icon: const Icon(Icons.edit_location_alt_rounded, size: 16, color: AppColors.primary),
-      label: const Text(
-        'Układ sal na planie',
-        style: TextStyle(color: AppColors.primary, fontSize: 12, fontWeight: FontWeight.bold),
-      ),
-      style: OutlinedButton.styleFrom(
-        side: const BorderSide(color: AppColors.glassStroke, width: 1),
-        backgroundColor: AppColors.primary.withValues(alpha: 0.12),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppColors.radiusPill)),
-      ),
-      onPressed: () async {
-        final sync = RoomSyncService.instance;
-        if (sync.isLoggedIn && sync.isAdmin) {
-          setState(() => _isEditMode = true);
-          return;
-        }
-        // Układ sal jest wspólny dla wszystkich, więc zmienia go administrator
-        final login = await showDialog<bool>(
-          context: context,
-          builder: (ctx) => AlertDialog(
-            backgroundColor: AppColors.surface,
-            title: const Text(
-              'Zmiana układu sal',
-              style: TextStyle(color: AppColors.textPrimary, fontSize: 17, fontWeight: FontWeight.w600),
-            ),
-            content: const Text(
-              'Układ sal widzą wszyscy, dlatego przestawiać sale może administrator. '
-              'Zaloguj się jako admin, a tryb przestawiania włączy się od razu.',
-              style: TextStyle(color: AppColors.textSecondary, fontSize: 14),
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.of(ctx).pop(false),
-                child: const Text('Anuluj', style: TextStyle(color: AppColors.textSecondary)),
-              ),
-              ElevatedButton(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.primary,
-                  foregroundColor: AppColors.onPrimary,
-                  elevation: 0,
+    void selectFloor(String floor) {
+      setState(() => _selectedFloor = floor);
+      _saveCurrentState();
+      _loadRooms();
+    }
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+      child: PopupMenuButton<String>(
+        // ignore: sort_child_properties_last
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          decoration: BoxDecoration(
+            color: AppColors.glass,
+            borderRadius: BorderRadius.circular(AppColors.radiusPill),
+            border: Border.all(color: AppColors.glassStroke),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.view_module_outlined, color: AppColors.primary, size: 16),
+              const SizedBox(width: 8),
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 260),
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.bold),
                 ),
-                onPressed: () => Navigator.of(ctx).pop(true),
-                child: const Text('Zaloguj się'),
               ),
+              const SizedBox(width: 4),
+              const Icon(Icons.arrow_drop_down, color: Colors.white70, size: 16),
             ],
           ),
-        );
-        if (login != true || !mounted) return;
-        await _showAuthDialog();
-        if (mounted && sync.isLoggedIn && sync.isAdmin) {
-          setState(() => _isEditMode = true);
-        }
-      },
+        ),
+        color: const Color(0xFF2A2A2A),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+        onSelected: (value) {
+          if (value == 'view_map') {
+            selectView(0);
+          } else if (value == 'view_list') {
+            selectView(1);
+          } else if (value == 'floor_all') {
+            selectFloor('Wszystkie');
+          } else if (value.startsWith('floor:')) {
+            selectFloor(value.substring(6));
+          } else if (value == 'single_toggle') {
+            _toggleSingleRoom();
+          } else if (value.startsWith('room:')) {
+            _selectSingleRoom(value.substring(5));
+          } else if (value == 'tv') {
+            _openTvDashboard();
+          } else if (value == 'layout') {
+            setState(() => _isEditMode = !_isEditMode);
+          } else if (value == 'my_room') {
+            _openMyRoomPanel();
+          }
+        },
+        itemBuilder: (ctx) => [
+          PopupMenuItem(
+            value: 'view_map',
+            child: Row(children: [
+              Icon(Icons.map_outlined, color: _currentViewIndex == 0 ? AppColors.primary : AppColors.textSecondary, size: 18),
+              const SizedBox(width: 10),
+              const Text('Plan budynku (Mapa)', style: TextStyle(color: Colors.white)),
+            ]),
+          ),
+          PopupMenuItem(
+            value: 'view_list',
+            child: Row(children: [
+              Icon(Icons.list_alt_rounded, color: _currentViewIndex == 1 ? AppColors.primary : AppColors.textSecondary, size: 18),
+              const SizedBox(width: 10),
+              const Text('Lista sal', style: TextStyle(color: Colors.white)),
+            ]),
+          ),
+          const PopupMenuDivider(),
+          PopupMenuItem(
+            value: 'floor_all',
+            child: Text('Wszystkie piętra${_selectedFloor == 'Wszystkie' ? ' ✓' : ''}',
+                style: const TextStyle(color: Colors.white)),
+          ),
+          ..._floors.map((f) => PopupMenuItem(
+                value: 'floor:$f',
+                child: Text('$f${_selectedFloor == f ? ' ✓' : ''}',
+                    style: const TextStyle(color: Colors.white)),
+              )),
+          const PopupMenuDivider(),
+          PopupMenuItem(
+            value: 'single_toggle',
+            child: Row(children: [
+              Icon(_singleRoom == null ? Icons.meeting_room_outlined : Icons.grid_view_rounded,
+                  color: AppColors.primary, size: 18),
+              const SizedBox(width: 10),
+              Text(_singleRoom == null ? 'Jedna sala' : 'Wszystkie sale',
+                  style: const TextStyle(color: Colors.white)),
+            ]),
+          ),
+          if (_singleRoom != null)
+            ..._allRooms.map((r) => PopupMenuItem(
+                  value: 'room:${r.number}',
+                  child: Text('Sala: ${r.number}${_singleRoom == r.number ? ' ✓' : ''}',
+                      style: const TextStyle(color: Colors.white)),
+                )),
+          const PopupMenuDivider(),
+          const PopupMenuItem(
+            value: 'tv',
+            child: Row(children: [
+              Icon(Icons.tv_rounded, color: AppColors.cyan, size: 18),
+              SizedBox(width: 10),
+              Text('Tryb TV / Kiosk', style: TextStyle(color: Colors.white)),
+            ]),
+          ),
+          if (sync.isOperator)
+            const PopupMenuItem(
+              value: 'my_room',
+              child: Row(children: [
+                Icon(Icons.meeting_room_outlined, color: AppColors.warning, size: 18),
+                SizedBox(width: 10),
+                Text('Moja sala', style: TextStyle(color: Colors.white)),
+              ]),
+            ),
+          if (sync.isAdmin && _currentViewIndex == 0)
+            const PopupMenuItem(
+              value: 'layout',
+              child: Row(children: [
+                Icon(Icons.edit_location_alt_rounded, color: AppColors.primary, size: 18),
+                SizedBox(width: 10),
+                Text('Edycja układu sal', style: TextStyle(color: Colors.white)),
+              ]),
+            ),
+        ],
+      ),
     );
   }
 
@@ -2518,55 +2406,6 @@ class _RoomMainScreenState extends State<RoomMainScreen> {
       const SnackBar(
         content: Text('Nie zapisano zmiany sali. Sprawdź połączenie z serwerem i czy jesteś zalogowany jako admin.'),
         backgroundColor: AppColors.danger,
-      ),
-    );
-  }
-
-  Widget _buildTvModeButton() {
-    return ElevatedButton.icon(
-      icon: const Icon(Icons.tv_rounded, size: 16, color: AppColors.cyan),
-      label: const Text(
-        'Tryb TV',
-        style: TextStyle(color: AppColors.cyan, fontSize: 12, fontWeight: FontWeight.bold),
-      ),
-      style: ElevatedButton.styleFrom(
-        backgroundColor: AppColors.cyan.withValues(alpha: 0.12),
-        elevation: 0,
-        side: const BorderSide(color: AppColors.glassStroke, width: 1),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppColors.radiusPill)),
-      ),
-      onPressed: _openTvDashboard,
-    );
-  }
-
-  Widget _buildFloorChip(String floorName) {
-    final isSelected = _selectedFloor == floorName;
-
-    return Padding(
-      padding: const EdgeInsets.only(right: 8.0),
-      child: ChoiceChip(
-        label: Text(floorName),
-        selected: isSelected,
-        showCheckmark: false,
-        selectedColor: AppColors.primary,
-        backgroundColor: AppColors.glass,
-        labelStyle: TextStyle(
-          color: isSelected ? AppColors.onPrimary : AppColors.textSecondary,
-          fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-          fontSize: 12,
-        ),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppColors.radiusPill),
-          side: BorderSide(color: isSelected ? AppColors.primary : AppColors.glassStroke),
-        ),
-        onSelected: (selected) {
-          if (selected) {
-            setState(() => _selectedFloor = floorName);
-            _saveCurrentState();
-            _loadRooms();
-          }
-        },
       ),
     );
   }
@@ -2957,44 +2796,6 @@ class _RoomMainScreenState extends State<RoomMainScreen> {
         await _loadRooms();
       },
     );
-  }
-
-  Future<void> _confirmResetPositions(String floor) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: const Color(0xFF141414),
-        title: const Text('Przywróć domyślny układ', style: TextStyle(color: Colors.white)),
-        content: Text(
-          'Czy na pewno chcesz przywrócić pierwotne położenie wszystkich sal na kondygnacji "$floor"?',
-          style: const TextStyle(color: Colors.white70),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('Anuluj', style: TextStyle(color: Colors.white60)),
-          ),
-          ElevatedButton(
-            onPressed: () => Navigator.of(ctx).pop(true),
-            style: ElevatedButton.styleFrom(backgroundColor: AppColors.primary),
-            child: const Text('Przywróć', style: TextStyle(color: AppColors.onPrimary)),
-          ),
-        ],
-      ),
-    );
-
-    if (confirmed == true) {
-      await RoomDatabaseHelper.instance.resetRoomPositions(floor: floor);
-      await _loadRooms();
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Przywrócono domyślne położenie sal dla "$floor"'),
-            backgroundColor: AppColors.primary,
-          ),
-        );
-      }
-    }
   }
 
   Widget _buildListView() {
