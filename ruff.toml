@@ -3,3 +3,13 @@ line-length = 120
 
 [lint.per-file-ignores]
 "server/sync_server.py" = ["B008"]
+"server/routes.py" = ["B008"]
+"server/routes_public_auth.py" = ["B008"]
+"server/routes_rooms.py" = ["B008"]
+"server/routes_guide.py" = ["B008"]
+"server/routes_admin.py" = ["B008"]
+"server/routes_devices_admin.py" = ["B008"]
+"server/routes_devices_runtime.py" = ["B008"]
+"server/routes_system.py" = ["B008"]
+"server/deps.py" = ["B008"]
+"server/realtime.py" = ["B008"]

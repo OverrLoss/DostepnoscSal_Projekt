@@ -1,0 +1,125 @@
+"""WebSocket manager i pętle realtime."""
+from __future__ import annotations
+
+import asyncio
+import json
+import sqlite3
+import sys
+import uuid
+from typing import Any
+
+from fastapi import WebSocket
+
+try:
+    from server.database import get_db_direct
+    from server.utils import parse_iso, utc_now
+except ImportError:
+    from database import get_db_direct
+    from utils import parse_iso, utc_now
+
+
+class ConnectionManager:
+    def __init__(self):
+        self.active_connections: list[WebSocket] = []
+
+    async def connect(self, websocket: WebSocket):
+        await websocket.accept()
+        self.active_connections.append(websocket)
+
+    def disconnect(self, websocket: WebSocket):
+        if websocket in self.active_connections:
+            self.active_connections.remove(websocket)
+
+    async def broadcast(self, event_type: str, data: Any):
+        payload = {
+            "type": event_type,
+            "occurred_at": utc_now(),
+            "data": data,
+        }
+        dead_connections = []
+        for connection in self.active_connections:
+            try:
+                await connection.send_text(json.dumps(payload))
+            except Exception:  # noqa: BLE001
+                dead_connections.append(connection)
+        for dc in dead_connections:
+            self.disconnect(dc)
+
+
+ws_manager = ConnectionManager()
+
+
+async def broadcast_ws_event(event_type: str, data: Any):
+    """Wysyła zdarzenie do wszystkich klientów WebSocket."""
+    await ws_manager.broadcast(event_type, data)
+
+
+async def alert_monitor_loop():
+    try:
+        from server.deps import format_active_session, log_audit
+    except ImportError:
+        from deps import format_active_session, log_audit
+    while True:
+        try:
+            await asyncio.sleep(2)
+            conn = get_db_direct()
+            cursor = conn.cursor()
+            now_iso = utc_now()
+            now_dt = parse_iso(now_iso)
+
+            cursor.execute("""
+                SELECT s.*, r.name as room_name FROM occupancy_sessions s
+                JOIN rooms r ON s.room_id = r.id
+                WHERE s.ended_at IS NULL AND s.alert_triggered_at IS NULL
+            """)
+            active_sessions = cursor.fetchall()
+
+            for sess in active_sessions:
+                due_dt = parse_iso(sess["alert_due_at"])
+                if now_dt >= due_dt:
+                    alert_id = str(uuid.uuid4())
+                    try:
+                        cursor.execute("""
+                            INSERT INTO alerts (id, room_id, session_id, triggered_at, type)
+                            VALUES (?, ?, ?, ?, 'occupancy_limit_exceeded')
+                        """, (alert_id, sess["room_id"], sess["id"], now_iso))
+
+                        cursor.execute("""
+                            UPDATE occupancy_sessions SET alert_triggered_at = ? WHERE id = ?
+                        """, (now_iso, sess["id"]))
+                        conn.commit()
+
+                        log_audit(conn, "system", "alert_engine", "alert_triggered", "alert", alert_id, {
+                            "room_id": sess["room_id"],
+                            "session_id": sess["id"],
+                            "alert_limit_seconds": sess["alert_limit_seconds"],
+                        })
+
+                        await ws_manager.broadcast("alert.created", {
+                            "id": alert_id,
+                            "room_id": sess["room_id"],
+                            "session_id": sess["id"],
+                            "triggered_at": now_iso,
+                            "type": "occupancy_limit_exceeded",
+                        })
+
+                        cursor.execute("SELECT * FROM occupancy_sessions WHERE id = ?", (sess["id"],))
+                        upd_sess = cursor.fetchone()
+                        await ws_manager.broadcast("room.updated", {
+                            "room_id": sess["room_id"],
+                            "status": "occupied",
+                            "active_session": format_active_session(upd_sess),
+                        })
+                    except sqlite3.IntegrityError:
+                        pass
+            conn.close()
+        except Exception as e:  # noqa: BLE001
+            sys.stderr.write(f"[Alert Monitor] Error: {e}\n")
+
+
+async def clock_tick_loop():
+    """High-frequency WS ticks keep web clocks alive in throttled background tabs."""
+    while True:
+        await asyncio.sleep(1)
+        if ws_manager.active_connections:
+            await ws_manager.broadcast("clock.tick", {"time": utc_now()})

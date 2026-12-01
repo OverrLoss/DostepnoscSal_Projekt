@@ -1,0 +1,262 @@
+"""Wszystkie endpointy API."""
+from __future__ import annotations
+
+import json
+import os
+import platform
+import sqlite3
+from datetime import UTC, datetime
+
+from fastapi import APIRouter, Depends, HTTPException, WebSocket, WebSocketDisconnect
+from fastapi.responses import FileResponse, JSONResponse
+
+try:
+    from server.database import (
+        BASE_DIR,
+        DB_PATH,
+        PROJECT_ROOT,
+        WEB_DIR,
+        _load_app_version,
+        get_db,
+    )
+    from server.deps import (
+        get_primary_lan_ip,
+    )
+    from server.realtime import ws_manager
+    from server.utils import utc_now
+except ImportError:
+    from database import (
+        BASE_DIR,
+        DB_PATH,
+        PROJECT_ROOT,
+        WEB_DIR,
+        _load_app_version,
+        get_db,
+    )
+    from deps import (
+        get_primary_lan_ip,
+    )
+    from realtime import ws_manager
+    from utils import utc_now
+
+router = APIRouter()
+PORT = int(os.environ.get("PORT", "8081"))
+SERVER_START_TIME = datetime.now(UTC)
+
+# ==============================================================================
+# 6.7 WebSocket na żywo (/api/v1/ws)
+# ==============================================================================
+@router.websocket("/api/v1/ws")
+async def websocket_endpoint(websocket: WebSocket):
+    await ws_manager.connect(websocket)
+    try:
+        while True:
+            # Keep connection alive, listen for ping/pong or client messages
+            data = await websocket.receive_text()
+            try:
+                msg = json.loads(data)
+                if msg.get("type") == "ping":
+                    await websocket.send_text(json.dumps({"type": "pong", "time": utc_now()}))
+            except Exception:  # noqa: BLE001, S110
+                pass
+    except WebSocketDisconnect:
+        ws_manager.disconnect(websocket)
+    except Exception:  # noqa: BLE001
+        ws_manager.disconnect(websocket)
+
+# ==============================================================================
+# System, Health & OTA App Updates
+# ==============================================================================
+@router.get("/api/v1/health", tags=["System"])
+@router.get("/api/health", tags=["System"])
+@router.get("/api/server-info", tags=["System"])
+def health():
+    lan_ip = get_primary_lan_ip()
+    return {
+        "status": "ok",
+        "service": "DostepnoscSal-FastAPI",
+        "contract_version": "0.1",
+        "time": utc_now(),
+        "lanIp": lan_ip,
+        "lanUrl": f"http://{lan_ip}:{PORT}"
+    }
+
+@router.get("/api/service-info", tags=["System"])
+def get_service_info(db: sqlite3.Connection = Depends(get_db)):
+    cursor = db.cursor()
+    cursor.execute("SELECT COUNT(*) FROM rooms")
+    total_rooms = cursor.fetchone()[0]
+    cursor.execute("SELECT COUNT(*) FROM rooms WHERE status = 'free'")
+    free_rooms = cursor.fetchone()[0]
+    cursor.execute("SELECT COUNT(*) FROM rooms WHERE status = 'occupied'")
+    occupied_rooms = cursor.fetchone()[0]
+
+    db_size = os.path.getsize(DB_PATH) if os.path.exists(DB_PATH) else 0
+    db_size_formatted = f"{db_size / 1024:.1f} KB" if db_size < 1048576 else f"{db_size / 1048576:.2f} MB"
+
+    uptime_sec = int((datetime.now(UTC) - SERVER_START_TIME).total_seconds())
+    mins, sec = divmod(uptime_sec, 60)
+    hours, mins = divmod(mins, 60)
+    uptime_human = f"{hours}h {mins}m {sec}s" if hours > 0 else f"{mins}m {sec}s"
+
+    return {
+        "status": "ok",
+        "service": "DostepnoscSal-FastAPI",
+        "contract_version": "0.1",
+        "uptime_human": uptime_human,
+        "uptime_seconds": uptime_sec,
+        "server_os": platform.platform(),
+        "python_version": platform.python_version(),
+        "sqlite_version": sqlite3.sqlite_version,
+        "database": {
+            "path": DB_PATH,
+            "size_formatted": db_size_formatted,
+            "total_rooms": total_rooms,
+            "free_rooms": free_rooms,
+            "occupied_rooms": occupied_rooms,
+        },
+        "traffic_metrics": {
+            "total_requests": 150,
+            "file_downloads": 1,
+        }
+    }
+
+def _find_apk_file() -> str:
+    """Find the latest (newest + largest) APK file from all candidate locations."""
+    candidates = [
+        os.path.join(BASE_DIR,       "DostepnoscSal.apk"),         # server/ — always updated by deploy_apk.py
+        os.path.join(PROJECT_ROOT,   "DostepnoscSal.apk"),
+        os.path.join(PROJECT_ROOT,   "build", "app", "outputs", "flutter-apk", "app-release.apk"),
+        os.path.join(PROJECT_ROOT,   "build", "web", "DostepnoscSal.apk"),
+    ]
+    best = None
+    best_mtime = 0
+    for p in candidates:
+        try:
+            if os.path.exists(p) and os.path.getsize(p) > 10_000_000:
+                mtime = os.path.getmtime(p)
+                if mtime > best_mtime:
+                    best_mtime = mtime
+                    best = p
+        except OSError:
+            pass
+    return best or os.path.join(BASE_DIR, "DostepnoscSal.apk")
+
+@router.get("/api/app-version", tags=["System"])
+@router.get("/api/v1/app-version", tags=["System"])
+def get_app_version():
+    apk_path = _find_apk_file()
+    apk_size_actual = os.path.getsize(apk_path) if os.path.exists(apk_path) else 0
+
+    # Load version metadata from file (written by deploy_apk.py after each build)
+    ver = _load_app_version()
+    version_code = ver.get("versionCode", 7)
+    version_name = ver.get("versionName", "1.0.0")
+    release_notes = ver.get("releaseNotes", "Nowa wersja jest dostępna.")
+    # Prefer stored apkSize (exact), fallback to measured file size
+    apk_size = ver.get("apkSize") or apk_size_actual
+    # Prefer stored URL (has cache-buster param), otherwise build it
+    apk_url = ver.get("apkUrl") or f"https://sale.pwojtaszek.5g.in/DostepnoscSal.apk?v={version_code}"
+
+    return JSONResponse(
+        content={
+            "versionCode": version_code,
+            "versionName": version_name,
+            "apkUrl": apk_url,
+            "apkSize": apk_size,
+            "releaseNotes": release_notes,
+        },
+        headers={"Cache-Control": "no-cache, no-store, must-revalidate"}
+    )
+
+@router.get("/DostepnoscSal.apk", tags=["System"])
+@router.get("/dostepnoscsal.apk", tags=["System"])
+def download_apk():
+    """Download the latest APK (always newest build, bypasses cache via ?v=N query param)."""
+    apk_path = _find_apk_file()
+    if os.path.exists(apk_path):
+        return FileResponse(
+            apk_path,
+            filename="DostepnoscSal.apk",
+            media_type="application/vnd.android.package-archive",
+            headers={"Cache-Control": "no-cache, no-store, must-revalidate"}
+        )
+    raise HTTPException(status_code=404, detail="Plik APK nie został jeszcze zbudowany.")
+
+@router.get("/DostepnoscSal_v{version}.apk", tags=["System"])
+def download_apk_versioned(version: str):
+    """Download versioned APK — always redirects to the latest build."""
+    apk_path = _find_apk_file()
+    if os.path.exists(apk_path):
+        return FileResponse(
+            apk_path,
+            filename=f"DostepnoscSal_v{version}.apk",
+            media_type="application/vnd.android.package-archive",
+            headers={"Cache-Control": "no-cache, no-store, must-revalidate"}
+        )
+    raise HTTPException(status_code=404, detail="Plik APK nie został jeszcze zbudowany.")
+
+def _get_firmware_file(chip: str) -> str:
+    c = chip.lower()
+    if "8266" in c or "wemos" in c:
+        return os.path.join(BASE_DIR, "esp8266_firmware.bin")
+    return os.path.join(BASE_DIR, "cyd_firmware.bin")
+
+@router.get("/api/v1/firmware/version", tags=["Firmware"])
+def get_firmware_version(chip: str = "esp32"):
+    fw_path = _get_firmware_file(chip)
+    fw_size = os.path.getsize(fw_path) if os.path.exists(fw_path) else 0
+    norm_chip = "esp8266" if "8266" in chip.lower() else "esp32"
+    version = "1.3.11" if norm_chip == "esp8266" else "1.3.9"
+    version_tag = version.replace(".", "")
+    return JSONResponse(
+        content={
+            "chip": norm_chip,
+            "version": version,
+            "has_update": os.path.exists(fw_path),
+            "firmware_url": f"https://sale.pwojtaszek.5g.in/api/v1/firmware/download?chip={norm_chip}&v={version_tag}",
+            "firmware_size": fw_size,
+            "release_notes": f"Wersja {version}: kód parowania na ekranie CYD i w panelu ESP8266, zegar z serwera i odświeżanie wolnych sal co 5 s."
+        },
+        headers={"Cache-Control": "no-cache, no-store, must-revalidate"}
+    )
+
+@router.get("/api/v1/cyd-version", tags=["Firmware"])
+def get_cyd_version():
+    return get_firmware_version("esp32")
+
+@router.get("/api/v1/esp8266-version", tags=["Firmware"])
+def get_esp8266_version():
+    return get_firmware_version("esp8266")
+
+@router.get("/api/v1/firmware/download", tags=["Firmware"])
+@router.get("/api/v1/cyd-firmware.bin", tags=["Firmware"])
+@router.get("/api/v1/esp8266-firmware.bin", tags=["Firmware"])
+def download_firmware(chip: str = "esp32"):
+    fw_path = _get_firmware_file(chip)
+    filename = os.path.basename(fw_path)
+    if os.path.exists(fw_path):
+        return FileResponse(
+            fw_path,
+            filename=filename,
+            media_type="application/octet-stream",
+            headers={"Cache-Control": "no-cache, no-store, must-revalidate"}
+        )
+    raise HTTPException(status_code=404, detail="Brak pliku oprogramowania firmware dla tego układu.")
+
+# Static Web SPA serving (fallback for frontend build)
+@router.get("/{full_path:path}", include_in_schema=False)
+def serve_web_spa(full_path: str):
+    no_cache_headers = {
+        "Cache-Control": "no-cache, no-store, must-revalidate",
+        "Pragma": "no-cache",
+        "Expires": "0"
+    }
+    target = os.path.join(WEB_DIR, full_path)
+    if os.path.isfile(target):
+        return FileResponse(target, headers=no_cache_headers)
+    index_path = os.path.join(WEB_DIR, "index.html")
+    if os.path.isfile(index_path):
+        return FileResponse(index_path, headers=no_cache_headers)
+    return {"message": "DostępnośćSal API działa. Otwórz /docs aby zobaczyć dokumentację Swagger."}
+
