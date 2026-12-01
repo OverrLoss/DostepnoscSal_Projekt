@@ -121,7 +121,8 @@ class RoomSyncService {
   Future<void> init() async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      final savedUrl = prefs.getString(_prefKeyServerUrl);
+      final savedUrlRaw = prefs.get(_prefKeyServerUrl);
+      final savedUrl = savedUrlRaw?.toString();
       if (kIsWeb) {
         final currentOrigin = Uri.base.origin;
         if (savedUrl == null ||
@@ -150,18 +151,21 @@ class RoomSyncService {
         }
       }
 
-      final savedToken = prefs.getString(_prefKeyToken);
-      final savedUserJson = prefs.getString(_prefKeyUser);
-      _deviceCode = (prefs.getString(_prefKeyDeviceCode) ?? '').trim().toUpperCase();
+      final savedTokenRaw = prefs.get(_prefKeyToken);
+      final savedToken = savedTokenRaw?.toString();
+      final savedUserJsonRaw = prefs.get(_prefKeyUser);
+      final savedUserJson = savedUserJsonRaw?.toString();
+      _deviceCode = (prefs.get(_prefKeyDeviceCode)?.toString() ?? '').trim().toUpperCase();
       deviceCodeNotifier.value = _deviceCode;
-      _appRefreshToken = prefs.getInt(_prefKeyAppRefreshToken) ?? 0;
-      _clientId = (prefs.getString(_prefKeyClientId) ?? '').trim();
+      final savedRefresh = prefs.get(_prefKeyAppRefreshToken);
+      _appRefreshToken = savedRefresh is int ? savedRefresh : int.tryParse(savedRefresh?.toString() ?? '') ?? 0;
+      _clientId = (prefs.get(_prefKeyClientId)?.toString() ?? '').trim();
       if (_clientId.isEmpty) {
         final random = Random.secure();
         _clientId = List.generate(12, (_) => random.nextInt(256).toRadixString(16).padLeft(2, '0')).join();
         await prefs.setString(_prefKeyClientId, _clientId);
       }
-      _savedGuideUserId = prefs.getString(_prefKeyGuideUserId);
+      _savedGuideUserId = prefs.get(_prefKeyGuideUserId)?.toString();
       if (savedToken != null && savedToken.isNotEmpty) {
         _authToken = savedToken;
         if (savedUserJson != null) {
@@ -467,8 +471,11 @@ class RoomSyncService {
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setInt(_prefKeyAppRefreshToken, token);
-    } catch (_) {}
+    } catch (e) {
+      debugPrint('[SyncService] app refresh token save error: $e');
+    }
     if (kIsWeb) {
+      persistAppRefreshToken(token);
       reloadApp();
       return;
     }
@@ -478,6 +485,10 @@ class RoomSyncService {
   /// Sprawdza wymuszenie aktualizacji przy starcie/ponownym połączeniu —
   /// zdarzenie WS mogło zostać pominięte, gdy aplikacja była offline.
   Future<void> checkAppRefresh() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      _appRefreshToken = prefs.getInt(_prefKeyAppRefreshToken) ?? _appRefreshToken;
+    } catch (_) {}
     try {
       final res = await http.get(buildUri('/api/v1/public/app-refresh')).timeout(const Duration(seconds: 4));
       if (res.statusCode == 200) {

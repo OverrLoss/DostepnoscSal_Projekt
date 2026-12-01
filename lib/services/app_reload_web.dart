@@ -3,3 +3,7 @@
 import 'dart:html' as html;
 
 void reloadApp() => html.window.location.reload();
+
+void persistAppRefreshToken(int token) {
+  html.window.localStorage['flutter.room_sync_app_refresh_token'] = token.toString();
+}
