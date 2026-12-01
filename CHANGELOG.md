@@ -2,6 +2,14 @@
 
 Wpisy w sekcji bieżącej wersji opisują zmiany wprowadzone bez podnoszenia numeru wersji. Dopisuj nowe pozycje, nigdy nie usuwaj ani nie nadpisuj istniejących. Przed commitem i przed wydaniem sprawdź `git log <ostatni tag>..HEAD` i uzupełnij brakujące wpisy — także zmiany innych kontrybutorów. Notatki Release powstają z tej sekcji.
 
+## 1.3.30
+
+- Firmware CYD: krótki kod urządzenia wyświetlany na ekranie; wersja 1.3.9 zgodna z serwerem (brak pętli OTA).
+- Firmware ESP8266: kod parowania w panelu WWW i odświeżanie po rotacji z panelu administratora; wersja 1.3.11.
+- Wydawanie: binarki firmware jako assety Release pobierane przez auto-deploy; skrypt deployu aktualizuje się sam z `main`.
+- Narzędzia: zbiorczy test E2E API i odtwarzanie bazy z kopii.
+- Dokumentacja: spójne wersje aplikacji i firmware.
+
 ## 1.3.29
 
 - Identyfikacja urządzeń krótkim kodem, panel administratora i poprawki uprawnień/blokad z gałęzi `feature/device-qr-pairing`.

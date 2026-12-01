@@ -84,3 +84,4 @@ server/*.db
 # Obce projekty i lokalne kopie (nie sa czescia repozytorium)
 Academic-Scheduler-main/
 backup/
+web_v*.zip
