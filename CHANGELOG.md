@@ -9,6 +9,7 @@ Wpisy w sekcji bieżącej wersji opisują zmiany wprowadzone bez podnoszenia num
 - Wydawanie: binarki firmware jako assety Release pobierane przez auto-deploy; skrypt deployu aktualizuje się sam z `main`.
 - Narzędzia: zbiorczy test E2E API i odtwarzanie bazy z kopii.
 - Dokumentacja: spójne wersje aplikacji i firmware.
+- Wydawanie: `release_assets.ps1` obsługuje istniejący Release i pomija assety; błąd pobrania firmware przerywa auto-deploy z rollbackiem.
 
 ## 1.3.29
 

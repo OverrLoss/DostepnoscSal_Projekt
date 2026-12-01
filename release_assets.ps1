@@ -38,15 +38,24 @@ $body = @{
     prerelease = $false
 } | ConvertTo-Json -Compress
 
-$r = Invoke-RestMethod -Method Post -Uri 'https://api.github.com/repos/OverrLoss/DostepnoscSal_Projekt/releases' `
-    -Headers $h -ContentType 'application/json; charset=utf-8' `
-    -Body ([Text.Encoding]::UTF8.GetBytes($body)) -TimeoutSec 30
-Write-Output ("RELEASE " + $r.tag_name)
+try {
+    $r = Invoke-RestMethod -Method Post -Uri 'https://api.github.com/repos/OverrLoss/DostepnoscSal_Projekt/releases' `
+        -Headers $h -ContentType 'application/json; charset=utf-8' `
+        -Body ([Text.Encoding]::UTF8.GetBytes($body)) -TimeoutSec 30
+    Write-Output ("RELEASE " + $r.tag_name)
+} catch {
+    $status = $_.Exception.Response.StatusCode.value__
+    if ($status -ne 422) { throw }
+    $r = Invoke-RestMethod -Uri "https://api.github.com/repos/OverrLoss/DostepnoscSal_Projekt/releases/tags/$Tag" -Headers $h -TimeoutSec 30
+    Write-Output ("RELEASE-EXISTS " + $r.tag_name)
+}
 
 $up = $r.upload_url -replace '\{.*$', ''
+$existing = @((Invoke-RestMethod -Uri $r.assets_url -Headers $h -TimeoutSec 30).name)
 foreach ($file in @($apk, $web) + $firmware) {
     if (-not (Test-Path $file)) { Write-Output ("POMINIETO " + (Split-Path $file -Leaf)); continue }
     $name = Split-Path $file -Leaf
+    if ($existing -contains $name) { Write-Output ("SKIP " + $name); continue }
     $a = Invoke-RestMethod -Method Post -Uri ($up + '?name=' + $name) -Headers $h `
         -ContentType 'application/octet-stream' -InFile $file -TimeoutSec 300
     Write-Output ("ASSET " + $a.name + " " + $a.size)

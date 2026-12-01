@@ -60,7 +60,9 @@ fi
 # Firmware jako assety Release - nadpisuje lokalne binarki uzywane przez OTA
 for fw in cyd_firmware.bin esp8266_firmware.bin; do
   fw_url=$(printf '%s' "$meta" | python3 -c 'import json,sys; d=json.load(sys.stdin); print(next((a["browser_download_url"] for a in d.get("assets",[]) if a["name"]==sys.argv[1]), ""))' "$fw" 2>/dev/null)
-  [ -n "$fw_url" ] && curl -fsSL --max-time 180 "$fw_url" -o "$BASE/server/$fw" || echo "Ostrzezenie: nie pobrano $fw"
+  if [ -n "$fw_url" ]; then
+    curl -fsSL --max-time 180 "$fw_url" -o "$BASE/server/$fw" || { echo "ERROR: nie pobrano $fw"; rm -rf "$BASE"; cp -a "$tmp/backup" "$BASE"; rm -rf "$tmp"; exit 1; }
+  fi
 done
 
 printf '%s' "$marker_expected" > "$MARKER"
