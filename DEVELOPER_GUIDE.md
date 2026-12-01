@@ -149,7 +149,7 @@ W kodzie ustaw `ssid`, `password` oraz `targetRoomNumber`, w Arduino IDE wybierz
 
 Kod: [`esp32_cyd/esp32_cyd.ino`](esp32_cyd/esp32_cyd.ino), konfiguracja wyświetlacza w `User_Setup.h`, szczegóły w [`esp32_cyd/README_CYD.md`](esp32_cyd/README_CYD.md). Urządzenie czyta stan sali z `/api/v1/device/state`, wysyła heartbeat i wykonuje OTA, gdy wersja serwera różni się od `CYD_FIRMWARE_VERSION`.
 
-Wersje firmware: CYD **1.3.8**, ESP8266 **1.3.10**. Po zmianie firmware zbuduj binarkę `arduino-cli` i podmień plik w `server/`. Rozjazd wersji między urządzeniem a endpointami powoduje pętlę OTA.
+Wersje firmware: CYD **1.3.9**, ESP8266 **1.3.11**. Po zmianie firmware zbuduj binarkę `arduino-cli` i podmień plik w `server/`. Rozjazd wersji między urządzeniem a endpointami powoduje pętlę OTA.
 
 ---
 

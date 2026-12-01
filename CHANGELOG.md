@@ -16,6 +16,7 @@ Wpisy w sekcji bieżącej wersji opisują zmiany wprowadzone bez podnoszenia num
 - Firmware: krótki kod urządzenia wyświetlany na ekranie CYD i w panelu WWW ESP8266; wersje podniesione do 1.3.9 (CYD) i 1.3.11 (ESP8266).
 - Narzędzia: zbiorczy test E2E API, odtwarzanie bazy z kopii i poprawiona detekcja Pythona w `server_control.ps1`.
 - Wydawanie: binarki firmware są assetami Release i są pobierane przez auto-deploy razem z APK oraz SPA.
+- Naprawa: wersja firmware CYD zgodna z serwerem (1.3.9) — brak pętli OTA; kod parowania zapisywany do pamięci tylko przy zmianie. Dokumentacja wersji firmware uaktualniona.
 
 ## 1.3.28
 

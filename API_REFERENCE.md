@@ -224,12 +224,12 @@ Wartości `capabilities` są egzekwowane przez serwer: endpointy `/api/v1/device
 | `GET /DostepnoscSal.apk`, `GET /dostepnoscsal.apk` | plik APK, typ `application/vnd.android.package-archive` |
 | `GET /DostepnoscSal_v{version}.apk` | zawsze najnowszy APK, niezależnie od `{version}` |
 | `GET /api/v1/firmware/version?chip=esp32` | `chip`, `version`, `has_update`, `firmware_url`, `firmware_size`, `release_notes` |
-| `GET /api/v1/cyd-version` | jw. dla `esp32`, wersja `1.3.8` |
-| `GET /api/v1/esp8266-version` | jw. dla `esp8266`, wersja `1.3.10` |
+| `GET /api/v1/cyd-version` | jw. dla `esp32`, wersja `1.3.9` |
+| `GET /api/v1/esp8266-version` | jw. dla `esp8266`, wersja `1.3.11` |
 | `GET /api/v1/firmware/download?chip=...`, `GET /api/v1/cyd-firmware.bin`, `GET /api/v1/esp8266-firmware.bin` | plik binarny, `application/octet-stream` |
 | `GET /{full_path:path}` | plik z `build/web/`, fallback `index.html`, ostatecznie komunikat informacyjny |
 
-Wersje firmware w kodzie źródłowym: `CYD_FIRMWARE_VERSION = "1.3.8"` w `esp32_cyd/esp32_cyd.ino` oraz stała `ESP8266_FIRMWARE_VERSION = "1.3.10"` w `esp8266_d1mini/esp8266_d1mini.ino`.
+Wersje firmware w kodzie źródłowym: `CYD_FIRMWARE_VERSION = "1.3.9"` w `esp32_cyd/esp32_cyd.ino` oraz stała `ESP8266_FIRMWARE_VERSION = "1.3.11"` w `esp8266_d1mini/esp8266_d1mini.ino`.
 
 ---
 

@@ -99,7 +99,7 @@ enum ScreenMode {
 ScreenMode currentScreen = SCREEN_MAIN;
 
 // --- DANE WERSJI I AKTUALIZACJI OTA ---
-const char* CYD_FIRMWARE_VERSION = "1.3.8";
+const char* CYD_FIRMWARE_VERSION = "1.3.9";
 bool isDisplayInverted = true;
 unsigned long lastOtaCheck = 0;
 const unsigned long OTA_CHECK_INTERVAL = 300000; // Sprawdzaj co 5 minut w tle (300 s)
@@ -1023,7 +1023,7 @@ void syncServerState() {
       // Kod identyfikacyjny urzadzenia (do odczytu przez administratora)
       if (doc.containsKey("pair_code") && !doc["pair_code"].isNull()) {
         const char* pc = doc["pair_code"] | "";
-        if (pc && strlen(pc) > 0) {
+        if (pc && strlen(pc) > 0 && devicePairCode != String(pc)) {
           devicePairCode = String(pc);
           saveSettings();
         }

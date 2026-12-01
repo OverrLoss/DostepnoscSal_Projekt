@@ -16,7 +16,7 @@ Dokument opisuje stan na wersję **1.3.29 (build 34)** oraz kierunki dalszego ro
 - [x] **Zarządzanie z API** salami, użytkownikami, urządzeniami i ustawieniami systemu, dokumentacja Swagger pod `/docs`.
 - [x] **Tryb TV / kiosk** z równoległymi rzutami pięter, zegarem i statystykami.
 - [x] **Auto-discovery serwera** w LAN przez UDP 8082 z weryfikacją przez `/api/v1/health`.
-- [x] **Aktualizacje OTA** aplikacji Android (APK z `app_version.json`) oraz firmware CYD `1.3.8` i ESP8266 `1.3.10`.
+- [x] **Aktualizacje OTA** aplikacji Android (APK z `app_version.json`) oraz firmware CYD `1.3.9` i ESP8266 `1.3.11`.
 - [x] **Węzły IoT** ESP32 CYD z ekranem dotykowym i ESP8266 z dwukolorowymi diodami.
 - [x] **Serwer produkcyjny na prywatnym serwerze** z automatyczną aktualizacją po nowym tagu; domena przez tunel Cloudflare.
 - [x] **Wersjonowanie** tagami `vX.Y.Z`, wydania GitHub Release z plikiem APK.

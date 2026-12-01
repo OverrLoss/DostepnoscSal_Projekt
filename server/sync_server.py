@@ -3387,7 +3387,7 @@ def get_firmware_version(chip: str = "esp32"):
             "has_update": os.path.exists(fw_path),
             "firmware_url": f"https://sale.pwojtaszek.5g.in/api/v1/firmware/download?chip={norm_chip}&v={version_tag}",
             "firmware_size": fw_size,
-            "release_notes": f"Wersja {version}: Zegar synchronizowany z serwerem (NTP jako zapas) oraz odswiezanie listy wolnych sal co 5 sekund."
+            "release_notes": f"Wersja {version}: kód parowania na ekranie CYD i w panelu ESP8266, zegar z serwera i odświeżanie wolnych sal co 5 s."
         },
         headers={"Cache-Control": "no-cache, no-store, must-revalidate"}
     )
