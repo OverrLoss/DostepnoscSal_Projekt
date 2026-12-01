@@ -9,18 +9,15 @@ import uuid
 from fastapi import APIRouter, Depends
 
 try:
-    from server.database import (
-        get_db,
-    )
-    from server.deps import (
+    from server.core.deps import (
         DomainException,
         _get_setting_value,
         build_room_representation,
         log_audit,
         require_admin,
     )
-    from server.realtime import broadcast_ws_event
-    from server.schemas import (
+    from server.core.realtime import broadcast_ws_event
+    from server.core.schemas import (
         CreateRoomRequest,
         CreateUserRequest,
         ForceRefreshRequest,
@@ -34,20 +31,20 @@ try:
         UpdateRoomRequest,
         UpdateUserRequest,
     )
-    from server.utils import hash_password, utc_now
+    from server.core.utils import hash_password, utc_now
+    from server.db.database import (
+        get_db,
+    )
 except ImportError:
-    from database import (
-        get_db,
-    )
-    from deps import (
+    from core.deps import (
         DomainException,
         _get_setting_value,
         build_room_representation,
         log_audit,
         require_admin,
     )
-    from realtime import broadcast_ws_event
-    from schemas import (
+    from core.realtime import broadcast_ws_event
+    from core.schemas import (
         CreateRoomRequest,
         CreateUserRequest,
         ForceRefreshRequest,
@@ -61,7 +58,10 @@ except ImportError:
         UpdateRoomRequest,
         UpdateUserRequest,
     )
-    from utils import hash_password, utc_now
+    from core.utils import hash_password, utc_now
+    from db.database import (
+        get_db,
+    )
 
 router = APIRouter()
 

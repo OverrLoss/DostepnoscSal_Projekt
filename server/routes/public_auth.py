@@ -10,13 +10,7 @@ from datetime import UTC, datetime, timedelta
 from fastapi import APIRouter, Depends, Header
 
 try:
-    from server.database import (
-        DEVICE_TYPES,
-        get_db,
-        hash_token,
-        new_pair_code,
-    )
-    from server.deps import (
+    from server.core.deps import (
         DomainException,
         _get_setting_value,
         _issue_token_response,
@@ -24,20 +18,20 @@ try:
         log_audit,
         require_current_user,
     )
-    from server.schemas import (
+    from server.core.schemas import (
         DeviceClaimRequest,
         LoginRequest,
         RoleLoginRequest,
     )
-    from server.utils import utc_now, verify_password
+    from server.core.utils import utc_now, verify_password
+    from server.db.database import (
+        DEVICE_TYPES,
+        get_db,
+        hash_token,
+        new_pair_code,
+    )
 except ImportError:
-    from database import (
-        DEVICE_TYPES,
-        get_db,
-        hash_token,
-        new_pair_code,
-    )
-    from deps import (
+    from core.deps import (
         DomainException,
         _get_setting_value,
         _issue_token_response,
@@ -45,12 +39,18 @@ except ImportError:
         log_audit,
         require_current_user,
     )
-    from schemas import (
+    from core.schemas import (
         DeviceClaimRequest,
         LoginRequest,
         RoleLoginRequest,
     )
-    from utils import utc_now, verify_password
+    from core.utils import utc_now, verify_password
+    from db.database import (
+        DEVICE_TYPES,
+        get_db,
+        hash_token,
+        new_pair_code,
+    )
 
 router = APIRouter()
 

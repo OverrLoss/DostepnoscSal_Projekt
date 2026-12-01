@@ -11,7 +11,8 @@ os.environ["DB_PATH"] = _tmp.name
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from fastapi.testclient import TestClient
-from sync_server import app, get_db_direct, init_db
+
+from server.sync_server import app, get_db_direct, init_db
 
 
 class TestDeviceDisplayContract(unittest.TestCase):

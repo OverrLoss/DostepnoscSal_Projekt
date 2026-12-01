@@ -8,10 +8,7 @@ from datetime import timedelta
 from fastapi import APIRouter, Depends
 
 try:
-    from server.database import (
-        get_db,
-    )
-    from server.deps import (
+    from server.core.deps import (
         DomainException,
         end_all_active_sessions,
         ensure_room_unlocked,
@@ -22,19 +19,19 @@ try:
         require_admin,
         require_current_user,
     )
-    from server.realtime import ws_manager
-    from server.schemas import (
+    from server.core.realtime import ws_manager
+    from server.core.schemas import (
         AlertLimitChangeRequest,
         OccupantChangeRequest,
         StatusChangeRequest,
         SystemSettingsUpdateRequest,
     )
-    from server.utils import hash_password, parse_iso, utc_now
+    from server.core.utils import hash_password, parse_iso, utc_now
+    from server.db.database import (
+        get_db,
+    )
 except ImportError:
-    from database import (
-        get_db,
-    )
-    from deps import (
+    from core.deps import (
         DomainException,
         end_all_active_sessions,
         ensure_room_unlocked,
@@ -45,14 +42,17 @@ except ImportError:
         require_admin,
         require_current_user,
     )
-    from realtime import ws_manager
-    from schemas import (
+    from core.realtime import ws_manager
+    from core.schemas import (
         AlertLimitChangeRequest,
         OccupantChangeRequest,
         StatusChangeRequest,
         SystemSettingsUpdateRequest,
     )
-    from utils import hash_password, parse_iso, utc_now
+    from core.utils import hash_password, parse_iso, utc_now
+    from db.database import (
+        get_db,
+    )
 
 router = APIRouter()
 

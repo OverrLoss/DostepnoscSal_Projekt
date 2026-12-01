@@ -4,13 +4,13 @@ from __future__ import annotations
 import os
 
 try:
-    from server.database import DB_PATH, get_db_direct
-    from server.db_migrations import _init_seed_migrations
-    from server.db_schema import _init_schema
+    from server.db.database import DB_PATH, get_db_direct
+    from server.db.migrations import _init_seed_migrations
+    from server.db.schema import _init_schema
 except ImportError:
-    from database import DB_PATH, get_db_direct
-    from db_migrations import _init_seed_migrations
-    from db_schema import _init_schema
+    from db.database import DB_PATH, get_db_direct
+    from db.migrations import _init_seed_migrations
+    from db.schema import _init_schema
 
 
 def init_db():

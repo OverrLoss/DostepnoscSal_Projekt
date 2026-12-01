@@ -9,39 +9,39 @@ from zoneinfo import ZoneInfo
 from fastapi import APIRouter, Depends
 
 try:
-    from server.database import (
-        get_db,
-    )
-    from server.deps import (
+    from server.core.deps import (
         DomainException,
         format_active_session,
         log_audit,
         require_admin,
         require_guide,
     )
-    from server.realtime import ws_manager
-    from server.schemas import (
+    from server.core.realtime import ws_manager
+    from server.core.schemas import (
         GuideAssignRequest,
         GuideEventCreateRequest,
     )
-    from server.utils import parse_iso, utc_now
+    from server.core.utils import parse_iso, utc_now
+    from server.db.database import (
+        get_db,
+    )
 except ImportError:
-    from database import (
-        get_db,
-    )
-    from deps import (
+    from core.deps import (
         DomainException,
         format_active_session,
         log_audit,
         require_admin,
         require_guide,
     )
-    from realtime import ws_manager
-    from schemas import (
+    from core.realtime import ws_manager
+    from core.schemas import (
         GuideAssignRequest,
         GuideEventCreateRequest,
     )
-    from utils import parse_iso, utc_now
+    from core.utils import parse_iso, utc_now
+    from db.database import (
+        get_db,
+    )
 
 router = APIRouter()
 

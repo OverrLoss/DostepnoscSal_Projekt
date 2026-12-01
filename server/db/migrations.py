@@ -5,7 +5,8 @@ import sqlite3
 import uuid
 
 try:
-    from server.db_seed import (
+    from server.core.utils import hash_password, utc_now
+    from server.db.seed import (
         INITIAL_ROOMS,
         SVG_ASSIGNED,
         SVG_REMOVED,
@@ -16,9 +17,10 @@ try:
         operator_login,
         svg_polygon_ids,
     )
-    from server.utils import hash_password, utc_now
 except ImportError:
-    from db_seed import (
+    from core.utils import hash_password, utc_now
+
+    from db.seed import (
         INITIAL_ROOMS,
         SVG_ASSIGNED,
         SVG_REMOVED,
@@ -29,7 +31,6 @@ except ImportError:
         operator_login,
         svg_polygon_ids,
     )
-    from utils import hash_password, utc_now
 
 def _init_seed_migrations(cursor, conn):
     # Seed Initial Rooms if empty

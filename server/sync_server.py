@@ -18,27 +18,27 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 try:
-    from server.database import DB_PATH, get_db_direct, init_db  # noqa: F401
-    from server.deps import DomainException, add_request_id, domain_exception_handler, get_primary_lan_ip
-    from server.realtime import alert_monitor_loop, clock_tick_loop
-    from server.routes_admin import router as admin_router
-    from server.routes_devices_admin import router as devices_admin_router
-    from server.routes_devices_runtime import router as devices_runtime_router
-    from server.routes_guide import router as guide_router
-    from server.routes_public_auth import router as public_auth_router
-    from server.routes_rooms import router as rooms_router
-    from server.routes_system import router as system_router
+    from server.core.deps import DomainException, add_request_id, domain_exception_handler, get_primary_lan_ip
+    from server.core.realtime import alert_monitor_loop, clock_tick_loop
+    from server.db.database import DB_PATH, get_db_direct, init_db  # noqa: F401
+    from server.routes.admin import router as admin_router
+    from server.routes.devices_admin import router as devices_admin_router
+    from server.routes.devices_runtime import router as devices_runtime_router
+    from server.routes.guide import router as guide_router
+    from server.routes.public_auth import router as public_auth_router
+    from server.routes.rooms import router as rooms_router
+    from server.routes.system import router as system_router
 except ImportError:
-    from database import DB_PATH, init_db
-    from deps import DomainException, add_request_id, domain_exception_handler, get_primary_lan_ip
-    from realtime import alert_monitor_loop, clock_tick_loop
-    from routes_admin import router as admin_router
-    from routes_devices_admin import router as devices_admin_router
-    from routes_devices_runtime import router as devices_runtime_router
-    from routes_guide import router as guide_router
-    from routes_public_auth import router as public_auth_router
-    from routes_rooms import router as rooms_router
-    from routes_system import router as system_router
+    from core.deps import DomainException, add_request_id, domain_exception_handler, get_primary_lan_ip
+    from core.realtime import alert_monitor_loop, clock_tick_loop
+    from db.database import DB_PATH, init_db
+    from routes.admin import router as admin_router
+    from routes.devices_admin import router as devices_admin_router
+    from routes.devices_runtime import router as devices_runtime_router
+    from routes.guide import router as guide_router
+    from routes.public_auth import router as public_auth_router
+    from routes.rooms import router as rooms_router
+    from routes.system import router as system_router
 
 PORT = int(os.environ.get("PORT", "8081"))
 SECRET_KEY = os.environ.get("SERVER_SECRET_KEY") or secrets.token_hex(32)

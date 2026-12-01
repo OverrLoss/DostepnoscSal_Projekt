@@ -20,7 +20,7 @@ OTHER_ROOM = "Aula%20111"
 
 # Add server directory to path
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from sync_server import app, get_db_direct, init_db
+from server.sync_server import app, get_db_direct, init_db
 
 
 class TestDostepnoscSalContract(unittest.TestCase):

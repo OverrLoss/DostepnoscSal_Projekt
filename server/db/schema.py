@@ -4,17 +4,18 @@ from __future__ import annotations
 import sqlite3
 
 try:
-    from server.db_seed import (
+    from server.core.utils import hash_password, utc_now
+    from server.db.seed import (
         hash_token,
         new_pair_code,
     )
-    from server.utils import hash_password, utc_now
 except ImportError:
-    from db_seed import (
+    from core.utils import hash_password, utc_now
+
+    from db.seed import (
         hash_token,
         new_pair_code,
     )
-    from utils import hash_password, utc_now
 
 def _init_schema(cursor, conn):
     # 1. System Settings

@@ -56,9 +56,9 @@ PAIR_CODE_LENGTH = 6
 
 def init_db():
     try:
-        from server.db_init import init_db as _init_db
+        from server.db.init import init_db as _init_db
     except ImportError:
-        from db_init import init_db as _init_db
+        from db.init import init_db as _init_db
     _init_db()
 
 
@@ -71,7 +71,7 @@ _DB_INIT_NAMES = {
 
 def __getattr__(name):
     if name in _DB_INIT_NAMES:
-        for mod_name in ("server.db_init", "server.db_seed", "db_init", "db_seed"):
+        for mod_name in ("server.db.init", "server.db.seed", "db.init", "db.seed"):
             try:
                 mod = __import__(mod_name, fromlist=[name])
                 return getattr(mod, name)

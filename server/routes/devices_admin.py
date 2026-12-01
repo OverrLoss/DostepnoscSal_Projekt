@@ -10,7 +10,21 @@ from datetime import UTC, datetime, timedelta
 from fastapi import APIRouter, Depends
 
 try:
-    from server.database import (
+    from server.core.deps import (
+        DomainException,
+        log_audit,
+        require_admin,
+        room_exists,
+    )
+    from server.core.realtime import broadcast_ws_event
+    from server.core.schemas import (
+        DeviceDisplayRequest,
+        DeviceResolveRequest,
+        RegisterDeviceRequest,
+        UpdateDeviceRequest,
+    )
+    from server.core.utils import utc_now
+    from server.db.database import (
         DEVICE_TYPES,
         get_db,
         hash_token,
@@ -18,22 +32,22 @@ try:
         new_pair_code,
         normalize_pair_code,
     )
-    from server.deps import (
-        DomainException,
-        log_audit,
-        require_admin,
-        room_exists,
-    )
-    from server.realtime import broadcast_ws_event
-    from server.schemas import (
-        DeviceDisplayRequest,
-        DeviceResolveRequest,
-        RegisterDeviceRequest,
-        UpdateDeviceRequest,
-    )
-    from server.utils import utc_now
 except ImportError:
-    from database import (
+    from core.deps import (
+        DomainException,
+        log_audit,
+        require_admin,
+        room_exists,
+    )
+    from core.realtime import broadcast_ws_event
+    from core.schemas import (
+        DeviceDisplayRequest,
+        DeviceResolveRequest,
+        RegisterDeviceRequest,
+        UpdateDeviceRequest,
+    )
+    from core.utils import utc_now
+    from db.database import (
         DEVICE_TYPES,
         get_db,
         hash_token,
@@ -41,25 +55,11 @@ except ImportError:
         new_pair_code,
         normalize_pair_code,
     )
-    from deps import (
-        DomainException,
-        log_audit,
-        require_admin,
-        room_exists,
-    )
-    from realtime import broadcast_ws_event
-    from schemas import (
-        DeviceDisplayRequest,
-        DeviceResolveRequest,
-        RegisterDeviceRequest,
-        UpdateDeviceRequest,
-    )
-    from utils import utc_now
 
 try:
-    from server.device_helpers import _device_display_payload, device_payload
+    from server.core.device_helpers import _device_display_payload, device_payload
 except ImportError:
-    from device_helpers import _device_display_payload, device_payload
+    from core.device_helpers import _device_display_payload, device_payload
 
 router = APIRouter()
 

@@ -18,11 +18,11 @@ jobs:
       - name: Install server deps
         run: python -m pip install --upgrade pip && pip install fastapi "uvicorn[standard]" pydantic httpx
       - name: py_compile
-        run: python -m py_compile server/sync_server.py server/schemas.py server/utils.py server/database.py server/db_init.py server/db_schema.py server/db_migrations.py server/db_seed.py server/deps.py server/realtime.py server/device_helpers.py server/routes_public_auth.py server/routes_rooms.py server/routes_guide.py server/routes_admin.py server/routes_devices_admin.py server/routes_devices_runtime.py server/routes_system.py build_and_deploy.py server/deploy_apk.py server/e2e_smoke.py server/restore_backup.py
+        run: python -m py_compile server/sync_server.py server/core/schemas.py server/core/utils.py server/core/deps.py server/core/realtime.py server/core/device_helpers.py server/db/database.py server/db/init.py server/db/schema.py server/db/migrations.py server/db/seed.py server/routes/public_auth.py server/routes/rooms.py server/routes/guide.py server/routes/admin.py server/routes/devices_admin.py server/routes/devices_runtime.py server/routes/system.py build_and_deploy.py server/deploy_apk.py server/e2e_smoke.py server/restore_backup.py
       - name: Contract tests
         env:
           DB_PATH: /tmp/ci_rooms.db
-        run: python -m unittest server.test_contract server.test_guide_contract server.test_device_display_contract server.test_app_refresh_contract
+        run: python -m unittest server.tests.test_contract server.tests.test_guide_contract server.tests.test_device_display_contract server.tests.test_app_refresh_contract
 
   flutter:
     runs-on: ubuntu-latest

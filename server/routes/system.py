@@ -11,7 +11,12 @@ from fastapi import APIRouter, Depends, HTTPException, WebSocket, WebSocketDisco
 from fastapi.responses import FileResponse, JSONResponse
 
 try:
-    from server.database import (
+    from server.core.deps import (
+        get_primary_lan_ip,
+    )
+    from server.core.realtime import ws_manager
+    from server.core.utils import utc_now
+    from server.db.database import (
         BASE_DIR,
         DB_PATH,
         PROJECT_ROOT,
@@ -19,13 +24,13 @@ try:
         _load_app_version,
         get_db,
     )
-    from server.deps import (
-        get_primary_lan_ip,
-    )
-    from server.realtime import ws_manager
-    from server.utils import utc_now
 except ImportError:
-    from database import (
+    from core.deps import (
+        get_primary_lan_ip,
+    )
+    from core.realtime import ws_manager
+    from core.utils import utc_now
+    from db.database import (
         BASE_DIR,
         DB_PATH,
         PROJECT_ROOT,
@@ -33,11 +38,6 @@ except ImportError:
         _load_app_version,
         get_db,
     )
-    from deps import (
-        get_primary_lan_ip,
-    )
-    from realtime import ws_manager
-    from utils import utc_now
 
 router = APIRouter()
 PORT = int(os.environ.get("PORT", "8081"))

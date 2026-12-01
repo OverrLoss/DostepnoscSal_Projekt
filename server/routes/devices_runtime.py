@@ -9,8 +9,7 @@ from datetime import timedelta
 from fastapi import APIRouter, Depends, Header
 
 try:
-    from server.database import BASE_DIR, get_db
-    from server.deps import (
+    from server.core.deps import (
         DomainException,
         end_all_active_sessions,
         ensure_room_unlocked,
@@ -20,12 +19,12 @@ try:
         log_audit,
         require_device,
     )
-    from server.realtime import ws_manager
-    from server.schemas import DeviceAlertLimitRequest, StatusChangeRequest
-    from server.utils import parse_iso, utc_now
+    from server.core.realtime import ws_manager
+    from server.core.schemas import DeviceAlertLimitRequest, StatusChangeRequest
+    from server.core.utils import parse_iso, utc_now
+    from server.db.database import BASE_DIR, get_db
 except ImportError:
-    from database import BASE_DIR, get_db
-    from deps import (
+    from core.deps import (
         DomainException,
         end_all_active_sessions,
         ensure_room_unlocked,
@@ -35,9 +34,10 @@ except ImportError:
         log_audit,
         require_device,
     )
-    from realtime import ws_manager
-    from schemas import DeviceAlertLimitRequest, StatusChangeRequest
-    from utils import parse_iso, utc_now
+    from core.realtime import ws_manager
+    from core.schemas import DeviceAlertLimitRequest, StatusChangeRequest
+    from core.utils import parse_iso, utc_now
+    from db.database import BASE_DIR, get_db
 
 router = APIRouter()
 @router.get("/api/v1/device/state", tags=["Devices"])

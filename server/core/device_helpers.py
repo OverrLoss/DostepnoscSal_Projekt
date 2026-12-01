@@ -6,9 +6,9 @@ from datetime import UTC, datetime
 from typing import Any
 
 try:
-    from server.utils import parse_iso
+    from server.core.utils import parse_iso
 except ImportError:
-    from utils import parse_iso
+    from core.utils import parse_iso
 
 
 def _device_display_payload(dev: sqlite3.Row) -> dict[str, Any]:

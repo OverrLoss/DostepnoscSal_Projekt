@@ -14,16 +14,17 @@ from fastapi import Depends, Header, HTTPException, Request
 from fastapi.responses import JSONResponse
 
 try:
-    from server.database import get_db
-    from server.utils import parse_iso, utc_now
+    from server.core.utils import parse_iso, utc_now
+    from server.db.database import get_db
 except ImportError:
-    from database import get_db
-    from utils import parse_iso, utc_now
+    from db.database import get_db
+
+    from core.utils import parse_iso, utc_now
 
 try:
-    from server.database import hash_token
+    from server.db.database import hash_token
 except ImportError:
-    from database import hash_token
+    from db.database import hash_token
 
 SECRET_KEY = os.environ.get("SERVER_SECRET_KEY") or secrets.token_hex(32)
 

@@ -8,9 +8,9 @@ import secrets
 import sqlite3
 
 try:
-    from server.database import PROJECT_ROOT
+    from server.db.database import PROJECT_ROOT
 except ImportError:
-    from database import PROJECT_ROOT
+    from db.database import PROJECT_ROOT
 
 DEVICE_TYPES = ("controller", "kiosk", "display")
 PAIR_CODE_ALPHABET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ"

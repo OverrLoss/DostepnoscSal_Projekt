@@ -11,11 +11,12 @@ from typing import Any
 from fastapi import WebSocket
 
 try:
-    from server.database import get_db_direct
-    from server.utils import parse_iso, utc_now
+    from server.core.utils import parse_iso, utc_now
+    from server.db.database import get_db_direct
 except ImportError:
-    from database import get_db_direct
-    from utils import parse_iso, utc_now
+    from db.database import get_db_direct
+
+    from core.utils import parse_iso, utc_now
 
 
 class ConnectionManager:
@@ -56,9 +57,9 @@ async def broadcast_ws_event(event_type: str, data: Any):
 
 async def alert_monitor_loop():
     try:
-        from server.deps import format_active_session, log_audit
+        from server.core.deps import format_active_session, log_audit
     except ImportError:
-        from deps import format_active_session, log_audit
+        from core.deps import format_active_session, log_audit
     while True:
         try:
             await asyncio.sleep(2)
