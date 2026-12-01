@@ -50,10 +50,68 @@ class _RoomMainScreenState extends State<RoomMainScreen> {
 
   // WebSocket subscription — receives room.updated events immediately from ESP/server
   StreamSubscription<Map<String, dynamic>>? _wsSubscription;
+  StreamSubscription<Map<String, dynamic>>? _appRefreshSubscription;
 
   void _openTvDashboard() {
     Navigator.of(context).push(
       MaterialPageRoute(builder: (_) => const TvDashboardScreen()),
+    );
+  }
+
+  Future<void> _forceAppRefresh() async {
+    final controller = TextEditingController(text: 'Odświeżono dane aplikacji.');
+    final ctx = context;
+    final ok = await showDialog<bool>(
+      context: ctx,
+      builder: (dialogCtx) => AlertDialog(
+        backgroundColor: const Color(0xFF141414),
+        title: const Text('Wymuś odświeżenie aplikacji', style: TextStyle(color: Colors.white)),
+        content: SizedBox(
+          width: 320,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Web przeładuje stronę. Android odświeży dane i pokaże komunikat —'
+                ' bez zmiany wersji nie zainstaluje nowego kodu APK.',
+                style: TextStyle(color: Colors.white54, fontSize: 12),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: controller,
+                style: const TextStyle(color: Colors.white),
+                decoration: const InputDecoration(
+                  filled: true,
+                  fillColor: Colors.black,
+                  hintText: 'Komunikat dla użytkowników',
+                  hintStyle: TextStyle(color: Colors.white30),
+                  border: OutlineInputBorder(borderSide: BorderSide.none),
+                ),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogCtx).pop(false),
+            child: const Text('Anuluj'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.of(dialogCtx).pop(true),
+            child: const Text('Wymuś'),
+          ),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    final sent = await RoomSyncService.instance.forceAppRefresh(controller.text.trim());
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(sent ? 'Wysłano wymuszenie odświeżenia.' : 'Nie udało się wysłać wymuszenia.'),
+        backgroundColor: sent ? AppColors.success : AppColors.danger,
+      ),
     );
   }
 
@@ -181,6 +239,19 @@ class _RoomMainScreenState extends State<RoomMainScreen> {
       // A room was updated (by ESP or any client) — reload immediately
       _loadRooms(showLoading: false);
     });
+    _appRefreshSubscription = sync.appRefreshStream.listen((data) {
+      _loadRooms(showLoading: false);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(data['message']?.toString() ?? 'Wymuszone odświeżenie aplikacji.'),
+            backgroundColor: AppColors.primary,
+            duration: const Duration(seconds: 6),
+          ),
+        );
+      }
+    });
+    sync.checkAppRefresh();
 
     // Polling fallback (slower, catches anything WebSocket might miss)
     sync.startPolling(
@@ -195,6 +266,7 @@ class _RoomMainScreenState extends State<RoomMainScreen> {
   @override
   void dispose() {
     _wsSubscription?.cancel();
+    _appRefreshSubscription?.cancel();
     RoomSyncService.instance.stopWebSocket();
     RoomSyncService.instance.stopPolling();
     _searchController.dispose();
@@ -2029,6 +2101,8 @@ class _RoomMainScreenState extends State<RoomMainScreen> {
                 DiagnosticsDialog.show(context);
               } else if (val == 'guide_events') {
                 _showGuideEventsDialog();
+              } else if (val == 'force_refresh') {
+                _forceAppRefresh();
               } else if (val == 'free_all') {
                 _setAllFloorAvailability(true);
               } else if (val == 'occupy_all') {
@@ -2139,6 +2213,16 @@ class _RoomMainScreenState extends State<RoomMainScreen> {
                       Icon(Icons.event_note, color: AppColors.warning, size: 18),
                       SizedBox(width: 10),
                       Text('Wydarzenia dla oprowadzających', style: TextStyle(color: Colors.white)),
+                    ],
+                  ),
+                ),
+                const PopupMenuItem(
+                  value: 'force_refresh',
+                  child: Row(
+                    children: [
+                      Icon(Icons.system_update_alt, color: AppColors.warning, size: 18),
+                      SizedBox(width: 10),
+                      Text('Wymuś odświeżenie aplikacji', style: TextStyle(color: Colors.white)),
                     ],
                   ),
                 ),

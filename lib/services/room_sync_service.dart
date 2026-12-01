@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:web_socket_channel/web_socket_channel.dart';
 import '../models/room_model.dart';
 import 'discovery/network_discovery.dart';
+import 'app_reload.dart';
 
 enum SyncConnectionState {
   connected,
@@ -25,6 +26,7 @@ class RoomSyncService {
   static const String _prefKeyUser = 'room_sync_auth_user';
   static const String _prefKeyDeviceCode = 'room_sync_device_code';
   static const String _prefKeyClientId = 'room_sync_client_id';
+  static const String _prefKeyAppRefreshToken = 'room_sync_app_refresh_token';
 
   /// Lokalny identyfikator instalacji — pozwala serwerowi przypisać kod automatycznie.
   String _clientId = '';
@@ -56,6 +58,7 @@ class RoomSyncService {
   String? _authToken;
   Map<String, dynamic>? _currentUser;
   String? _savedGuideUserId;
+  int _appRefreshToken = 0;
 
   final ValueNotifier<SyncConnectionState> connectionNotifier =
       ValueNotifier<SyncConnectionState>(SyncConnectionState.connecting);
@@ -79,6 +82,8 @@ class RoomSyncService {
       StreamController<DateTime>.broadcast();
   final StreamController<Map<String, dynamic>> _deviceUpdateController =
       StreamController<Map<String, dynamic>>.broadcast();
+  final StreamController<Map<String, dynamic>> _appRefreshController =
+      StreamController<Map<String, dynamic>>.broadcast();
 
   /// Stream of room.updated events from server WebSocket.
   /// Listeners will be notified immediately when ESP or any client changes room status.
@@ -89,6 +94,9 @@ class RoomSyncService {
 
   /// Zdarzenia `device.updated` z serwera (np. rotacja kodu przez admina).
   Stream<Map<String, dynamic>> get deviceUpdatedStream => _deviceUpdateController.stream;
+
+  /// Zdarzenie wymuszenia odświeżenia aplikacji z panelu administratora.
+  Stream<Map<String, dynamic>> get appRefreshStream => _appRefreshController.stream;
 
   String get serverUrl => _serverUrl;
   String? get detectedLanUrl => _detectedLanUrl;
@@ -146,6 +154,7 @@ class RoomSyncService {
       final savedUserJson = prefs.getString(_prefKeyUser);
       _deviceCode = (prefs.getString(_prefKeyDeviceCode) ?? '').trim().toUpperCase();
       deviceCodeNotifier.value = _deviceCode;
+      _appRefreshToken = prefs.getInt(_prefKeyAppRefreshToken) ?? 0;
       _clientId = (prefs.getString(_prefKeyClientId) ?? '').trim();
       if (_clientId.isEmpty) {
         final random = Random.secure();
@@ -449,6 +458,49 @@ class RoomSyncService {
     }
     authNotifier.value = _currentUser;
     _updateStatus(SyncConnectionState.connected);
+  }
+
+  Future<void> _applyAppRefresh(Map<String, dynamic> data) async {
+    final token = int.tryParse(data['token']?.toString() ?? '') ?? 0;
+    if (token <= _appRefreshToken) return;
+    _appRefreshToken = token;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setInt(_prefKeyAppRefreshToken, token);
+    } catch (_) {}
+    if (kIsWeb) {
+      reloadApp();
+      return;
+    }
+    _appRefreshController.add(data);
+  }
+
+  /// Sprawdza wymuszenie aktualizacji przy starcie/ponownym połączeniu —
+  /// zdarzenie WS mogło zostać pominięte, gdy aplikacja była offline.
+  Future<void> checkAppRefresh() async {
+    try {
+      final res = await http.get(buildUri('/api/v1/public/app-refresh')).timeout(const Duration(seconds: 4));
+      if (res.statusCode == 200) {
+        final data = json.decode(utf8.decode(res.bodyBytes));
+        if (data is Map<String, dynamic>) await _applyAppRefresh(data);
+      }
+    } catch (e) {
+      debugPrint('[SyncService] app refresh check error: $e');
+    }
+  }
+
+  Future<bool> forceAppRefresh(String message) async {
+    if (!isAdmin) return false;
+    try {
+      final res = await http.post(
+        buildUri('/api/v1/admin/app/force-refresh'),
+        headers: _headers(),
+        body: json.encode({'message': message}),
+      ).timeout(const Duration(seconds: 6));
+      return res.statusCode == 200;
+    } catch (_) {
+      return false;
+    }
   }
 
   Future<Map<String, dynamic>?> fetchLoginConfig() async {
@@ -1343,6 +1395,12 @@ class RoomSyncService {
               final data = msg['data'];
               if (data is Map<String, dynamic>) {
                 _deviceUpdateController.add(data);
+              }
+            }
+            if (type == 'app.force_refresh') {
+              final data = msg['data'];
+              if (data is Map<String, dynamic>) {
+                _applyAppRefresh(data);
               }
             }
             // Respond to server pings

@@ -248,6 +248,8 @@ def init_db():
     cursor.execute("INSERT OR IGNORE INTO system_settings (key, value) VALUES ('max_alert_limit_seconds', '7200')")
     cursor.execute("INSERT OR IGNORE INTO system_settings (key, value) VALUES ('guide_assignments_enabled', '1')")
     cursor.execute("INSERT OR IGNORE INTO system_settings (key, value) VALUES ('login_mode', 'classic')")
+    cursor.execute("INSERT OR IGNORE INTO system_settings (key, value) VALUES ('force_refresh_token', '0')")
+    cursor.execute("INSERT OR IGNORE INTO system_settings (key, value) VALUES ('force_refresh_message', '')")
     cursor.execute("INSERT OR IGNORE INTO system_settings (key, value) VALUES ('guide_shared_password_hash', ?)",
                    (hash_password("guide123"),))
     cursor.execute("INSERT OR IGNORE INTO system_settings (key, value) VALUES ('operator_shared_password_hash', ?)",
@@ -2325,6 +2327,30 @@ def update_system_settings(req: SystemSettingsUpdateRequest, admin: sqlite3.Row 
 # ==============================================================================
 # 6.5 Administracja salami i kontami
 # ==============================================================================
+class ForceRefreshRequest(BaseModel):
+    message: Optional[str] = Field(None, max_length=120)
+
+@app.get("/api/v1/public/app-refresh", tags=["System"])
+def public_app_refresh(db: sqlite3.Connection = Depends(get_db)):
+    token = int(_get_setting_value(db, "force_refresh_token", "0") or 0)
+    message = _get_setting_value(db, "force_refresh_message", "") or ""
+    return {"token": token, "message": message}
+
+@app.post("/api/v1/admin/app/force-refresh", tags=["Admin"])
+async def force_app_refresh(
+    req: ForceRefreshRequest,
+    admin: sqlite3.Row = Depends(require_admin),
+    db: sqlite3.Connection = Depends(get_db),
+):
+    token = int(_get_setting_value(db, "force_refresh_token", "0") or 0) + 1
+    message = " ".join((req.message or "").split())[:120] or "Wymuszone odświeżenie aplikacji."
+    db.execute("UPDATE system_settings SET value = ? WHERE key = 'force_refresh_token'", (str(token),))
+    db.execute("UPDATE system_settings SET value = ? WHERE key = 'force_refresh_message'", (message,))
+    db.commit()
+    log_audit(db, "user", admin["id"], "app_refresh_forced", "system", "app", {"token": token})
+    await broadcast_ws_event("app.force_refresh", {"token": token, "message": message})
+    return {"status": "success", "token": token, "message": message}
+
 class CreateRoomRequest(BaseModel):
     id: str
     name: str

@@ -147,6 +147,8 @@ Semantyka statusu:
 | `PATCH` lub `POST /api/v1/rooms/{room_id}/alert-limit` | user lub device (wymagane jedno), blokada `lock_info` dla usera | `AlertLimitChangeRequest` | `status`, `room_id`, `default_alert_limit_seconds`, `active_session`; 401 `UNAUTHENTICATED` dla gościa, 400 `ALERT_LIMIT_EXCEEDS_MAXIMUM`; aktualizacja sali i sesji, audyt, WS |
 | `PATCH /api/v1/sessions/{session_id}/alert-limit` | admin | `AlertLimitChangeRequest` z wymaganym `alert_limit_seconds` | `status`, `session_id`, `alert_limit_seconds`, `alert_due_at`; audyt `session_limit_changed`, WS |
 | `GET /api/v1/admin/settings` | admin | brak | mapa `system_settings`; hasła wspólne zwracane jako flagi `*_password_configured`, nie wartości |
+| `GET /api/v1/public/app-refresh` | publiczny | brak | `token` i `message` wymuszenia odświeżenia aplikacji (bez zmiany wersji) |
+| `POST /api/v1/admin/app/force-refresh` | admin | `ForceRefreshRequest{message?}` | zwiększa token, zapisuje komunikat, audyt `app_refresh_forced`, WS `app.force_refresh` |
 | `PATCH /api/v1/admin/settings` | admin | `SystemSettingsUpdateRequest` (`guide_assignments_enabled`, `login_mode`, `guide_password`, `operator_password`) | `{"status":"success","settings":{...}}`; hasła w audycie są wyłączone |
 
 Domyślny limit: 900 s (15 min), maksymalny: 7200 s (2 h). Monitor sprawdza przekroczenia co 2 s i zapisuje alert `occupancy_limit_exceeded` z unikalnością na sesję. `guide_assignments_enabled` włącza/wyłącza przydział sal dla roli `guide` (domyślnie włączony).
@@ -246,6 +248,7 @@ Połączenie jest publiczne, bez autoryzacji. Koperta zdarzenia:
 | `clock.tick` | `{time: "2026-11-21T09:00:00Z"}`, wysyłane co 1 s tylko gdy są połączenia |
 | `pong` | `{type: "pong", time}`, odpowiedź na `{"type":"ping"}` wysłaną przez klienta, bez koperty |
 | `device.updated` | `{device_id, reason: "pair_code_rotated" \| "deleted" \| "display_override"}`. Zdarzenie nie zawiera kodu, tokenu ani wiadomości — wyświetlacz po jego otrzymaniu ponawia `GET /public/devices/{client_id}/code` i `GET /public/devices/{client_id}/display` (lub `claim`, gdy urządzenie usunięto). |
+| `app.force_refresh` | `{token, message}`. Web przeładowuje stronę, Android odświeża dane i pokazuje komunikat. Bez zmiany `versionCode` nie da się ponownie zainstalować tego samego APK. |
 
 Klient (`lib/services/room_sync_service.dart`) subskrybuje `room.updated`, `clock.tick` i `device.updated`, łączy się ponownie z opóźnieniem od 3 s do 60 s i ma polling jako fallback.
 
