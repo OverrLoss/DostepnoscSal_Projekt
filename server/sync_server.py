@@ -8,7 +8,6 @@ import sys
 import json
 import uuid
 import hmac
-import time
 import socket
 import sqlite3
 import asyncio
@@ -23,7 +22,7 @@ from typing import Optional, List, Dict, Any
 
 from fastapi import (
     FastAPI, WebSocket, WebSocketDisconnect, Depends, HTTPException,
-    Header, Request, status
+    Header, Request
 )
 from fastapi.responses import JSONResponse, FileResponse
 from fastapi.middleware.cors import CORSMiddleware

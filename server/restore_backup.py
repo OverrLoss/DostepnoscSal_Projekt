@@ -10,7 +10,6 @@ import argparse
 import glob
 import os
 import shutil
-import sys
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DB_PATH = os.environ.get("DB_PATH") or os.path.join(BASE_DIR, "rooms_backend.db")
