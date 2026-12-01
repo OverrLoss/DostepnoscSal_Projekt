@@ -343,9 +343,10 @@ def init_db():
     if "'guide'" not in users_sql:
         print("[DB] Migrating users table to add 'guide' role...")
         conn.execute("PRAGMA foreign_keys = OFF")
-        cursor.execute("ALTER TABLE users RENAME TO users_old")
+        # Nie zmieniamy nazwy starej tabeli: ALTER TABLE ... RENAME przepisałby
+        # obce klucze w auth_tokens na users_old, które potem znika.
         cursor.execute("""
-            CREATE TABLE users (
+            CREATE TABLE users_new (
                 id TEXT PRIMARY KEY,
                 username TEXT UNIQUE NOT NULL,
                 password_hash TEXT NOT NULL,
@@ -359,10 +360,11 @@ def init_db():
             )
         """)
         cursor.execute("""
-            INSERT INTO users (id, username, password_hash, display_name, role, room_id, is_active, created_at, updated_at)
-            SELECT id, username, password_hash, display_name, role, room_id, is_active, created_at, updated_at FROM users_old
+            INSERT INTO users_new (id, username, password_hash, display_name, role, room_id, is_active, created_at, updated_at)
+            SELECT id, username, password_hash, display_name, role, room_id, is_active, created_at, updated_at FROM users
         """)
-        cursor.execute("DROP TABLE users_old")
+        cursor.execute("DROP TABLE users")
+        cursor.execute("ALTER TABLE users_new RENAME TO users")
         conn.commit()
         conn.execute("PRAGMA foreign_keys = ON")
 
@@ -522,6 +524,28 @@ def init_db():
             FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
         )
     """)
+
+    # Naprawa baz utworzonych przez wcześniejszą migrację ról: auth_tokens
+    # mogło wskazywać na usuniętą tabelę users_old, co dawało 500 przy logowaniu.
+    if cursor.execute(
+        "SELECT 1 FROM sqlite_master WHERE type='table' AND sql LIKE '%users_old%'"
+    ).fetchone():
+        print("[DB] Repairing auth_tokens foreign key to users...")
+        conn.execute("PRAGMA foreign_keys = OFF")
+        cursor.execute("""
+            CREATE TABLE auth_tokens_new (
+                token TEXT PRIMARY KEY,
+                user_id TEXT NOT NULL,
+                created_at TEXT NOT NULL,
+                expires_at TEXT NOT NULL,
+                FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+            )
+        """)
+        cursor.execute("INSERT INTO auth_tokens_new SELECT token, user_id, created_at, expires_at FROM auth_tokens")
+        cursor.execute("DROP TABLE auth_tokens")
+        cursor.execute("ALTER TABLE auth_tokens_new RENAME TO auth_tokens")
+        conn.commit()
+        conn.execute("PRAGMA foreign_keys = ON")
 
     conn.commit()
 
