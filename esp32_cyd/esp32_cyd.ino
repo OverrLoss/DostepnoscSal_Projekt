@@ -135,6 +135,7 @@ String serverUrl = "https://sale.pwojtaszek.5g.in";
 String deviceToken = "dev_token_sala104";
 String roomNumber = "104";
 String roomName = "Gwiezdne Wojny";
+String devicePairCode = "";
 
 // --- STAN SALI ---
 bool isAvailable = true;
@@ -728,6 +729,12 @@ void drawMainScreen() {
     tft.drawCentreString("ZWOLNIJ SALE", 160, 185, 4);
     tft.setTextColor(0xD6BA, actionBg);
     tft.drawCentreString("Dotknij, aby zakonczyc sesje", 160, 212, 2);
+
+
+  if (devicePairCode.length() > 0) {
+    tft.setTextColor(COLOR_TEXT_MUTED, COLOR_BG);
+    tft.drawCentreString("Kod: " + devicePairCode, 160, 228, 1);
+  }
   }
 }
 
@@ -1012,6 +1019,14 @@ void syncServerState() {
       // Zegar zsynchronizowany z czasem serwera (NTP dziala jako zapas)
       if (doc.containsKey("server_time")) {
         applyServerTime(doc["server_time"] | "");
+      }
+      // Kod identyfikacyjny urzadzenia (do odczytu przez administratora)
+      if (doc.containsKey("pair_code") && !doc["pair_code"].isNull()) {
+        const char* pc = doc["pair_code"] | "";
+        if (pc && strlen(pc) > 0) {
+          devicePairCode = String(pc);
+          saveSettings();
+        }
       }
 
       // Dynamiczna zmiana przypisania sali z panelu administracyjnego
@@ -1435,6 +1450,7 @@ void loadSettings() {
   roomName = prefs.getString("name", roomName);
   serverUrl = prefs.getString("server", serverUrl);
   deviceToken = prefs.getString("token", deviceToken);
+  devicePairCode = prefs.getString("pair_code", devicePairCode);
   isDisplayInverted = prefs.getBool("disp_inv", true); // Domyślnie włączona inwersja dla CYD!
   prefs.end();
 }
@@ -1448,6 +1464,7 @@ void saveSettings() {
   prefs.putString("name", roomName);
   prefs.putString("server", serverUrl);
   prefs.putString("token", deviceToken);
+  prefs.putString("pair_code", devicePairCode);
   prefs.putBool("disp_inv", isDisplayInverted);
   prefs.end();
 
@@ -1462,6 +1479,7 @@ void saveSettings() {
       doc["name"] = roomName;
       doc["server"] = serverUrl;
       doc["token"] = deviceToken;
+      doc["pair_code"] = devicePairCode;
       serializeJson(doc, f);
       f.close();
     }

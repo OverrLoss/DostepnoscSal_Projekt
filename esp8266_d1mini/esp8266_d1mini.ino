@@ -34,7 +34,7 @@
 #include <EEPROM.h>
 #include <ArduinoJson.h>
 
-const char* ESP8266_FIRMWARE_VERSION = "1.3.10";
+const char* ESP8266_FIRMWARE_VERSION = "1.3.11";
 
 // --- PINOUT ---
 const int PIN_LED_FREE = 4;  // D2 (GPIO 4) -> LED Wolna (Zielona)
@@ -45,6 +45,8 @@ const int PIN_BTN_BUSY = 12; // D6 (GPIO 12) -> Przycisk 2 (INPUT_PULLUP)
 // --- STRUKTURA EEPROM ---
 #define EEPROM_MAGIC 0x5C
 #define EEPROM_SIZE 512
+#define PAIR_CODE_EEPROM_OFFSET 400
+#define PAIR_CODE_EEPROM_MAGIC 0xA5
 
 struct DeviceConfig {
   uint8_t magic;
@@ -71,6 +73,8 @@ std::vector<ScannedNetwork> scannedNetworks;
 // --- ZMIENNE STANU ---
 String deviceId;
 String macAddress;
+String devicePairCode = "";
+unsigned long lastPairCodeAttempt = 0;
 bool isPairingMode = false;
 bool currentAvailability = true; // true = wolna, false = zajęta
 bool roomAssigned = false;
@@ -105,6 +109,9 @@ void syncWithServer();
 void performAutoOta(const String& firmwareUrl);
 void sendRoomStatus(bool isFree);
 void announcePairingMode();
+void claimDevicePairCode();
+void loadPairCode();
+void savePairCode();
 
 // ============================================================================
 // SKANOWANIE SIECI WIFI W OKOLICY
@@ -198,6 +205,7 @@ void setup() {
   // Wczytanie konfiguracji z EEPROM
   EEPROM.begin(EEPROM_SIZE);
   loadConfig();
+  loadPairCode();
 
   // Konfiguracja radia WiFi
   WiFi.persistent(false);
@@ -236,6 +244,9 @@ void setup() {
   if (WiFi.status() == WL_CONNECTED) {
     Serial.print("[WiFi] Polaczono pomyslnie! IP: ");
     Serial.println(WiFi.localIP());
+
+    // Pobierz kod parowania (idempotentnie) i zapisz go w EEPROM
+    claimDevicePairCode();
 
     // Pobierz aktualny stan z serwera dla przypisanej sali i ustaw diodę
     syncWithServer();
@@ -315,6 +326,12 @@ void loop() {
     } else if (!btnBusyPressed) {
       prevBusy = false;
     }
+  }
+
+  // 5a. Pobranie kodu parowania, jesli jeszcze go nie ma
+  if (WiFi.status() == WL_CONNECTED && devicePairCode.length() == 0 && now - lastPairCodeAttempt >= 60000) {
+    lastPairCodeAttempt = now;
+    claimDevicePairCode();
   }
 
   // 5. Okresowa synchronizacja stanu z serwera (co SYNC_INTERVAL_MS)
@@ -709,6 +726,12 @@ void handleRoot() {
           )rawliteral" + (strlen(config.roomNumber) > 0 ? String(config.roomNumber) : String("Brak - Wymaga przypisania")) + R"rawliteral(
         </div>
       </div>
+      <div class="info-item">
+        <div class="info-label">Kod parowania (administrator)</div>
+        <div class="info-value" style="font-family: monospace; letter-spacing: 2px;">
+          )rawliteral" + (devicePairCode.length() > 0 ? devicePairCode : String("Brak - polacz z WiFi")) + R"rawliteral(
+        </div>
+      </div>
     </div>
 
     <form method="POST" action="/save">
@@ -952,4 +975,82 @@ void saveConfig() {
   EEPROM.put(0, config);
   EEPROM.commit();
   Serial.println("[EEPROM] Konfiguracja zapisana w pamięci flash.");
+}
+
+
+// ============================================================================
+// KOD PAROWANIA URZADZENIA (ESP8266)
+// ============================================================================
+#define PAIR_CODE_EEPROM_OFFSET 400
+#define PAIR_CODE_EEPROM_MAGIC 0xA5
+
+void loadPairCode() {
+  if (EEPROM.read(PAIR_CODE_EEPROM_OFFSET) == PAIR_CODE_EEPROM_MAGIC) {
+    char buf[12];
+    for (int i = 0; i < 11; i++) {
+      buf[i] = (char)EEPROM.read(PAIR_CODE_EEPROM_OFFSET + 1 + i);
+    }
+    buf[11] = '\0';
+    devicePairCode = String(buf);
+  }
+}
+
+void savePairCode() {
+  EEPROM.write(PAIR_CODE_EEPROM_OFFSET, PAIR_CODE_EEPROM_MAGIC);
+  for (int i = 0; i < 11; i++) {
+    char c = (i < (int)devicePairCode.length()) ? devicePairCode[i] : '\0';
+    EEPROM.write(PAIR_CODE_EEPROM_OFFSET + 1 + i, c);
+  }
+  EEPROM.commit();
+}
+
+void claimDevicePairCode() {
+  if (WiFi.status() != WL_CONNECTED) return;
+  if (devicePairCode.length() > 0) return;
+
+  String serverBase = String(config.serverUrl);
+  if (serverBase.length() == 0) serverBase = "https://sale.pwojtaszek.5g.in";
+  String endpoint = serverBase + "/api/v1/public/devices/claim";
+
+  HTTPClient http;
+  http.setTimeout(5000);
+  http.setFollowRedirects(HTTPC_STRICT_FOLLOW_REDIRECTS);
+
+  bool beginOk = false;
+  WiFiClient plainClient;
+  WiFiClientSecure secureClient;
+
+  if (endpoint.startsWith("https://")) {
+    secureClient.setInsecure();
+    secureClient.setBufferSizes(1024, 512);
+    beginOk = http.begin(secureClient, endpoint);
+  } else {
+    beginOk = http.begin(plainClient, endpoint);
+  }
+
+  if (beginOk) {
+    http.addHeader("Content-Type", "application/json");
+    StaticJsonDocument<256> doc;
+    doc["client_id"] = deviceId;
+    doc["name"] = "ESP8266 " + String(config.roomNumber);
+    doc["device_type"] = "controller";
+    String jsonStr;
+    serializeJson(doc, jsonStr);
+    int httpCode = http.POST(jsonStr);
+    if (httpCode == 200) {
+      StaticJsonDocument<256> resp;
+      DeserializationError err = deserializeJson(resp, http.getString());
+      if (!err) {
+        const char* code = resp["pair_code"] | "";
+        if (code && strlen(code) > 0) {
+          devicePairCode = String(code);
+          savePairCode();
+          Serial.println("[PAIR] Kod parowania: " + devicePairCode);
+        }
+      }
+    } else {
+      Serial.printf("[PAIR] Blad claim (HTTP %d)\n", httpCode);
+    }
+    http.end();
+  }
 }

@@ -3022,7 +3022,7 @@ def get_device_assigned_room_state(
     db.commit()
 
     is_esp8266 = "8266" in chip or "wemos" in chip
-    fw_ver = "1.3.10" if is_esp8266 else "1.3.8"
+    fw_ver = "1.3.11" if is_esp8266 else "1.3.9"
     bin_name = "esp8266_firmware.bin" if is_esp8266 else "cyd_firmware.bin"
     bin_path = os.path.join(BASE_DIR, bin_name)
     has_update = os.path.exists(bin_path)
@@ -3036,6 +3036,7 @@ def get_device_assigned_room_state(
         "status": r["status"],
         "server_time": utc_now(),
         "active_session": session_data,
+        "pair_code": device["pair_code_hint"],
         "firmware": {
             "chip": chip,
             "version": fw_ver,
@@ -3377,7 +3378,7 @@ def get_firmware_version(chip: str = "esp32"):
     fw_path = _get_firmware_file(chip)
     fw_size = os.path.getsize(fw_path) if os.path.exists(fw_path) else 0
     norm_chip = "esp8266" if "8266" in chip.lower() else "esp32"
-    version = "1.3.10" if norm_chip == "esp8266" else "1.3.8"
+    version = "1.3.11" if norm_chip == "esp8266" else "1.3.9"
     version_tag = version.replace(".", "")
     return JSONResponse(
         content={
