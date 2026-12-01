@@ -30,7 +30,7 @@ from pydantic import BaseModel, Field
 import uvicorn
 
 # Configuration
-PORT = int(os.environ.get("PORT", 8081))
+PORT = int(os.environ.get("PORT", "8081"))
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 PROJECT_ROOT = os.path.dirname(BASE_DIR)
 WEB_DIR = os.path.join(PROJECT_ROOT, "build", "web")
@@ -1676,7 +1676,6 @@ def get_room_detailed(room_id: str, user: sqlite3.Row = Depends(require_current_
         "lock_status": bool(r["lock_status"]),
         "lock_info": bool(r["lock_info"]),
         "lock_layout": bool(r["lock_layout"]),
-        "default_alert_limit_seconds": r["default_alert_limit_seconds"],
         "active_session": session_data,
         "created_at": r["created_at"],
         "updated_at": r["updated_at"]
