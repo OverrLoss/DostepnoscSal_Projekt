@@ -26,8 +26,8 @@ def _load_app_version() -> dict:
         except Exception:  # noqa: BLE001, S112
             continue
     return {
-        "versionCode": 38,
-        "versionName": "1.3.33",
+        "versionCode": 39,
+        "versionName": "1.3.34",
         "releaseNotes": "Nowa wersja jest dostępna.",
         "apkUrl": None,
         "apkSize": None,

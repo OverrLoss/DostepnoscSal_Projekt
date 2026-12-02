@@ -2,6 +2,11 @@
 
 Wpisy w sekcji bieżącej wersji opisują zmiany wprowadzone bez podnoszenia numeru wersji. Dopisuj nowe pozycje, nigdy nie usuwaj ani nie nadpisuj istniejących. Przed commitem i przed wydaniem sprawdź `git log <ostatni tag>..HEAD` i uzupełnij brakujące wpisy — także zmiany innych kontrybutorów. Notatki Release powstają z tej sekcji.
 
+## 1.3.34
+
+- Naprawa: biały ekran SPA po wydaniu 1.3.33. Cloudflare cache'ował odpowiedź fallbackową JSON pod `/main.dart.js` (`cf-cache-status: HIT`) z czasów błędnych ścieżek — fallback zwraca teraz nagłówki `no-cache/no-store`.
+- Wydawanie: `build_and_deploy.py` wpisuje wersjonowany `mainJsPath: main.dart.js?v=<versionCode>` do `flutter_bootstrap.js`, więc każdy Release pobiera nowy plik z pominięciem cache.
+
 ## 1.3.33
 
 - Naprawa: po przeniesieniu `database.py` do `server/db/` ścieżki oparte o `__file__` wskazywały na `server/` zamiast katalogu projektu. `WEB_DIR` prowadził do `server/build/web`, przez co strona główna zwracała komunikat API zamiast SPA — przywrócono poprawne `BASE_DIR`, `PROJECT_ROOT`, `WEB_DIR`, `DB_PATH` i `APP_VERSION_FILE`.

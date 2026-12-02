@@ -1,9 +1,9 @@
 {
-  "versionCode": 38,
-  "versionName": "1.3.33",
+  "versionCode": 39,
+  "versionName": "1.3.34",
   "apkSize": 56910518,
-  "apkUrl": "https://sale.pwojtaszek.5g.in/DostepnoscSal.apk?v=38",
-  "releaseNotes": "Naprawa ścieżek SPA po przeniesieniu modułu bazy do server/db/.",
-  "builtAt": "2026-12-02T10:50:20Z",
+  "apkUrl": "https://sale.pwojtaszek.5g.in/DostepnoscSal.apk?v=39",
+  "releaseNotes": "Naprawa białego ekranu SPA spowodowanego cache fallbacku JSON w Cloudflare.",
+  "builtAt": "2026-12-02T11:38:53Z",
   "build": ""
 }
