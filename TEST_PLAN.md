@@ -4,10 +4,10 @@ Dokument przeznaczony dla osoby wykonującej testy przed wydaniem nowej wersji. 
 
 ## 0. Przygotowanie stanowiska
 
-- [ ] Odnotuj wersję aplikacji z ekranu głównego i z `pubspec.yaml` (`1.3.30+35`), wersje firmware (CYD `1.3.9`, ESP8266 `1.3.11`) oraz numer tagu Git.
+- [ ] Odnotuj wersję aplikacji z ekranu głównego i z `pubspec.yaml` (`1.3.31+36`), wersje firmware (CYD `1.3.9`, ESP8266 `1.3.11`) oraz numer tagu Git.
 - [ ] Uruchom backend poleceniem `python server/sync_server.py` i potwierdź dostęp do `http://localhost:8081/docs` oraz `http://localhost:8081/`.
 - [ ] Przygotuj konta: `admin`, operator z przypisaną salą i dostęp do widoku gościa (przeglądarka bez tokenu).
-- [ ] Zrób kopię bazy przed testami mutującymi. `python server/test_contract.py` sam używa tymczasowej bazy; nie uruchamiaj testów mutujących na bazie produkcyjnej.
+- [ ] Zrób kopię bazy przed testami mutującymi. `python -m unittest server.tests.test_contract` sam używa tymczasowej bazy; nie uruchamiaj testów mutujących na bazie produkcyjnej.
 - [ ] Przygotuj co najmniej dwa klientów jednocześnie (na przykład dwie karty przeglądarki albo przeglądarka i telefon), aby sprawdzić aktualizacje na żywo.
 - [ ] Narzędzia pomocnicze: przeglądarka z konsolą, telefon z APK, opcjonalnie `curl` lub `Invoke-RestMethod` do wywołań API.
 
@@ -144,10 +144,10 @@ Wyniki wpisuj w tabelę na końcu pliku albo w osobny arkusz: identyfikator scen
 
 | ID | Scenariusz | Oczekiwany wynik |
 |---|---|---|
-| REL-01 | Otwórz dialog diagnostyki z menu ekranu sal | Raport zawiera platformę, wersję `1.3.30+35`, ping `/api/v1/health`, liczbę sal i dane `/api/service-info` |
+| REL-01 | Otwórz dialog diagnostyki z menu ekranu sal | Raport zawiera platformę, wersję `1.3.31+36`, ping `/api/v1/health`, liczbę sal i dane `/api/service-info` |
 | REL-02 | Skopiuj raport diagnostyczny | Schowek zawiera poprawny JSON |
-| REL-03 | Porównaj wersje we wszystkich miejscach z `AGENTS.md` | `pubspec.yaml`, `app_update_service.dart`, `diagnostics_service.dart`, nagłówek `room_main_screen.dart`, fallback w `sync_server.py`, `deploy_apk.py` i `app_version.json` są spójne |
-| REL-04 | Sprawdź tag i Release na GitHubie | Dla wersji istnieje annotowany tag `vX.Y.Z` i Release z plikiem APK |
+| REL-03 | Porównaj wersje we wszystkich miejscach z `AGENTS.md` | `pubspec.yaml`, `app_update_service.dart`, `diagnostics_service.dart`, nagłówek `room_main_screen.dart`, fallback w `server/db/database.py`, `deploy_apk.py` i `app_version.json` są spójne |
+| REL-04 | Sprawdź tag i Release na GitHubie | Dla wersji istnieje annotowany tag `vX.Y.Z` i Release z APK, SPA i firmware |
 | REL-05 | Sprawdź zawartość repozytorium | Brak `.cloudflared/`, tokenów, `*.apk`, `*.bin`, `*.db` i `__pycache__/` w Git |
 
 ### Przydział sal dla oprowadzających (API)
@@ -197,7 +197,7 @@ Kod to 6 znaków (cyfry `2-9` i litery `A-Z` bez `I`/`O`), stabilny do momentu r
 | QR-11 | W zakładce Przypisanie zmień salę i typ urządzenia (`controller`/`kiosk`/`display`) | Przypisanie i typ zapisane, dashboard odświeżony |
 | QR-12 | W zakładce Token i operator wygeneruj nowy token i nowy kod | Wartości pokazane jednorazowo; stare przestają działać; audyt zawiera rotacje |
 | QR-13 | W zakładce Audyt sprawdź historię urządzenia | Wpisy `device_registered`, `device_resolved`, `device_updated`, rotacje — bez surowych tokenów i kodów |
-| QR-14 | Uruchom `python -m py_compile server/sync_server.py build_and_deploy.py` oraz test API na tymczasowej bazie przez `DB_PATH` | Brak błędów składni; testy nie modyfikują `server/rooms_backend.db` |
+| QR-14 | Uruchom `python -m py_compile server/sync_server.py server/core/*.py server/db/*.py server/routes/*.py build_and_deploy.py` oraz `python -m unittest server.tests.*` na tymczasowej bazie przez `DB_PATH` | Brak błędów składni; testy nie modyfikują `server/rooms_backend.db` |
 | QR-15 | Wywołaj `POST /api/v1/public/devices/claim` dwukrotnie z tym samym `client_id`, a potem rotuj kod w terminalu i odczytaj `GET /public/devices/{client_id}/code` | Ponowny claim zwraca ten sam kod; po rotacji endpoint zwraca nowy kod, a TV odświeża go w ciągu 30 s |
 
 ---

@@ -1,10 +1,10 @@
 # Plan Rozwoju Projektu (Roadmap)
 
-Dokument opisuje stan na wersję **1.3.30 (build 35)** oraz kierunki dalszego rozwoju. Szczegóły bieżącego kontraktu API znajdują się w [`API_REFERENCE.md`](API_REFERENCE.md), a scenariusze weryfikacji w [`TEST_PLAN.md`](TEST_PLAN.md).
+Dokument opisuje stan na wersję **1.3.31 (build 36)** oraz kierunki dalszego rozwoju. Szczegóły bieżącego kontraktu API znajdują się w [`API_REFERENCE.md`](API_REFERENCE.md), a scenariusze weryfikacji w [`TEST_PLAN.md`](TEST_PLAN.md).
 
 ---
 
-## 1. Aktualny stan (wersja 1.3.30) — zrealizowane
+## 1. Aktualny stan (wersja 1.3.31) — zrealizowane
 
 - [x] **Wektorowy plan pięter** z rzeczywistych rzutów SVG (`rzut-parteru-mapa.svg`, `rzut-pietra-mapa.svg`) i autoskalowaniem do ekranu.
 - [x] **Garaż podziemny** powiązany z parterem, wspólne zapytania z filtrem `floor=Parter`.
@@ -18,8 +18,8 @@ Dokument opisuje stan na wersję **1.3.30 (build 35)** oraz kierunki dalszego ro
 - [x] **Auto-discovery serwera** w LAN przez UDP 8082 z weryfikacją przez `/api/v1/health`.
 - [x] **Aktualizacje OTA** aplikacji Android (APK z `app_version.json`) oraz firmware CYD `1.3.9` i ESP8266 `1.3.11`.
 - [x] **Węzły IoT** ESP32 CYD z ekranem dotykowym i ESP8266 z dwukolorowymi diodami.
-- [x] **Serwer produkcyjny na prywatnym serwerze** z automatyczną aktualizacją po nowym tagu; domena przez tunel Cloudflare.
-- [x] **Wersjonowanie** tagami `vX.Y.Z`, wydania GitHub Release z plikiem APK.
+- [x] **Serwer produkcyjny na prywatnym serwerze** z automatyczną aktualizacją po nowym Release; domena przez tunel Cloudflare.
+- [x] **Wersjonowanie** tagami `vX.Y.Z`, wydania GitHub Release z APK, SPA i firmware.
 - [x] **Dokumentacja zgodna z kodem**: `README.md`, `DEVELOPER_GUIDE.md`, `API_REFERENCE.md`, `TEST_PLAN.md`.
 
 ---
@@ -40,9 +40,9 @@ ESP32 z wyświetlaczem e-Ink 2.9" lub 4.2", pokazujący nazwę wydarzenia, prowa
 
 ### 2.4. Testy automatyczne i izolacja bazy
 
-- Umożliwić konfigurację `DB_PATH` przez zmienną środowiskową, aby `server/test_contract.py` nie pracował na produkcyjnej bazie (obecnie ścieżka jest na sztywno `server/rooms_backend.db`).
+- [x] Konfiguracja `DB_PATH` przez zmienną środowiskową jest dostępna; testy kontraktowe w `server/tests/` używają tymczasowej bazy.
 - Rozszerzyć `test/widget_test.dart` o testy widgetów i integrację REST/WS z użyciem `TestClient`.
-- Wykonać scenariusze z [`TEST_PLAN.md`](TEST_PLAN.md) przed każdym tagiem wydania.
+- Wykonać scenariusze z [`TEST_PLAN.md`](TEST_PLAN.md) przed każdym Release.
 
 ### 2.5. Twardnienie bezpieczeństwa
 

@@ -115,14 +115,14 @@ Gotowy plik: `build/app/outputs/flutter-apk/app-release.apk`. Skrypt `build_and_
 
 Przed publikacją zwiększ numer w:
 
-- `pubspec.yaml` (`version: 1.3.30+35`),
+- `pubspec.yaml` (`version: 1.3.31+36`),
 - `lib/services/app_update_service.dart` (wersja lokalna Web),
 - `lib/services/diagnostics_service.dart`,
 - `lib/screens/room_main_screen.dart` (nagłówek),
-- `server/sync_server.py` (awaryjne metadane `/api/app-version`),
+- `server/db/database.py` (awaryjne metadane `/api/app-version`),
 - `server/deploy_apk.py` (wartości domyślne wdrożenia).
 
-Następnie uruchom `python build_and_deploy.py`, który wygeneruje `server/app_version.json` z nowym numerem i rozmiarem APK. Plik zapisywany jest w UTF-8 bez BOM; modyfikuj go z Pythona lub przez ten skrypt. Po wdrożeniu utwórz annotowany tag `vX.Y.Z`, wypchnij go i opublikuj Release z APK zgodnie z [`AGENTS.md`](AGENTS.md).
+Następnie uruchom `python build_and_deploy.py`, który wygeneruje `server/app_version.json` z nowym numerem i rozmiarem APK. Plik zapisywany jest w UTF-8 bez BOM; modyfikuj go z Pythona lub przez ten skrypt. Po wdrożeniu utwórz annotowany tag `vX.Y.Z`, wypchnij go i opublikuj Release z APK, SPA i firmware zgodnie z [`AGENTS.md`](AGENTS.md).
 
 ---
 
@@ -159,7 +159,7 @@ Wersje firmware: CYD **1.3.9**, ESP8266 **1.3.11**. Po zmianie firmware zbuduj b
 2. **Web kontra mobilne.** Nie importuj `dart:io` w plikach współdzielonych z Webem. Używaj conditional exports, np. `network_discovery_io.dart` i `network_discovery_web.dart`.
 3. **Skala planu.** Geometria sal jest relatywna do płótna `360.0 x 520.0` px i skaluje się automatycznie. Zmieniając rzuty, zachowaj te proporcje.
 4. **Ścieżki.** Używaj `%~dp0`, `$PSScriptRoot`, `os.path.dirname(__file__)` oraz `ANDROID_HOME`/`LOCALAPPDATA`. Zakaz sztywnych `C:\...` i plików poza folderem projektu.
-5. **Baza testowa.** `DB_PATH` w `server/sync_server.py` domyślnie wskazuje `server/rooms_backend.db`, ale jest nadpisywalne zmienną środowiskową. Testy mutujące uruchamia się na tymczasowej bazie, nigdy na produkcyjnej.
+5. **Baza testowa.** `DB_PATH` w `server/db/database.py` domyślnie wskazuje `server/rooms_backend.db`, ale jest nadpisywalne zmienną środowiskową. Testy mutujące uruchamia się na tymczasowej bazie, nigdy na produkcyjnej.
 6. **Brak modułów pobocznych.** Widok sal jest jedynym ekranem aplikacji; nieużywane moduły pogodowe, kontaktowe i gra w węża zostały usunięte razem z niepotrzebnymi zależnościami i uprawnieniami.
 7. **Kod identyfikacyjny urządzenia.** Każdy wpis w `devices` ma 6-znakowy kod (`pair_code_hint`, hash w `pair_code_hash`) i typ (`controller`/`kiosk`/`display`). Kod jest wyświetlany w trybie TV i w panelu sterowników; administrator ustawia kod tego urządzenia przyciskiem w nagłówku i wpisuje kody w dashboardzie (`POST /api/v1/admin/devices/resolve`). Kod nie jest tokenem uwierzytelniającym — zarządzanie zawsze wymaga roli `admin`. Konfigurowalna zmienna `DB_PATH` pozwala uruchamiać testy API na tymczasowej bazie.
 
@@ -170,7 +170,7 @@ Wersje firmware: CYD **1.3.9**, ESP8266 **1.3.11**. Po zmianie firmware zbuduj b
 ```bash
 flutter analyze
 flutter test
-python -m py_compile server/sync_server.py build_and_deploy.py
+python -m py_compile server/sync_server.py server/core/*.py server/db/*.py server/routes/*.py build_and_deploy.py
 ```
 
-Testy kontraktu API (`python server/test_contract.py`) wymagają zależności z `requirements.txt`. Korzystają ze ścieżki bazy zapisanej na sztywno w `sync_server.py`, więc przed ich uruchomieniem odizoluj bazę. Testy akceptacyjne wykonuje się manualnie według [`TEST_PLAN.md`](TEST_PLAN.md).
+Testy kontraktu API (`python -m unittest server.tests.test_contract` i pozostałe moduły `server/tests/`) wymagają zależności z `requirements.txt`. Używają `DB_PATH`, więc przed ich uruchomieniem odizoluj bazę. Testy akceptacyjne wykonuje się manualnie według [`TEST_PLAN.md`](TEST_PLAN.md).

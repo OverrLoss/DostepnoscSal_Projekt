@@ -17,7 +17,7 @@ Język pracy: polski.
 - Ścieżki relatywne/dynamiczne: `%~dp0`, `$PSScriptRoot`, `os.path.dirname(__file__)`, `ANDROID_HOME`/`LOCALAPPDATA`.
 - Zakaz sztywnych `C:\...` i plików poza folderem projektu.
 - Domena publiczna: `https://sale.pwojtaszek.5g.in` — ruch obsługuje tunel Cloudflare na prywatnym serwerze. Konfiguracja poza repozytorium.
-- Serwer produkcyjny działa na prywatnym serwerze i jest aktualizowany automatycznie po nowym tagu/wersji.
+- Serwer produkcyjny działa na prywatnym serwerze i jest aktualizowany automatycznie po nowym Release.
 - Nigdy nie commituj: `.cloudflared/`, tokenu, `*.apk`, `*.bin`, `*.db`, `__pycache__/`.
 
 ## Uruchamianie
@@ -28,7 +28,7 @@ Język pracy: polski.
 
 ## Spójność wersji
 
-- Aplikacja: `pubspec.yaml`, `lib/services/app_update_service.dart`, `lib/services/diagnostics_service.dart`, nagłówek w `lib/screens/room_main_screen.dart`, fallback w `server/sync_server.py`, monity w `server/deploy_apk.py`.
+- Aplikacja: `pubspec.yaml`, `lib/services/app_update_service.dart`, `lib/services/diagnostics_service.dart`, nagłówek w `lib/screens/room_main_screen.dart`, fallback w `server/db/database.py`, monity w `server/deploy_apk.py`.
 - `server/app_version.json` modyfikuj z Pythona lub przez `build_and_deploy.py`; UTF-8 bez BOM.
 - Firmware CYD `1.3.9`: `CYD_FIRMWARE_VERSION` w `.ino`, `/api/v1/cyd-version`, `fw_ver` w `/api/v1/device/state`.
 - Firmware ESP8266 `1.3.11`: stała w `.ino` i endpointy wersji w serwerze.
