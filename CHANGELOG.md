@@ -2,6 +2,14 @@
 
 Wpisy w sekcji bieżącej wersji opisują zmiany wprowadzone bez podnoszenia numeru wersji. Dopisuj nowe pozycje, nigdy nie usuwaj ani nie nadpisuj istniejących. Przed commitem i przed wydaniem sprawdź `git log <ostatni tag>..HEAD` i uzupełnij brakujące wpisy — także zmiany innych kontrybutorów. Notatki Release powstają z tej sekcji.
 
+## 1.3.32
+
+- Geometria: sala 107 (`room-1-29`) połączona z poligonem `room-1-31` — zamiast kształtu litery L z wycięciem sala ma teraz pełny prostokąt. `room-1-31` usunięty z rzutu i oznaczony jako poligon usunięty, żeby nie powstawała osobna pusta sala.
+- Refaktor serwera: moduły `server/core/`, `server/db/`, `server/routes/`, `server/tests/`; `server/sync_server.py` pozostaje punktem wejścia i eksportuje `app`, `get_db_direct`, `init_db`.
+- CI: poprawiona lista `py_compile` po podziale serwera i zasada sprawdzania wyniku workflow po każdym pushu/PR.
+- Dokumentacja: `README.md`, przewodnik deweloperski, plan testów, dokumentacja API i roadmapa zaktualizowane do nowej struktury i wersji.
+- Zasady repozytorium: limity długości plików i podział na moduły domenowe w `AGENTS.md`.
+
 ## 1.3.31
 
 - Refaktor serwera: `server/sync_server.py` rozbity na shim aplikacji i moduły domenowe (`database.py`, `db_init.py`, `db_schema.py`, `db_migrations.py`, `db_seed.py`, `deps.py`, `realtime.py`, `device_helpers.py`, `schemas.py`, `utils.py`).

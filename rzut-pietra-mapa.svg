@@ -41,9 +41,8 @@
 
 
 <clipPath id="c1_28"><path d="M0.3 331.7L135.7 331.7L135.7 380.8L0.3 380.8L0.3 331.7Z"/></clipPath>
-<clipPath id="c1_29"><path d="M115.3 382.9L137.2 382.9L137.2 404.2L131.4 404.2L131.4 411.1L115.3 411.1Z"/></clipPath>
+<clipPath id="c1_29"><path d="M115.3 382.9L137.2 382.9L137.2 411.1L115.3 411.1Z"/></clipPath>
 
-<clipPath id="c1_31"><path d="M131.8 404.8L137.2 404.8L137.2 410.9L131.8 410.9L131.8 404.8Z"/></clipPath>
 <clipPath id="c1_32"><path d="M0.1 382.9L114.8 382.9L114.8 411.7L137.2 411.7L137.2 432.4L0.1 432.4L0.1 382.9Z"/></clipPath>
 <clipPath id="c1_33"><path d="M0.1 434.0L89.9 434.0L89.9 483.2L0.1 483.2Z"/></clipPath>
 
@@ -97,9 +96,8 @@
 
 
 <path id="room-1-28" class="room" fill="#fff" fill-rule="evenodd" d="M0.3 331.7L135.7 331.7L135.7 380.8L0.3 380.8L0.3 331.7Z"></path>
-<path id="room-1-29" class="room" fill="#fff" fill-rule="evenodd" d="M115.3 382.9L137.2 382.9L137.2 404.2L131.4 404.2L131.4 411.1L115.3 411.1Z"></path>
+<path id="room-1-29" class="room" fill="#fff" fill-rule="evenodd" d="M115.3 382.9L137.2 382.9L137.2 411.1L115.3 411.1Z"></path>
 
-<path id="room-1-31" class="room" fill="#fff" fill-rule="evenodd" d="M131.8 404.8L137.2 404.8L137.2 410.9L131.8 410.9L131.8 404.8Z"></path>
 <path id="room-1-32" class="room" fill="#fff" fill-rule="evenodd" d="M0.1 382.9L114.8 382.9L114.8 411.7L137.2 411.7L137.2 432.4L0.1 432.4L0.1 382.9Z"></path>
 <path id="room-1-33" class="room" fill="#fff" fill-rule="evenodd" d="M0.1 434.0L89.9 434.0L89.9 483.2L0.1 483.2Z"></path>
 

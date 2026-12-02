@@ -1,9 +1,9 @@
 {
-  "versionCode": 36,
-  "versionName": "1.3.31",
-  "apkSize": 56910514,
-  "apkUrl": "https://sale.pwojtaszek.5g.in/DostepnoscSal.apk?v=36",
-  "releaseNotes": "Refaktor serwera: podział sync_server.py na moduły, routery i warstwy DB; brak zmian w zachowaniu API.",
-  "builtAt": "2026-12-01T22:45:53Z",
+  "versionCode": 37,
+  "versionName": "1.3.32",
+  "apkSize": 56910518,
+  "apkUrl": "https://sale.pwojtaszek.5g.in/DostepnoscSal.apk?v=37",
+  "releaseNotes": "Połączenie sali 107 z room-1-31 oraz porządki w strukturze serwera.",
+  "builtAt": "2026-12-02T10:29:17Z",
   "build": ""
 }

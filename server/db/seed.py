@@ -95,7 +95,7 @@ SVG_ASSIGNED = {
     },
 }
 SVG_REMOVED = {"room-1-11", "room-1-15", "room-1-21", "room-1-22", "room-1-23",
-               "room-1-26", "room-1-27", "room-1-30", "room-0-47", "room-0-51",
+               "room-1-26", "room-1-27", "room-1-30", "room-1-31", "room-0-47", "room-0-51",
                "room-1-06", "room-1-08", "room-1-16", "room-1-18", "room-1-34", "room-1-35",
                "room-1-36", "room-1-37", "room-1-41", "room-1-48", "room-1-50",
                "room-1-52", "room-1-53", "room-1-54",
