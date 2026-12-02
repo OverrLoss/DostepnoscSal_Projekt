@@ -2,6 +2,11 @@
 
 Wpisy w sekcji bieżącej wersji opisują zmiany wprowadzone bez podnoszenia numeru wersji. Dopisuj nowe pozycje, nigdy nie usuwaj ani nie nadpisuj istniejących. Przed commitem i przed wydaniem sprawdź `git log <ostatni tag>..HEAD` i uzupełnij brakujące wpisy — także zmiany innych kontrybutorów. Notatki Release powstają z tej sekcji.
 
+## 1.3.33
+
+- Naprawa: po przeniesieniu `database.py` do `server/db/` ścieżki oparte o `__file__` wskazywały na `server/` zamiast katalogu projektu. `WEB_DIR` prowadził do `server/build/web`, przez co strona główna zwracała komunikat API zamiast SPA — przywrócono poprawne `BASE_DIR`, `PROJECT_ROOT`, `WEB_DIR`, `DB_PATH` i `APP_VERSION_FILE`.
+- Zasady repozytorium: zmiany są testowane lokalnie i commitowane automatycznie; o podniesieniu wersji i Releaseu decyduje człowiek.
+
 ## 1.3.32
 
 - Geometria: sala 107 (`room-1-29`) połączona z poligonem `room-1-31` — zamiast kształtu litery L z wycięciem sala ma teraz pełny prostokąt. `room-1-31` usunięty z rzutu i oznaczony jako poligon usunięty, żeby nie powstawała osobna pusta sala.
