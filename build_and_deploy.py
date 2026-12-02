@@ -188,6 +188,18 @@ def package_web(version_name, version_code):
         if patched != s:
             with open(p, "w", encoding="utf-8", newline="") as f:
                 f.write(patched)
+    index = os.path.join(WEB_DIR, "index.html")
+    if os.path.isfile(index):
+        with open(index, encoding="utf-8") as f:
+            s = f.read()
+        patched = re.sub(
+            r'flutter_bootstrap\.js(?:\?v=\d+)?',
+            f'flutter_bootstrap.js?v={version_code}',
+            s,
+        )
+        if patched != s:
+            with open(index, "w", encoding="utf-8", newline="") as f:
+                f.write(patched)
     dest = os.path.join(PROJECT_ROOT, f"web_v{version_name}.zip")
     with zipfile.ZipFile(dest, "w", zipfile.ZIP_DEFLATED) as zf:
         for base, _, files in os.walk(WEB_DIR):
