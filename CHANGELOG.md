@@ -2,6 +2,11 @@
 
 Wpisy w sekcji bieżącej wersji opisują zmiany wprowadzone bez podnoszenia numeru wersji. Dopisuj nowe pozycje, nigdy nie usuwaj ani nie nadpisuj istniejących. Przed commitem i przed wydaniem sprawdź `git log <ostatni tag>..HEAD` i uzupełnij brakujące wpisy — także zmiany innych kontrybutorów. Notatki Release powstają z tej sekcji.
 
+## 1.3.35
+
+- Naprawa: `build_and_deploy.py` wersjonuje również adres `flutter_bootstrap.js?v=<versionCode>` w `index.html`, więc przeglądarka pobiera świeży bootstrap z nowym `mainJsPath` zamiast trzymać starszy plik z cache.
+- Weryfikacja lokalna: przeglądarka ładuje `main.dart.js?v=40` i `flutter_bootstrap.js?v=40`, brak błędów konsoli, mapa renderuje się poprawnie.
+
 ## 1.3.34
 
 - Naprawa: biały ekran SPA po wydaniu 1.3.33. Cloudflare cache'ował odpowiedź fallbackową JSON pod `/main.dart.js` (`cf-cache-status: HIT`) z czasów błędnych ścieżek — fallback zwraca teraz nagłówki `no-cache/no-store`.
