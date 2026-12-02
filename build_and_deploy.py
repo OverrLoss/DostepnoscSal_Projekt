@@ -168,10 +168,26 @@ def distribute_apk(version_name, version_code):
     return apk_size
 
 
-def package_web(version_name):
+def package_web(version_name, version_code):
     """Pakuje SPA do assetu Release — serwer na Proxmox aktualizuje z niego build/web."""
     if not os.path.isdir(WEB_DIR):
         return
+    # Wymuś nowy URL main.dart.js przy każdym wydaniu — Cloudflare trzyma stare
+    # odpowiedzi fallbackowe dla nieoznaczonego pliku.
+    for name in ("flutter_bootstrap.js", "flutter.js"):
+        p = os.path.join(WEB_DIR, name)
+        if not os.path.isfile(p):
+            continue
+        with open(p, encoding="utf-8") as f:
+            s = f.read()
+        patched = re.sub(
+            r'"mainJsPath":"main\.dart\.js(\?v=\d+)?"',
+            f'"mainJsPath":"main.dart.js?v={version_code}"',
+            s,
+        )
+        if patched != s:
+            with open(p, "w", encoding="utf-8", newline="") as f:
+                f.write(patched)
     dest = os.path.join(PROJECT_ROOT, f"web_v{version_name}.zip")
     with zipfile.ZipFile(dest, "w", zipfile.ZIP_DEFLATED) as zf:
         for base, _, files in os.walk(WEB_DIR):
@@ -200,7 +216,7 @@ def main():
     if not args.skip_build:
         if build_web:
             run(["flutter", "build", "web", "--release"])
-            package_web(version_name)
+            package_web(version_name, version_code)
 
         if build_apk:
             run(["flutter", "build", "apk", "--release"])

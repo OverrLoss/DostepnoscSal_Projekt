@@ -258,5 +258,8 @@ def serve_web_spa(full_path: str):
     index_path = os.path.join(WEB_DIR, "index.html")
     if os.path.isfile(index_path):
         return FileResponse(index_path, headers=no_cache_headers)
-    return {"message": "DostępnośćSal API działa. Otwórz /docs aby zobaczyć dokumentację Swagger."}
+    return JSONResponse(
+        {"message": "DostępnośćSal API działa. Otwórz /docs aby zobaczyć dokumentację Swagger."},
+        headers=no_cache_headers,
+    )
 
