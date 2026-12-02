@@ -5,8 +5,10 @@ import json
 import os
 import sqlite3
 
-BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-PROJECT_ROOT = os.path.dirname(BASE_DIR)
+SERVER_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+PROJECT_ROOT = os.path.dirname(SERVER_DIR)
+# Nazwa BASE_DIR zachowana dla kompatybilności: wskazuje katalog server/.
+BASE_DIR = SERVER_DIR
 WEB_DIR = os.path.join(PROJECT_ROOT, "build", "web")
 DB_PATH = os.environ.get("DB_PATH") or os.path.join(BASE_DIR, "rooms_backend.db")
 APP_VERSION_FILE = os.path.join(BASE_DIR, "app_version.json")

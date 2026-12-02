@@ -6,7 +6,8 @@ Język pracy: polski.
 
 - Gałąź `main`. Autor commitów: `OverrLoss <119266256+OverrLoss@users.noreply.github.com>` lub inny kontrybutor w zależności od zalowgowanego konta lub pytaj się użytkownika przed commit.
 - Zakaz dopisków o agentach/AI i znaczników `Co-authored-by` w commitach.
-- Nie commituj i nie podnoś wersji dopóki człowiek nie zatwierdzi zmiany — dotyczy wszystkich zmian, szczególnie geometrii mapy i sal. Najpierw pokaż efekt (dane, API, wizualnie), poczekaj na akceptację, dopiero potem jeden commit i jedna wersja. Nie łącz wielu prób i poprawek w osobne commity/tagi.
+- Wykonuj zmiany i testuj je lokalnie; po pozytywnej weryfikacji komituj automatycznie na `main`, jeden commit na zmianę. Nie łącz wielu prób i poprawek w osobne commity/tagi.
+- Podniesienie wersji, tag i Release wymagają każdorazowej zgody człowieka — zapytaj przed bumpem, nie zakładaj automatycznie. Geometrię mapy/sal nadal pokaż w danych/API/wizualnie przed wydaniem.
 - Po każdym podniesieniu wersji utwórz annotowany tag `vX.Y.Z` na commicie z nową wersją, wypchnij go (`git push origin --tags`) i opublikuj GitHub Release z plikiem APK jako assetem. Tagi są punktami powrotu: `git checkout vX.Y.Z`. Przed wdrożeniem sprawdź, że tag i release dla wersji istnieją.
 - Wydanie wykonuj przez `release_assets.ps1 -Tag vX.Y.Z` (bez `-Notes`): notatki bierze z sekcji bieżącej wersji w `CHANGELOG.md`, wrzuca APK oraz `web_vX.Y.Z.zip` (SPA). Serwer produkcyjny pobiera oba z Release — bez tego interfejs WWW nie zaktualizuje się przy nowej wersji.
 - Zmiany w ramach jednej wersji zapisuj w `CHANGELOG.md` w sekcji bieżącego numeru; przed commitem i przed wydaniem sprawdź `git log <ostatni tag>..HEAD` oraz ten plik i dopisz brakujące pozycje, także zmiany innych kontrybutorów. Nigdy nie nadpisuj istniejących wpisów ani nie zastępuj notatek Release pojedynczym opisem ostatniej zmiany. Numeru wersji nie zmieniaj bez zatwierdzenia przez człowieka.
