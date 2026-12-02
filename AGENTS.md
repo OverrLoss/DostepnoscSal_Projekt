@@ -43,7 +43,7 @@ Język pracy: polski.
 
 ## Testy
 
-- `flutter analyze`, `flutter test`, `python -m py_compile server/sync_server.py build_and_deploy.py`.
+- `flutter analyze`, `flutter test`, `python -m py_compile` dla modułów serwera z `.github/workflows/ci.yml` oraz `build_and_deploy.py`.
 - Testy API wykonuj na tymczasowej bazie przez `DB_PATH`, nigdy na `server/rooms_backend.db`.
 - Po pushu/PR sprawdzaj wynik CI; jeśli run jest czerwony, diagnozuj przyczynę, napraw i doprowadź do zielonego wyniku.
 

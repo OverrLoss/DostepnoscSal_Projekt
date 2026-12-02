@@ -1,10 +1,10 @@
 # Dostępność Sal
 
-[![Flutter](https://img.shields.io/badge/Flutter-3.24%2B-02569B?logo=flutter&logoColor=white)](https://flutter.dev)
+[![Flutter](https://img.shields.io/badge/Flutter-3.47%2B-02569B?logo=flutter&logoColor=white)](https://flutter.dev)
 [![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](https://python.org)
 [![FastAPI](https://img.shields.io/badge/FastAPI-0.115%2B-009485?logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com)
 [![SQLite](https://img.shields.io/badge/SQLite-3-003B57?logo=sqlite&logoColor=white)](https://sqlite.org)
-[![Wersja](https://img.shields.io/badge/Wersja-1.3.30%20%2B35-brightgreen)](#wersjonowanie-i-powrót)
+[![Wersja](https://img.shields.io/badge/Wersja-1.3.31%20%2B36-brightgreen)](#wersjonowanie-i-powrót)
 
 System monitorowania i zarządzania dostępnością sal wykładowych, laboratoriów oraz stref specjalnych budynku Politechniki Rzeszowskiej. Łączy plan piętra w przeglądarce i aplikacji mobilnej, backend HTTP/WebSocket, bazę SQLite oraz kontrolery ESP32 CYD i ESP8266 przy salach.
 
@@ -28,15 +28,23 @@ System monitorowania i zarządzania dostępnością sal wykładowych, laboratori
 | Warstwa | Technologia | Lokalizacja |
 |---|---|---|
 | Aplikacja | Flutter / Dart (Android, Web) | `lib/` |
-| Backend | Python 3.10+, FastAPI, uvicorn, WebSocket | `server/sync_server.py` |
+| Backend | Python 3.10+ (CI: 3.13), FastAPI, uvicorn, WebSocket | `server/sync_server.py` (punkt wejścia), `server/core/`, `server/db/`, `server/routes/` |
 | Baza danych | SQLite | `server/rooms_backend.db` |
 | Web SPA | zbudowana aplikacja Flutter | `build/web/` |
 | IoT | ESP32 CYD, ESP8266 (Arduino C++) | `esp32_cyd/`, `esp8266_d1mini/` |
-| Produkcja | prywatny serwer z tunelem Cloudflare, autodeploy po nowym tagu | poza repozytorium |
+| Produkcja | prywatny serwer z tunelem Cloudflare, autodeploy po nowym Release | poza repozytorium |
 | Wdrożenie | Python + Flutter + arduino-cli | `build_and_deploy.py` |
 | Zależności Pythona | FastAPI, uvicorn, pydantic, httpx | `requirements.txt` |
 
 Serwer nasłuchuje na porcie **8081** (HTTP, WebSocket i Swagger) oraz **8082** (UDP discovery w sieci lokalnej).
+
+Struktura backendu:
+
+- `server/sync_server.py` — punkt wejścia: aplikacja FastAPI, middleware, startup, dołączenie routerów i UDP beacon.
+- `server/core/` — zależności autoryzacji, realtime/WebSocket, schematy Pydantic, narzędzia i helpery urządzeń.
+- `server/db/` — konfiguracja bazy, schemat, dane startowe, migracje i inicjalizacja.
+- `server/routes/` — endpointy REST/WebSocket podzielone tematycznie.
+- `server/tests/` — testy kontraktowe na tymczasowej bazie (`DB_PATH`).
 
 ## Szybki start
 
@@ -44,7 +52,7 @@ Serwer nasłuchuje na porcie **8081** (HTTP, WebSocket i Swagger) oraz **8082** 
 
 - Python 3.10+ w `PATH` (Windows do prac deweloperskich, Linux jako produkcja).
 - Zależności backendu z `requirements.txt`: `python -m pip install -r requirements.txt`.
-- Flutter SDK — tylko do przebudowy aplikacji.
+- Flutter SDK 3.47.5 (wersja przyjęta w CI) — tylko do przebudowy aplikacji.
 - `arduino-cli` i odpowiednie rdzenie — tylko do kompilacji firmware.
 
 ### Uruchomienie
@@ -67,7 +75,7 @@ Dostępne adresy:
 ## Konfiguracja i bezpieczeństwo
 
 - Domena `sale.pwojtaszek.5g.in` jest obsługiwana przez tunel Cloudflare; konfiguracja tunelu nie jest częścią repozytorium.
-- Zmienne środowiskowe backendu: `PORT` (domyślnie `8081`) i `SERVER_SECRET_KEY` (domyślnie losowy klucz przy każdym starcie). Ścieżka bazy jest stała: `server/rooms_backend.db`.
+- Zmienne środowiskowe backendu: `PORT` (domyślnie `8081`), `SERVER_SECRET_KEY` (domyślnie losowy klucz przy każdym starcie) oraz `DB_PATH` (domyślnie `server/rooms_backend.db`).
 - Konfiguracja serwera jest względna względem katalogu projektu; skrypty używają `%~dp0`, `$PSScriptRoot` i `__file__`.
 - Pliki `*.apk`, `*.bin`, `*.db` oraz konfiguracja tunelu są wykluczone z Git — nie trafiają do repozytorium.
 - Hasła kont demo (`admin`, operatorzy) i tokeny urządzeń przed wdrożeniem produkcyjnym należy zmienić.
@@ -78,7 +86,9 @@ Dostępne adresy:
 python -m pip install -r requirements.txt
 flutter analyze
 flutter test
-python -m py_compile server/sync_server.py build_and_deploy.py
+ruff check server
+python -m py_compile server/sync_server.py server/core/*.py server/db/*.py server/routes/*.py build_and_deploy.py server/deploy_apk.py server/e2e_smoke.py server/restore_backup.py
+python -m unittest server.tests.test_contract server.tests.test_guide_contract server.tests.test_device_display_contract server.tests.test_app_refresh_contract
 python build_and_deploy.py
 ```
 
@@ -95,14 +105,14 @@ Wersje firmware muszą być spójne w kodzie urządzenia i w endpointach serwera
 
 ## Wersjonowanie i powrót
 
-Każda wydana wersja ma annotowany tag `vX.Y.Z` oraz GitHub Release z plikiem APK. Aby wrócić do poprzedniej wersji:
+Każda wydana wersja ma annotowany tag `vX.Y.Z` oraz GitHub Release z APK, paczką SPA (`web_vX.Y.Z.zip`) i binarkami firmware. Aby wrócić do poprzedniej wersji:
 
 ```bash
 git tag -l
-git checkout v1.3.11
+git checkout v1.3.30
 ```
 
-Bieżąca wersja: **1.3.30 (build 35)**, firmware CYD **1.3.9**, ESP8266 **1.3.11**.
+Bieżąca wersja: **1.3.31 (build 36)**, firmware CYD **1.3.9**, ESP8266 **1.3.11**.
 
 ## Dokumentacja
 
@@ -119,7 +129,7 @@ Bieżąca wersja: **1.3.30 (build 35)**, firmware CYD **1.3.9**, ESP8266 **1.3.1
 
 Kod źródłowy jest wyłącznie na GitHub (`main`). Stały serwer działa na prywatnym serwerze z tunelem Cloudflare i obsługuje `https://sale.pwojtaszek.5g.in`. Repozytorium nie zawiera tokenów ani konfiguracji tunelu.
 
-Po opublikowaniu nowego tagu `vX.Y.Z` i Release z APK, serwer sam pobiera nową wersję z GitHub i restartuje backend. Baza danych, firmware'y i APK zostają lokalnie na serwerze. Aby sprawdzić wdrożoną wersję:
+Po opublikowaniu nowego tagu `vX.Y.Z` i Release z APK, SPA i firmware'ami, serwer sam pobiera nową wersję z GitHub i restartuje backend. Baza danych, firmware'y i APK zostają lokalnie na serwerze. Aby sprawdzić wdrożoną wersję:
 
 ```bash
 curl https://sale.pwojtaszek.5g.in/api/v1/app-version
