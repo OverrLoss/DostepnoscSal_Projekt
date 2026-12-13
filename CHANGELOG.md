@@ -4,6 +4,7 @@ Wpisy w sekcji bieżącej wersji opisują zmiany wprowadzone bez podnoszenia num
 
 ## 1.3.36 (do zatwierdzenia)
 
+- CI: Dependabot dla zależności Pythona, Fluttera i GitHub Actions (tygodniowe PR, bez automatycznego merge).
 - Dostępność: karty sal mają etykietę semantyczną (numer, nazwa, status, także blokada/przerwa/przekroczony czas) dla czytników ekranu.
 - Aplikacja: pojedyncze ładowanie danych (single-flight) i debounce wyszukiwania 300 ms — mniej zapytań sieciowych przy pollingu i zdarzeniach WebSocket.
 - Aplikacja: subskrypcje WebSocket są zapisywane i anulowane w `dispose` (`guide_screen`, `room_sync_service`) — koniec wycieków i podwójnych listenerów po reconnectach.
