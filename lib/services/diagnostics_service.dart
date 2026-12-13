@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io' show Platform;
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
+import '../app_config.dart';
 import 'room_sync_service.dart';
 import 'room_database_helper.dart';
 
@@ -70,7 +71,7 @@ class DiagnosticsService {
       },
       'sync_status': {
         'connection_state': RoomSyncService.instance.connectionState.name,
-        'server_url': RoomSyncService.instance.serverUrl.isEmpty ? 'https://sale.pwojtaszek.5g.in' : RoomSyncService.instance.serverUrl,
+        'server_url': RoomSyncService.instance.serverUrl.isEmpty ? AppConfig.defaultServerUrl : RoomSyncService.instance.serverUrl,
         'last_sync': RoomSyncService.instance.lastSyncTime?.toIso8601String() ?? 'Nigdy',
         'ping_success': pingSuccess,
         'ping_latency_ms': pingLatencyMs,

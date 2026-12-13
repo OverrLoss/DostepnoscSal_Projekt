@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
+import '../app_config.dart';
 import 'room_sync_service.dart';
 import 'app_update_downloader.dart';
 
@@ -80,7 +81,7 @@ class AppUpdateService {
 
       final serverBase = RoomSyncService.instance.serverUrl.isNotEmpty
           ? RoomSyncService.instance.serverUrl
-          : 'https://sale.pwojtaszek.5g.in';
+          : AppConfig.defaultServerUrl;
 
       // Add cache-buster to prevent any caching layer from serving stale response
       final ts = DateTime.now().millisecondsSinceEpoch;

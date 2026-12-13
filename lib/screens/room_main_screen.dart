@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
+import '../app_config.dart';
 import '../models/room_model.dart';
 import '../services/room_database_helper.dart';
 import '../services/room_sync_service.dart';
@@ -1140,7 +1141,7 @@ class _RoomMainScreenState extends State<RoomMainScreen> {
                     decoration: InputDecoration(
                       filled: true,
                       fillColor: const Color(0xFF000000),
-                      hintText: 'https://sale.pwojtaszek.5g.in',
+                      hintText: AppConfig.defaultServerUrl,
                       hintStyle: const TextStyle(color: Colors.white30),
                       border: OutlineInputBorder(borderRadius: BorderRadius.circular(5), borderSide: BorderSide.none),
                       contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
@@ -1180,9 +1181,9 @@ class _RoomMainScreenState extends State<RoomMainScreen> {
                       ActionChip(
                         avatar: const Icon(Icons.cloud, size: 14, color: AppColors.primary),
                         backgroundColor: const Color(0xFF2A2A2A),
-                        label: const Text('sale.pwojtaszek.5g.in', style: TextStyle(color: AppColors.primary, fontSize: 11)),
+                        label: const Text(AppConfig.defaultServerUrl, style: TextStyle(color: AppColors.primary, fontSize: 11)),
                         onPressed: () {
-                          serverController.text = 'https://sale.pwojtaszek.5g.in';
+                          serverController.text = AppConfig.defaultServerUrl;
                         },
                       ),
                       if (!kIsWeb || Uri.base.scheme != 'https')
@@ -1257,7 +1258,7 @@ class _RoomMainScreenState extends State<RoomMainScreen> {
                         ),
                         SizedBox(height: 6),
                         SelectableText(
-                          'https://sale.pwojtaszek.5g.in',
+                          AppConfig.defaultServerUrl,
                           style: TextStyle(color: AppColors.cyan, fontSize: 13, fontWeight: FontWeight.bold),
                         ),
                         SizedBox(height: 4),
@@ -1403,7 +1404,7 @@ class _RoomMainScreenState extends State<RoomMainScreen> {
   }
 
   Future<void> _downloadApk() async {
-    const apkUrl = 'https://sale.pwojtaszek.5g.in/DostepnoscSal.apk';
+    const apkUrl = AppConfig.apkUrl;
     try {
       final uri = Uri.parse(kIsWeb ? '/DostepnoscSal.apk' : apkUrl);
       final launched = await launchUrl(uri, mode: LaunchMode.externalApplication);

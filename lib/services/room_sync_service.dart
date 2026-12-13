@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:web_socket_channel/web_socket_channel.dart';
+import '../app_config.dart';
 import '../models/room_model.dart';
 import 'discovery/network_discovery.dart';
 import 'app_reload.dart';
@@ -20,7 +21,7 @@ class RoomSyncService {
   static final RoomSyncService instance = RoomSyncService._init();
   RoomSyncService._init();
 
-  static const String _defaultRemoteUrl = 'https://sale.pwojtaszek.5g.in';
+  static const String _defaultRemoteUrl = AppConfig.defaultServerUrl;
   static const String _prefKeyServerUrl = 'room_sync_server_url';
   static const String _prefKeyToken = 'room_sync_auth_token';
   static const String _prefKeyUser = 'room_sync_auth_user';
