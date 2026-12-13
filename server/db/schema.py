@@ -119,15 +119,15 @@ def _init_schema(cursor, conn):
         )
     """)
 
-    # Migracja rĂłl: CHECK w users trzeba przebudowaÄ‡, aby dodaÄ‡ rolÄ™ guide.
+    # Migracja ról: CHECK w users trzeba przebudować, aby dodać rolę guide.
     cursor.execute("SELECT sql FROM sqlite_master WHERE type='table' AND name='users'")
     users_sql_row = cursor.fetchone()
     users_sql = users_sql_row[0] if users_sql_row else ""
     if "'guide'" not in users_sql:
         print("[DB] Migrating users table to add 'guide' role...")
         conn.execute("PRAGMA foreign_keys = OFF")
-        # Nie zmieniamy nazwy starej tabeli: ALTER TABLE ... RENAME przepisaĹ‚by
-        # obce klucze w auth_tokens na users_old, ktĂłre potem znika.
+        # Nie zmieniamy nazwy starej tabeli: ALTER TABLE ... RENAME przepisałby
+        # obce klucze w auth_tokens na users_old, które potem znika.
         cursor.execute("""
             CREATE TABLE users_new (
                 id TEXT PRIMARY KEY,
@@ -230,12 +230,12 @@ def _init_schema(cursor, conn):
         CREATE UNIQUE INDEX IF NOT EXISTS idx_active_session_per_room
         ON occupancy_sessions(room_id) WHERE ended_at IS NULL
     """)
-    # Migracja: kto zajmuje salÄ™ (nick / nazwa wyĹ›wietlana)
+    # Migracja: kto zajmuje salę (nick / nazwa wyświetlana)
     try:
         cursor.execute("ALTER TABLE occupancy_sessions ADD COLUMN occupant_name TEXT")
     except sqlite3.OperationalError:
-        pass  # kolumna juĹĽ istnieje
-    # Migracja: przypisanie sali do oprowadzajÄ…cego (aktywna sesja)
+        pass  # kolumna już istnieje
+    # Migracja: przypisanie sali do oprowadzającego (aktywna sesja)
     try:
         cursor.execute("ALTER TABLE occupancy_sessions ADD COLUMN guide_id TEXT")
     except sqlite3.OperationalError:
@@ -244,13 +244,13 @@ def _init_schema(cursor, conn):
         CREATE UNIQUE INDEX IF NOT EXISTS idx_active_session_per_guide
         ON occupancy_sessions(guide_id) WHERE ended_at IS NULL AND guide_id IS NOT NULL
     """)
-    # Migracja: rozmiar grupy oprowadzajÄ…cego (oprowadzajÄ…cy nie jest liczony).
+    # Migracja: rozmiar grupy oprowadzającego (oprowadzający nie jest liczony).
     try:
         cursor.execute("ALTER TABLE occupancy_sessions ADD COLUMN group_size INTEGER")
     except sqlite3.OperationalError:
         pass
-    # Kilka grup moĹĽe wspĂłĹ‚dzieliÄ‡ salÄ™ w ramach jej pojemnoĹ›ci; sesje
-    # rÄ™czne/ESP pozostajÄ… wyĹ‚Ä…czne.
+    # Kilka grup może współdzielić salę w ramach jej pojemności; sesje
+    # ręczne/ESP pozostają wyłączne.
     cursor.execute("DROP INDEX IF EXISTS idx_active_session_per_room")
     cursor.execute("""
         CREATE UNIQUE INDEX idx_active_session_per_room
@@ -267,14 +267,14 @@ def _init_schema(cursor, conn):
             FOREIGN KEY (room_id) REFERENCES rooms(id) ON DELETE CASCADE
         )
     """)
-    # Migracja: rozmiar (skala) i obrĂłt sali na planie
+    # Migracja: rozmiar (skala) i obrót sali na planie
     for column in ("layout_scale REAL", "layout_angle REAL", "svg_id TEXT", "custom_path TEXT", "is_break INTEGER NOT NULL DEFAULT 0",
                    "lock_status INTEGER NOT NULL DEFAULT 0", "lock_info INTEGER NOT NULL DEFAULT 0",
                    "lock_layout INTEGER NOT NULL DEFAULT 0"):
         try:
             cursor.execute(f"ALTER TABLE rooms ADD COLUMN {column}")
         except sqlite3.OperationalError:
-            pass  # kolumna juĹĽ istnieje
+            pass  # kolumna już istnieje
 
     # 6. Alerts
     cursor.execute("""
@@ -315,8 +315,8 @@ def _init_schema(cursor, conn):
         )
     """)
 
-    # Naprawa baz utworzonych przez wczeĹ›niejszÄ… migracjÄ™ rĂłl: auth_tokens
-    # mogĹ‚o wskazywaÄ‡ na usuniÄ™tÄ… tabelÄ™ users_old, co dawaĹ‚o 500 przy logowaniu.
+    # Naprawa baz utworzonych przez wcześniejszą migrację ról: auth_tokens
+    # mogło wskazywać na usuniętą tabelę users_old, co dawało 500 przy logowaniu.
     if cursor.execute(
         "SELECT 1 FROM sqlite_master WHERE type='table' AND sql LIKE '%users_old%'"
     ).fetchone():

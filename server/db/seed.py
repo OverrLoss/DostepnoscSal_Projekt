@@ -42,38 +42,38 @@ def new_pair_code(cursor: sqlite3.Cursor) -> str:
     raise RuntimeError("Nie udało się wygenerować unikalnego kodu urządzenia.")
 
 INITIAL_ROOMS = [
-    {"number": "104", "name": "Gwiezdne Wojny", "floor": "PiÄ™tro", "category": "EXTRAS", "description": "Pokazy tematyczne Star Wars i robotyki kosmicznej", "capacity": 25, "posX": 70.0, "posY": 60.0},
-    {"number": "Aula 111", "name": "Aula 111", "floor": "PiÄ™tro", "category": "WykĹ‚adowa", "description": "Aula gĹ‚Ăłwna (I piÄ™tro)", "capacity": 150, "posX": 200.0, "posY": 60.0},
-    {"number": "Aula 101_102", "name": "Aula 101_102", "floor": "PiÄ™tro", "category": "WykĹ‚adowa", "description": "Sale 101 i 102 (Ĺ‚Ä…czone)", "capacity": 100, "posX": 70.0, "posY": 60.0},
-    {"number": "Aula 103_104", "name": "Aula 103_104", "floor": "PiÄ™tro", "category": "WykĹ‚adowa", "description": "Sale 103 i 104 (Ĺ‚Ä…czone)", "capacity": 100, "posX": 135.0, "posY": 60.0},
-    {"number": "112", "name": "Druk 3D", "floor": "PiÄ™tro", "category": "Laboratorium", "description": "Warsztaty druku 3D", "capacity": 20, "posX": 70.0, "posY": 160.0},
-    {"number": "113", "name": "Zabawa Ĺ›wiatĹ‚em", "floor": "PiÄ™tro", "category": "Laboratorium", "description": "Optyka i lasery", "capacity": 20, "posX": 200.0, "posY": 160.0},
-    {"number": "115", "name": "Projektowanie CAD", "floor": "PiÄ™tro", "category": "Laboratorium", "description": "InĹĽynieria komputerowa", "capacity": 25, "posX": 70.0, "posY": 240.0},
-    {"number": "116", "name": "Chemiczne czary", "floor": "PiÄ™tro", "category": "Laboratorium", "description": "Eksperymenty chemiczne", "capacity": 25, "posX": 200.0, "posY": 240.0},
-    {"number": "117", "name": "Elektronika", "floor": "PiÄ™tro", "category": "Laboratorium", "description": "Lutowanie i ukĹ‚ady", "capacity": 20, "posX": 70.0, "posY": 320.0},
-    {"number": "118", "name": "Gry internetowe", "floor": "PiÄ™tro", "category": "Laboratorium", "description": "Stanowiska sieciowe", "capacity": 25, "posX": 200.0, "posY": 320.0},
-    {"number": "120", "name": "Robota czy roboty?", "floor": "PiÄ™tro", "category": "Laboratorium", "description": "Roboty przemysĹ‚owe", "capacity": 20, "posX": 70.0, "posY": 400.0},
-    {"number": "122", "name": "LataÄ‡ kaĹĽdy moĹĽe", "floor": "PiÄ™tro", "category": "Laboratorium", "description": "Symulatory lotu", "capacity": 25, "posX": 200.0, "posY": 400.0},
-    {"number": "9", "name": "BryĹ‚ki bez kleju", "floor": "Parter", "category": "EXTRAS", "description": "Warsztaty origami i bryĹ‚", "capacity": 30, "posX": 70.0, "posY": 100.0},
-    {"number": "12", "name": "Zagraj w piĹ‚karzyki", "floor": "Parter", "category": "EXTRAS", "description": "Strefa rekreacyjna", "capacity": 20, "posX": 195.0, "posY": 250.0},
-    {"number": "14", "name": "Wirtualny Ĺ›wiat", "floor": "Parter", "category": "Laboratorium", "description": "Gogle VR", "capacity": 15, "posX": 195.0, "posY": 195.0},
-    {"number": "HOL", "name": "Piasek kinetyczny", "floor": "Parter", "category": "EXTRAS", "description": "Strefa wejĹ›ciowa", "capacity": 80, "posX": 70.0, "posY": 220.0},
-    {"number": "GaraĹĽ", "name": "Wystawa pojazdĂłw zabytkowych", "floor": "GaraĹĽ podziemny", "category": "Wystawa", "description": "Ekspozycja zabytkowych aut", "capacity": 100, "posX": 65.0, "posY": 325.0}
+    {"number": "104", "name": "Gwiezdne Wojny", "floor": "Piętro", "category": "EXTRAS", "description": "Pokazy tematyczne Star Wars i robotyki kosmicznej", "capacity": 25, "posX": 70.0, "posY": 60.0},
+    {"number": "Aula 111", "name": "Aula 111", "floor": "Piętro", "category": "Wykładowa", "description": "Aula główna (I piętro)", "capacity": 150, "posX": 200.0, "posY": 60.0},
+    {"number": "Aula 101_102", "name": "Aula 101_102", "floor": "Piętro", "category": "Wykładowa", "description": "Sale 101 i 102 (łączone)", "capacity": 100, "posX": 70.0, "posY": 60.0},
+    {"number": "Aula 103_104", "name": "Aula 103_104", "floor": "Piętro", "category": "Wykładowa", "description": "Sale 103 i 104 (łączone)", "capacity": 100, "posX": 135.0, "posY": 60.0},
+    {"number": "112", "name": "Druk 3D", "floor": "Piętro", "category": "Laboratorium", "description": "Warsztaty druku 3D", "capacity": 20, "posX": 70.0, "posY": 160.0},
+    {"number": "113", "name": "Zabawa światłem", "floor": "Piętro", "category": "Laboratorium", "description": "Optyka i lasery", "capacity": 20, "posX": 200.0, "posY": 160.0},
+    {"number": "115", "name": "Projektowanie CAD", "floor": "Piętro", "category": "Laboratorium", "description": "Inżynieria komputerowa", "capacity": 25, "posX": 70.0, "posY": 240.0},
+    {"number": "116", "name": "Chemiczne czary", "floor": "Piętro", "category": "Laboratorium", "description": "Eksperymenty chemiczne", "capacity": 25, "posX": 200.0, "posY": 240.0},
+    {"number": "117", "name": "Elektronika", "floor": "Piętro", "category": "Laboratorium", "description": "Lutowanie i układy", "capacity": 20, "posX": 70.0, "posY": 320.0},
+    {"number": "118", "name": "Gry internetowe", "floor": "Piętro", "category": "Laboratorium", "description": "Stanowiska sieciowe", "capacity": 25, "posX": 200.0, "posY": 320.0},
+    {"number": "120", "name": "Robota czy roboty?", "floor": "Piętro", "category": "Laboratorium", "description": "Roboty przemysłowe", "capacity": 20, "posX": 70.0, "posY": 400.0},
+    {"number": "122", "name": "Latać każdy może", "floor": "Piętro", "category": "Laboratorium", "description": "Symulatory lotu", "capacity": 25, "posX": 200.0, "posY": 400.0},
+    {"number": "9", "name": "Bryłki bez kleju", "floor": "Parter", "category": "EXTRAS", "description": "Warsztaty origami i brył", "capacity": 30, "posX": 70.0, "posY": 100.0},
+    {"number": "12", "name": "Zagraj w piłkarzyki", "floor": "Parter", "category": "EXTRAS", "description": "Strefa rekreacyjna", "capacity": 20, "posX": 195.0, "posY": 250.0},
+    {"number": "14", "name": "Wirtualny świat", "floor": "Parter", "category": "Laboratorium", "description": "Gogle VR", "capacity": 15, "posX": 195.0, "posY": 195.0},
+    {"number": "HOL", "name": "Piasek kinetyczny", "floor": "Parter", "category": "EXTRAS", "description": "Strefa wejściowa", "capacity": 80, "posX": 70.0, "posY": 220.0},
+    {"number": "Garaż", "name": "Wystawa pojazdów zabytkowych", "floor": "Garaż podziemny", "category": "Wystawa", "description": "Ekspozycja zabytkowych aut", "capacity": 100, "posX": 65.0, "posY": 325.0}
 ]
 
-# Przypisanie sal do wielokÄ…tĂłw rzutĂłw SVG. Numery 1xx/0xx potwierdzone
-# w rozkĹ‚adach zajÄ™Ä‡ WMT Stalowa Wola; pozostaĹ‚e zachowane z poprzedniej wersji.
+# Przypisanie sal do wielokątów rzutów SVG. Numery 1xx/0xx potwierdzone
+# w rozkładach zajęć WMT Stalowa Wola; pozostałe zachowane z poprzedniej wersji.
 def operator_login(room_no: str) -> str:
-    """Login operatora bez spacji i polskich znakĂłw (szybkie profile testowe)."""
+    """Login operatora bez spacji i polskich znaków (szybkie profile testowe)."""
     slug = room_no.lower().replace(" ", "")
-    for pl, ascii_ in (("ĹĽ", "z"), ("Ĺş", "z"), ("Ăł", "o"), ("Ĺ‚", "l"), ("Ä™", "e"),
-                       ("Ä…", "a"), ("Ĺ›", "s"), ("Ä‡", "c"), ("Ĺ„", "n")):
+    for pl, ascii_ in (("ż", "z"), ("ź", "z"), ("ó", "o"), ("ł", "l"), ("ę", "e"),
+                       ("ą", "a"), ("ś", "s"), ("ć", "c"), ("ń", "n")):
         slug = slug.replace(pl, ascii_)
     return "operator_" + slug
 
 
 SVG_ASSIGNED = {
-    "PiÄ™tro": {
+    "Piętro": {
         "Aula 111": "room-1-38", "Aula 101_102": "room-1-20", "Aula 103_104": "room-1-24",
         "105": "room-1-25", "106": "room-1-28", "107": "room-1-29", "108": "room-1-32",
         "109": "room-1-33",
@@ -106,7 +106,7 @@ SVG_REMOVED = {"room-1-11", "room-1-15", "room-1-21", "room-1-22", "room-1-23",
                 "room-0-26", "room-0-25", "room-0-23", "room-0-22", "room-0-21", "room-0-20",
                 "room-0-09", "room-0-34", "room-0-36"}
 SVG_SPECIAL = {
-    "PiÄ™tro": {"room-1-05", "room-1-19", "room-1-12", "room-1-17", "room-1-14", "room-1-13",
+    "Piętro": {"room-1-05", "room-1-19", "room-1-12", "room-1-17", "room-1-14", "room-1-13",
                "room-1-01", "room-1-02", "room-1-04", "room-1-39", "room-1-40"} | SVG_REMOVED,
     "Parter": {"room-0-15", "room-0-48", "room-0-49", "room-0-50", "room-0-53",
                "room-0-03", "room-0-42", "room-0-56", "room-0-01", "room-0-02", "room-0-17"} | SVG_REMOVED,
@@ -114,8 +114,8 @@ SVG_SPECIAL = {
 
 
 def svg_polygon_ids(floor: str) -> list[str]:
-    """Wczytuje ID wielokÄ…tĂłw z plikĂłw planu (jedyne ĹşrĂłdĹ‚o geometrii)."""
-    name = "floor1_plan.dart" if floor == "PiÄ™tro" else "floor0_plan.dart"
+    """Wczytuje ID wielokątów z plików planu (jedyne źródło geometrii)."""
+    name = "floor1_plan.dart" if floor == "Piętro" else "floor0_plan.dart"
     path = os.path.join(PROJECT_ROOT, "lib", "widgets", name)
     try:
         with open(path, encoding="utf-8") as f:

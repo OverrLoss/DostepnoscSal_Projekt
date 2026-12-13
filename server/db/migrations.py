@@ -45,14 +45,14 @@ def _init_seed_migrations(cursor, conn):
             """, (
                 r_id, r["name"], f"Poziom {r['floor']}", r["floor"],
                 None, r["category"], r["description"], r["capacity"],
-                None, None, idx, now, now  # pozycje domyĹ›lne z projektu planu w aplikacji
+                None, None, idx, now, now  # pozycje domyślne z projektu planu w aplikacji
             ))
         conn.commit()
         print(f"[DB] Seeded {len(INITIAL_ROOMS)} initial rooms.")
 
-    # Migracja: dawne startowe wspĂłĹ‚rzÄ™dne z INITIAL_ROOMS nie pasowaĹ‚y do planu
-    # budynku (np. sala 9 na gĂłrze, HOL na wejĹ›ciu). Sale, ktĂłrych nikt nie
-    # przesunÄ…Ĺ‚ rÄ™cznie, wracajÄ… na swoje domyĹ›lne miejsca (posX/posY = NULL).
+    # Migracja: dawne startowe współrzędne z INITIAL_ROOMS nie pasowały do planu
+    # budynku (np. sala 9 na górze, HOL na wejściu). Sale, których nikt nie
+    # przesunął ręcznie, wracają na swoje domyślne miejsca (posX/posY = NULL).
     for r in INITIAL_ROOMS:
         if r.get("posX") is not None:
             cursor.execute(
@@ -61,7 +61,7 @@ def _init_seed_migrations(cursor, conn):
             )
     conn.commit()
 
-    # Migracja: dawna jedna AULA -> trzy odrÄ™bne sale (numery z rozkĹ‚adĂłw WMT).
+    # Migracja: dawna jedna AULA -> trzy odrębne sale (numery z rozkładów WMT).
     if cursor.execute("SELECT 1 FROM rooms WHERE id = 'AULA'").fetchone():
         old = cursor.execute("SELECT * FROM rooms WHERE id = 'AULA'").fetchone()
         now = utc_now()
@@ -77,10 +77,10 @@ def _init_seed_migrations(cursor, conn):
                 cursor.execute("""
                     INSERT INTO rooms (id, name, location, floor, status, category, description,
                                        capacity, svg_id, sortOrder, created_at, updated_at)
-                    VALUES (?, ?, ?, ?, 'free', 'WykĹ‚adowa', '', 0, ?, 99, ?, ?)
+                    VALUES (?, ?, ?, ?, 'free', 'Wykładowa', '', 0, ?, 99, ?, ?)
                 """, (num, name, f"Poziom {old['floor']}", old["floor"], svg, now, now))
         conn.commit()
-        print("[DB] Podzielono AULÄ na Aula 111 / Aula 101_102 / Aula 103_104.")
+        print("[DB] Podzielono AULĘ na Aula 111 / Aula 101_102 / Aula 103_104.")
 
     # Migracja: nazwy sal Aula z wielkiej litery.
     renamed_any = False
@@ -102,15 +102,15 @@ def _init_seed_migrations(cursor, conn):
     # Login operatora Auli bez spacji (szybkie profile testowe).
     cursor.execute("UPDATE users SET username = 'operator_aula111' WHERE username = 'operator_aula 111'")
     cursor.execute("UPDATE users SET username = 'operator_aula111' WHERE username = 'operator_aula'")
-    cursor.execute("UPDATE users SET username = 'operator_garaz' WHERE username = 'operator_garaĹĽ'")
+    cursor.execute("UPDATE users SET username = 'operator_garaz' WHERE username = 'operator_garaż'")
     conn.commit()
 
-    # Aula 101_102 i Aula 103_104 zamieniĹ‚y siÄ™ poligonami na rzucie.
+    # Aula 101_102 i Aula 103_104 zamieniły się poligonami na rzucie.
     cursor.execute("UPDATE rooms SET svg_id = 'room-1-20' WHERE id = 'Aula 101_102'")
     cursor.execute("UPDATE rooms SET svg_id = 'room-1-24' WHERE id = 'Aula 103_104'")
     conn.commit()
 
-    # Pokoje wĹ‚Ä…czone do Ĺ‚azienek oraz pokoje miÄ™dzy aulami przestajÄ… istnieÄ‡.
+    # Pokoje włączone do łazienek oraz pokoje między aulami przestają istnieć.
     for rid in sorted(SVG_REMOVED):
         try:
             cursor.execute("DELETE FROM rooms WHERE id = ?", (rid,))
@@ -118,7 +118,7 @@ def _init_seed_migrations(cursor, conn):
             pass
     conn.commit()
 
-    # UsuĹ„ stare placeholdery o ID rĂłwnym przypisanemu poligonowi â€” powodowaĹ‚y nakĹ‚adanie siÄ™ etykiet.
+    # Usuń stare placeholdery o ID równym przypisanemu poligonowi — powodowały nakładanie się etykiet.
     assigned_pids = {pid for mapping in SVG_ASSIGNED.values() for pid in mapping.values()}
     for pid in sorted(assigned_pids):
         try:
@@ -127,7 +127,7 @@ def _init_seed_migrations(cursor, conn):
             pass
     conn.commit()
 
-    # Sala 104 nie istnieje (jest czÄ™Ĺ›ciÄ… Auli 103_104); 118 i 120 zostaĹ‚y poĹ‚Ä…czone.
+    # Sala 104 nie istnieje (jest częścią Auli 103_104); 118 i 120 zostały połączone.
     if cursor.execute("SELECT 1 FROM rooms WHERE id = '104'").fetchone():
         for table in ("users", "devices", "occupancy_sessions", "alerts"):
             cursor.execute(f"UPDATE {table} SET room_id = 'Aula 103_104' WHERE room_id = '104'")
@@ -139,8 +139,8 @@ def _init_seed_migrations(cursor, conn):
             pass
     conn.commit()
 
-    # Renumeracja parteru: stare sale przechodzÄ… na nowe numery wraz z historiÄ…,
-    # a zwolnione numery (9, 12) dostajÄ… nowe poligony poniĹĽej.
+    # Renumeracja parteru: stare sale przechodzą na nowe numery wraz z historią,
+    # a zwolnione numery (9, 12) dostają nowe poligony poniżej.
     for old_id, new_id in (("9", "5"), ("14", "7"), ("12", "7")):
         if not cursor.execute("SELECT 1 FROM rooms WHERE id = ?", (old_id,)).fetchone():
             continue
@@ -155,8 +155,8 @@ def _init_seed_migrations(cursor, conn):
         conn.execute("PRAGMA foreign_keys = ON")
     conn.commit()
 
-    # PrzesuniÄ™cie numerĂłw parteru o jeden w dĂłĹ‚ â€” od koĹ„ca, ĹĽeby nie nadpisaÄ‡
-    # numerĂłw, ktĂłre dopiero zostanÄ… zwolnione.
+    # Przesunięcie numerów parteru o jeden w dół — od końca, żeby nie nadpisać
+    # numerów, które dopiero zostaną zwolnione.
     for old_id, new_id in (("2", "1"), ("3", "2"), ("4", "3")):
         if cursor.execute("SELECT 1 FROM rooms WHERE id = ?", (old_id,)).fetchone() and not cursor.execute(
                 "SELECT 1 FROM rooms WHERE id = ?", (new_id,)).fetchone():
@@ -168,7 +168,7 @@ def _init_seed_migrations(cursor, conn):
             conn.execute("PRAGMA foreign_keys = ON")
     conn.commit()
 
-    # PrzesuniÄ™cie numerĂłw od Kafeterii o jeden w dĂłĹ‚ (po podziale dawnej sali 17).
+    # Przesunięcie numerów od Kafeterii o jeden w dół (po podziale dawnej sali 17).
     for old_id, new_id in (("9", "8"), ("10", "9"), ("11", "10"), ("12", "11"),
                            ("13_14", "12_13"), ("15_16", "14_15"), ("17", "16")):
         if cursor.execute("SELECT 1 FROM rooms WHERE id = ?", (old_id,)).fetchone() and not cursor.execute(
@@ -181,7 +181,7 @@ def _init_seed_migrations(cursor, conn):
             conn.execute("PRAGMA foreign_keys = ON")
     conn.commit()
 
-    # PiÄ™tro: ciÄ…g 112, 113, 114 wzdĹ‚uĹĽ skosu (przesuniÄ™cie numerĂłw razem z powiÄ…zaniami).
+    # Piętro: ciąg 112, 113, 114 wzdłuż skosu (przesunięcie numerów razem z powiązaniami).
     r112 = cursor.execute("SELECT svg_id FROM rooms WHERE id = '112'").fetchone()
     r114 = cursor.execute("SELECT svg_id FROM rooms WHERE id = '114'").fetchone()
     if r112 and r112[0] == "room-1-42" and r114 and r114[0] == "room-1-39":
@@ -195,7 +195,7 @@ def _init_seed_migrations(cursor, conn):
         conn.execute("PRAGMA foreign_keys = ON")
     conn.commit()
 
-    # PowrĂłt do numerĂłw z rzutu: 12, 13_14, 15_16 (salÄ™ 17 zostawiamy podzielonÄ…).
+    # Powrót do numerów z rzutu: 12, 13_14, 15_16 (salę 17 zostawiamy podzieloną).
     for old_id, new_id in (("12_13", "12"), ("14_15", "13_14"), ("16", "15_16")):
         if cursor.execute("SELECT 1 FROM rooms WHERE id = ?", (old_id,)).fetchone() and not cursor.execute(
                 "SELECT 1 FROM rooms WHERE id = ?", (new_id,)).fetchone():
@@ -207,8 +207,8 @@ def _init_seed_migrations(cursor, conn):
             conn.execute("PRAGMA foreign_keys = ON")
     conn.commit()
 
-    # Sala 5 (wÄ…ski pasek 0-09) znika; jej historia przechodzi do sali 4,
-    # a nowa sala 5 powstaje z gĂłrnej poĹ‚Ăłwki dawnej sali 4 (0-10).
+    # Sala 5 (wąski pasek 0-09) znika; jej historia przechodzi do sali 4,
+    # a nowa sala 5 powstaje z górnej połówki dawnej sali 4 (0-10).
     r5 = cursor.execute("SELECT svg_id FROM rooms WHERE id = '5'").fetchone()
     if r5 and r5[0] == "room-0-09":
         conn.execute("PRAGMA foreign_keys = OFF")
@@ -219,7 +219,7 @@ def _init_seed_migrations(cursor, conn):
         conn.execute("PRAGMA foreign_keys = ON")
     conn.commit()
 
-    # Sale z rzutu SVG â€” nowe numery i przemapowania.
+    # Sale z rzutu SVG — nowe numery i przemapowania.
     for floor, mapping in SVG_ASSIGNED.items():
         for num, pid in mapping.items():
             if num.startswith("Aula "):
@@ -235,7 +235,7 @@ def _init_seed_migrations(cursor, conn):
             """, (num, num, f"Poziom {floor}", floor, pid, now, now))
     conn.commit()
 
-    # Jednorazowa blokada sal, ktĂłrych nie powinien zmieniaÄ‡ nikt poza administratorem.
+    # Jednorazowa blokada sal, których nie powinien zmieniać nikt poza administratorem.
     if not db_setting_exists(cursor, "locked_rooms_initialized"):
         locked_rooms = (
             [str(i) for i in range(1, 8)]
@@ -263,11 +263,11 @@ def _init_seed_migrations(cursor, conn):
         cursor.execute("""
             INSERT INTO users (id, username, password_hash, display_name, role, room_id, is_active, created_at, updated_at)
             VALUES (?, ?, ?, ?, ?, ?, 1, ?, ?)
-        """, (str(uuid.uuid4()), "admin", admin_pass, "GĹ‚Ăłwny Administrator", "admin", None, now, now))
+        """, (str(uuid.uuid4()), "admin", admin_pass, "Główny Administrator", "admin", None, now, now))
 
         # Seed Sample Operators for testing
         op_pass = hash_password("operator123")
-        for room_no in ["Aula 103_104", "Aula 111", "GaraĹĽ"]:
+        for room_no in ["Aula 103_104", "Aula 111", "Garaż"]:
             login_name = "operator_104" if room_no == "Aula 103_104" else operator_login(room_no)
             op_id = str(uuid.uuid4())
             cursor.execute("""
@@ -286,7 +286,7 @@ def _init_seed_migrations(cursor, conn):
             ("dev_token_sala104", "CYD_ESP32_Aula_103_104", "Aula 103_104"),
             ("dev_token_sala112", "ESP_Sala_112", "112"),
             ("dev_token_sala_aula", "ESP_Sala_AULA", "Aula 111"),
-            ("dev_token_sala_garaz", "ESP_Sala_Garaz", "GaraĹĽ"),
+            ("dev_token_sala_garaz", "ESP_Sala_Garaz", "Garaż"),
         ]
         for token, name, r_id in default_devices:
             dev_id = str(uuid.uuid4())
@@ -301,8 +301,8 @@ def _init_seed_migrations(cursor, conn):
         conn.commit()
         print("[DB] Seeded default hardware controller tokens.")
 
-    # Puste pomieszczenia z rzutĂłw SVG dostajÄ… edytowalne sale bez informacji.
-    for floor in ("PiÄ™tro", "Parter"):
+    # Puste pomieszczenia z rzutów SVG dostają edytowalne sale bez informacji.
+    for floor in ("Piętro", "Parter"):
         used = set(SVG_ASSIGNED[floor].values()) | SVG_SPECIAL[floor]
         used.update(r["svg_id"] for r in cursor.execute(
             "SELECT svg_id FROM rooms WHERE svg_id IS NOT NULL") if r["svg_id"])
@@ -319,13 +319,61 @@ def _init_seed_migrations(cursor, conn):
             created += 1
         conn.commit()
         if created:
-            print(f"[DB] Dodano {created} pustych pomieszczeĹ„ z rzutu {floor}.")
+            print(f"[DB] Dodano {created} pustych pomieszczeń z rzutu {floor}.")
 
-    # Przypisanie istniejÄ…cych sal do poligonĂłw rzutu (bez zmiany numerĂłw).
+    # Przypisanie istniejących sal do poligonów rzutu (bez zmiany numerów).
     for floor, mapping in SVG_ASSIGNED.items():
         for number, pid in mapping.items():
             cursor.execute("UPDATE rooms SET svg_id = ? WHERE id = ? AND svg_id IS NULL", (pid, number))
     conn.commit()
+
+    # Naprawa tekstów uszkodzonych przez podwójne kodowanie (starsze wersje seeda).
+    repair_mojibake_text(cursor, conn)
+
+
+_MOJIBAKE_MARKERS = ("Ä", "Ĺ", "Ă", "\x98")
+_REPAIR_TEXT_COLUMNS = (
+    ("rooms", "name"),
+    ("rooms", "location"),
+    ("rooms", "floor"),
+    ("rooms", "category"),
+    ("rooms", "description"),
+    ("rooms", "customNote"),
+    ("devices", "name"),
+    ("users", "display_name"),
+)
+
+
+def repair_mojibake_value(value: str | None) -> str | None:
+    """Zwraca naprawiony tekst albo None, jeśli wartość nie wymaga/nie da się naprawić."""
+    if not value or not any(marker in value for marker in _MOJIBAKE_MARKERS):
+        return None
+    for encoding in ("cp1250", "latin-1"):
+        try:
+            candidate = value.encode(encoding).decode("utf-8")
+        except UnicodeError:
+            continue
+        if candidate and candidate != value and not any(m in candidate for m in _MOJIBAKE_MARKERS):
+            return candidate
+    return None
+
+
+def repair_mojibake_text(cursor: sqlite3.Cursor, conn: sqlite3.Connection) -> int:
+    """Naprawia teksty zapisane podwójnym kodowaniem (np. 'PiÄ™tro' → 'Piętro')."""
+    fixed = 0
+    for table, column in _REPAIR_TEXT_COLUMNS:
+        rows = cursor.execute(f"SELECT id, {column} FROM {table} WHERE {column} IS NOT NULL").fetchall()
+        for row in rows:
+            repaired = repair_mojibake_value(row[column])
+            if repaired is None:
+                continue
+            cursor.execute(f"UPDATE {table} SET {column} = ? WHERE id = ?", (repaired, row["id"]))
+            fixed += 1
+    if fixed:
+        conn.commit()
+        print(f"[DB] Naprawiono {fixed} tekstów z podwójnym kodowaniem.")
+    return fixed
+
 
 
 
