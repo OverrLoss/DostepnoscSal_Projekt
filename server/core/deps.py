@@ -6,6 +6,7 @@ import os
 import secrets
 import socket
 import sqlite3
+import time
 import uuid
 from datetime import UTC, datetime, timedelta
 from typing import Any
@@ -14,11 +15,13 @@ from fastapi import Depends, Header, HTTPException, Request
 from fastapi.responses import JSONResponse
 
 try:
+    from server.core.metrics import metrics
     from server.core.utils import parse_iso, utc_now
     from server.db.database import get_db
 except ImportError:
     from db.database import get_db
 
+    from core.metrics import metrics
     from core.utils import parse_iso, utc_now
 
 try:
@@ -67,7 +70,13 @@ async def domain_exception_handler(request: Request, exc: DomainException):
 
 async def add_request_id(request: Request, call_next):
     request.state.request_id = str(uuid.uuid4())
-    response = await call_next(request)
+    started = time.perf_counter()
+    try:
+        response = await call_next(request)
+    except Exception:
+        metrics.record_request(500, (time.perf_counter() - started) * 1000)
+        raise
+    metrics.record_request(response.status_code, (time.perf_counter() - started) * 1000)
     response.headers["X-Request-ID"] = request.state.request_id
     return response
 

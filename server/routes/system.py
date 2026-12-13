@@ -14,6 +14,7 @@ try:
     from server.core.deps import (
         get_primary_lan_ip,
     )
+    from server.core.metrics import metrics
     from server.core.realtime import ws_manager
     from server.core.utils import utc_now
     from server.db.database import (
@@ -28,6 +29,7 @@ except ImportError:
     from core.deps import (
         get_primary_lan_ip,
     )
+    from core.metrics import metrics
     from core.realtime import ws_manager
     from core.utils import utc_now
     from db.database import (
@@ -118,16 +120,13 @@ def get_service_info(db: sqlite3.Connection = Depends(get_db)):
         "python_version": platform.python_version(),
         "sqlite_version": sqlite3.sqlite_version,
         "database": {
-            "path": DB_PATH,
+            "file": os.path.basename(DB_PATH),
             "size_formatted": db_size_formatted,
             "total_rooms": total_rooms,
             "free_rooms": free_rooms,
             "occupied_rooms": occupied_rooms,
         },
-        "traffic_metrics": {
-            "total_requests": 150,
-            "file_downloads": 1,
-        }
+        "traffic_metrics": {**metrics.snapshot(), "active_websockets": len(ws_manager.active_connections)},
     }
 
 def _find_apk_file() -> str:
@@ -184,6 +183,7 @@ def download_apk():
     """Download the latest APK (always newest build, bypasses cache via ?v=N query param)."""
     apk_path = _find_apk_file()
     if os.path.exists(apk_path):
+        metrics.record_download("apk")
         return FileResponse(
             apk_path,
             filename="DostepnoscSal.apk",
@@ -197,6 +197,7 @@ def download_apk_versioned(version: str):
     """Download versioned APK — always redirects to the latest build."""
     apk_path = _find_apk_file()
     if os.path.exists(apk_path):
+        metrics.record_download("apk")
         return FileResponse(
             apk_path,
             filename=f"DostepnoscSal_v{version}.apk",
@@ -245,6 +246,7 @@ def download_firmware(chip: str = "esp32"):
     fw_path = _get_firmware_file(chip)
     filename = os.path.basename(fw_path)
     if os.path.exists(fw_path):
+        metrics.record_download("firmware")
         return FileResponse(
             fw_path,
             filename=filename,

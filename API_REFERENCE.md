@@ -219,7 +219,7 @@ Wartości `capabilities` są egzekwowane przez serwer: endpointy `/api/v1/device
 | Metoda i ścieżka | Odpowiedź |
 |---|---|
 | `GET /api/v1/health`, `GET /api/health`, `GET /api/server-info` | Trzy aliasy tej samej funkcji: `status: "ok"`, `service: "DostepnoscSal-FastAPI"`, `contract_version: "0.1"`, `time`, `lanIp`, `lanUrl` |
-| `GET /api/service-info` | `status`, `service`, `contract_version`, `uptime_human`, `uptime_seconds`, `server_os`, `python_version`, `sqlite_version`, `database{path, size_formatted, total_rooms, free_rooms, occupied_rooms}`, `traffic_metrics` |
+| `GET /api/service-info` | `status`, `service`, `contract_version`, `uptime_human`, `uptime_seconds`, `server_os`, `python_version`, `sqlite_version`, `database{file, size_formatted, total_rooms, free_rooms, occupied_rooms}`, `traffic_metrics{total_requests, requests_2xx, requests_3xx, requests_4xx, requests_5xx, avg_response_ms, max_response_ms, file_downloads, apk_downloads, firmware_downloads, uptime_seconds, active_websockets}` |
 | `GET /api/app-version`, `GET /api/v1/app-version` | `versionCode`, `versionName`, `apkUrl`, `apkSize`, `releaseNotes`; dane z `server/app_version.json`, fallback `1.3.35` / 40 |
 | `GET /DostepnoscSal.apk`, `GET /dostepnoscsal.apk` | plik APK, typ `application/vnd.android.package-archive` |
 | `GET /DostepnoscSal_v{version}.apk` | zawsze najnowszy APK, niezależnie od `{version}` |
@@ -281,5 +281,5 @@ Uwaga: responder UDP startuje tylko przy uruchomieniu `python server/sync_server
 - `DB_PATH` jest konfigurowalny przez zmienną środowiskową; testy mutujące uruchamia się na tymczasowej bazie, nigdy na `server/rooms_backend.db`.
 - `lock_layout` jest zapisywany i zwracany jako informacja. Zmiana układu (pozycja, skala, kąt) wymaga roli `admin`, więc backend nie egzekwuje tej flagi dodatkowo.
 - - Alias `/api/v1/esp8266-firmware.bin` domyślnie przyjmuje `chip=esp32`, więc bez `?chip=esp8266` zwróci binarkę CYD.
-- `traffic_metrics` w `/api/service-info` są stałymi wartościami, nie licznikami.
+- `traffic_metrics` w `/api/service-info` to rzeczywiste liczniki procesu (żądania, błędy, czasy odpowiedzi, pobrania APK/firmware, aktywne WebSockety); resetują się przy restarcie serwera.
 - Model klienta `Room` akceptuje zarówno nowe `status`, jak i starsze `isAvailable` oraz flagi `0/1/"1"`, co ułatwia migrację starych danych.
