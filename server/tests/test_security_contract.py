@@ -50,22 +50,32 @@ class TestSpaFallbackTraversal(unittest.TestCase):
         return os.path.realpath(response.path)
 
     def test_01_relative_traversal_serves_index_not_secret(self):
-        response = system_routes.serve_web_spa("../secret.txt")
+        response = system_routes._spa_file_response("../secret.txt")
         self.assertNotEqual(self._served_path(response), os.path.realpath(self.secret))
         self.assertEqual(self._served_path(response), os.path.realpath(os.path.join(self.web_dir, "index.html")))
 
     def test_02_absolute_path_serves_index_not_secret(self):
-        response = system_routes.serve_web_spa("/etc/passwd")
+        response = system_routes._spa_file_response("/etc/passwd")
         self.assertEqual(self._served_path(response), os.path.realpath(os.path.join(self.web_dir, "index.html")))
 
     def test_03_existing_asset_is_served(self):
-        response = system_routes.serve_web_spa("main.dart.js")
+        response = system_routes._spa_file_response("main.dart.js")
         self.assertEqual(self._served_path(response), os.path.realpath(os.path.join(self.web_dir, "main.dart.js")))
 
     def test_04_unknown_api_path_returns_json_404(self):
-        response = system_routes.serve_web_spa("api/v1/nieistnieje")
+        response = system_routes._spa_file_response("api/v1/nieistnieje")
         self.assertIsInstance(response, JSONResponse)
         self.assertEqual(response.status_code, 404)
+
+    def test_05_versioned_bundle_is_cacheable_long(self):
+        response = system_routes._spa_file_response("main.dart.js", versioned=True)
+        self.assertIn("immutable", response.headers["cache-control"])
+
+    def test_06_index_and_unversioned_files_stay_no_store(self):
+        index_response = system_routes._spa_file_response("index.html", versioned=True)
+        self.assertIn("no-store", index_response.headers["cache-control"])
+        unversioned = system_routes._spa_file_response("main.dart.js", versioned=False)
+        self.assertIn("no-store", unversioned.headers["cache-control"])
 
 
 if __name__ == "__main__":

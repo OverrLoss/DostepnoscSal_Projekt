@@ -7,7 +7,7 @@ import platform
 import sqlite3
 from datetime import UTC, datetime
 
-from fastapi import APIRouter, Depends, HTTPException, WebSocket, WebSocketDisconnect
+from fastapi import APIRouter, Depends, HTTPException, Request, WebSocket, WebSocketDisconnect
 from fastapi.responses import FileResponse, JSONResponse
 
 try:
@@ -258,7 +258,12 @@ def download_firmware(chip: str = "esp32"):
 
 # Static Web SPA serving (fallback for frontend build)
 @router.get("/{full_path:path}", include_in_schema=False)
-def serve_web_spa(full_path: str):
+def serve_web_spa(full_path: str, request: Request):
+    versioned = bool(request.query_params.get("v"))
+    return _spa_file_response(full_path, versioned)
+
+
+def _spa_file_response(full_path: str, versioned: bool = False):
     no_cache_headers = {
         "Cache-Control": "no-cache, no-store, must-revalidate",
         "Pragma": "no-cache",
@@ -275,7 +280,12 @@ def serve_web_spa(full_path: str):
     except ValueError:
         inside_web = False
     if inside_web and os.path.isfile(target):
-        return FileResponse(target, headers=no_cache_headers)
+        headers = no_cache_headers
+        # Pliki wynikowe Fluttera są wersjonowane przez ?v=<versionCode>,
+        # więc mogą być cache'owane długo; index.html i reszta pozostają no-store.
+        if versioned and target.endswith((".js", ".wasm")):
+            headers = {"Cache-Control": "public, max-age=31536000, immutable"}
+        return FileResponse(target, headers=headers)
     index_path = os.path.join(web_root, "index.html")
     if os.path.isfile(index_path):
         return FileResponse(index_path, headers=no_cache_headers)
