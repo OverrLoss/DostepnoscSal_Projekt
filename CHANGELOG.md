@@ -4,6 +4,7 @@ Wpisy w sekcji bieżącej wersji opisują zmiany wprowadzone bez podnoszenia num
 
 ## 1.3.35
 
+- Wydania: `release_assets.ps1` tworzy Release jako draft i publikuje go po uploadzie (weryfikacja tagu, obowiązkowe APK i SPA, kontrola rozmiarów); `deploy_from_github.sh` przerywa przy niekompletnym Release, weryfikuje sha256 assetów, blokuje równoległe wdrożenia (`flock`), przy rollbacku przywraca tylko kod (baza zostaje) i sprawdza SPA po restarcie.
 - Naprawa: podwójne kodowanie polskich znaków w `server/db/{seed,schema,migrations}.py` — świeża baza ma poprawne kondygnacje (`Piętro`, `Garaż podziemny`) i nazwy sal; migracja naprawia istniejące teksty, testy regresyjne kodowania.
 - Bezpieczeństwo: fallback SPA blokuje path traversal (`realpath`/`commonpath`) i zwraca JSON 404 dla nieistniejących ścieżek `/api/*`; test regresyjny w `server/tests/test_security_contract.py`.
 - Audyt: dokument `PROPOZYCJE_USPRAWNIEN.md` z priorytetyzowanymi usprawnieniami (P0–P3), dowodami w kodzie i planem wdrożenia; bez zmian funkcjonalnych.
