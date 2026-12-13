@@ -13,6 +13,7 @@ try:
         DomainException,
         effective_alert_limit_seconds,
         end_all_active_sessions,
+        ensure_room_control,
         ensure_room_unlocked,
         format_active_session,
         get_current_device_optional,
@@ -29,6 +30,7 @@ except ImportError:
         DomainException,
         effective_alert_limit_seconds,
         end_all_active_sessions,
+        ensure_room_control,
         ensure_room_unlocked,
         format_active_session,
         get_current_device_optional,
@@ -243,8 +245,7 @@ async def device_set_alert_limit(
         raise DomainException(403, "FORBIDDEN", "Urządzenie wyświetlające nie może zmieniać limitu sali.")
     if device and room_id and room_id != device["room_id"]:
         raise DomainException(403, "FORBIDDEN", "Urządzenie może zmieniać limit wyłącznie swojej sali.")
-    if user and user["role"] == "operator" and user["room_id"] != target_room_id:
-        raise DomainException(403, "FORBIDDEN", "Operator może zmieniać czas wyłącznie swojej sali.")
+    ensure_room_control(db, target_room_id, user=user, device=device, mode="limit")
     ensure_room_unlocked(db, target_room_id, "lock_info", user)
 
     limit_val = req.limit_seconds or req.alert_limit_seconds

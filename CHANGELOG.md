@@ -4,6 +4,7 @@ Wpisy w sekcji bieżącej wersji opisują zmiany wprowadzone bez podnoszenia num
 
 ## 1.3.36 (do zatwierdzenia)
 
+- Bezpieczeństwo: wspólny helper autoryzacji sal (`ensure_room_control`) — operator tylko własna sala, guide bez zmiany limitów i bez ingerencji w salę innego oprowadzającego, urządzenie tylko własna sala (zamyka IDOR); testy `test_authorization_contract.py`.
 - Dokumentacja: decyzja o `lock_layout` (flaga informacyjna, edycja układu tylko dla administratora) i aktualizacja API/roadmapy.
 - Bezpieczeństwo: tokeny sesji są przechowywane jako SHA-256, a jawne tokeny z istniejących baz są migrowane bez wylogowywania; logout i refresh działają na hashu; testy `test_auth_tokens_contract.py`.
 - Baza: `server/backup_db.py` (kopia przez `sqlite3.backup`, `integrity_check`, retencja kopii) uruchamiana przed restartem w autodeployu; testy `test_backup_contract.py` i naprawiony docstring `restore_backup.py`.

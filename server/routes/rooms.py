@@ -12,6 +12,7 @@ try:
         DomainException,
         effective_alert_limit_seconds,
         end_all_active_sessions,
+        ensure_room_control,
         ensure_room_unlocked,
         format_active_session,
         get_current_device_optional,
@@ -37,6 +38,7 @@ except ImportError:
         DomainException,
         effective_alert_limit_seconds,
         end_all_active_sessions,
+        ensure_room_control,
         ensure_room_unlocked,
         format_active_session,
         get_current_device_optional,
@@ -189,10 +191,7 @@ async def change_room_occupant(
     db: sqlite3.Connection = Depends(get_db)
 ):
     """Zmienia nazwę osoby przy aktywnej sesji (np. gdy ktoś zmienił swoją nazwę)."""
-    if not user:
-        raise DomainException(403, "FORBIDDEN", "Gość może tylko oglądać dostępność sal.")
-    if user["role"] == "operator" and user["room_id"] != room_id:
-        raise DomainException(403, "FORBIDDEN", "Operator może zarządzać wyłącznie swoją przypisaną salą.")
+    ensure_room_control(db, room_id, user=user, mode="occupant")
     ensure_room_unlocked(db, room_id, "lock_info", user)
 
     cursor = db.cursor()
@@ -224,10 +223,7 @@ async def change_room_status(
     user: sqlite3.Row | None = Depends(get_current_user_optional),
     db: sqlite3.Connection = Depends(get_db)
 ):
-    if not user:
-        raise DomainException(403, "FORBIDDEN", "Gość może tylko oglądać dostępność sal.")
-    if user["role"] == "operator" and user["room_id"] != room_id:
-        raise DomainException(403, "FORBIDDEN", "Operator może zarządzać wyłącznie swoją przypisaną salą.")
+    ensure_room_control(db, room_id, user=user, mode="status")
     ensure_room_unlocked(db, room_id, "lock_status", user)
 
     cursor = db.cursor()
@@ -366,8 +362,7 @@ async def update_room_default_limit(
 ):
     if not user and not device:
         raise DomainException(401, "UNAUTHENTICATED", "Wymagane uwierzytelnienie użytkownika lub urządzenia.")
-    if user and user["role"] == "operator" and user["room_id"] != room_id:
-        raise DomainException(403, "FORBIDDEN", "Operator może zmieniać limit wyłącznie swojej sali.")
+    ensure_room_control(db, room_id, user=user, device=device, mode="limit")
     ensure_room_unlocked(db, room_id, "lock_info", user)
 
     limit_val = req.alert_limit_seconds or req.limit_seconds
