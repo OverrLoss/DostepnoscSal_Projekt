@@ -815,7 +815,7 @@ void handleRoot() {
         </div>
         <div class="form-group">
           <label>Token autoryzacyjny ESP (z panelu administratora):</label>
-          <input type="text" id="deviceToken" name="deviceToken" value=")rawliteral" + String(config.deviceToken) + R"rawliteral(" placeholder="np. dev_token_sala104">
+          <input type="text" id="deviceToken" name="deviceToken" value=")rawliteral" + String(config.deviceToken) + R"rawliteral(" placeholder="wklej token z panelu administratora">
         </div>
         <button type="submit" class="btn btn-primary">💾 Zapisz i Połącz z Salą</button>
       </div>
@@ -959,7 +959,7 @@ void loadConfig() {
     memset(&config, 0, sizeof(config));
     config.magic = EEPROM_MAGIC;
     strncpy(config.serverUrl, "https://sale.pwojtaszek.5g.in", sizeof(config.serverUrl) - 1);
-    strncpy(config.deviceToken, "dev_token_sala104", sizeof(config.deviceToken) - 1);
+    config.deviceToken[0] = '\0';  // token nadaje administrator przy parowaniu
     config.roomId = 0;
     saveConfig();
   } else {

@@ -132,7 +132,7 @@ static String currentClockText() {
 String wifiSsid = "TWOJA_NAZWA_WIFI";
 String wifiPassword = "TWOJE_HASLO_WIFI";
 String serverUrl = "https://sale.pwojtaszek.5g.in";
-String deviceToken = "dev_token_sala104";
+String deviceToken = "";  // uzupełnij przy provisioningu (panel administratora); brak domyślnego tokenu
 String roomNumber = "104";
 String roomName = "Gwiezdne Wojny";
 String devicePairCode = "";

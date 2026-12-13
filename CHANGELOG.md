@@ -4,6 +4,7 @@ Wpisy w sekcji bieżącej wersji opisują zmiany wprowadzone bez podnoszenia num
 
 ## 1.3.36 (do zatwierdzenia)
 
+- Bezpieczeństwo: usunięte seedowanie demo-urządzeń ze znanymi tokenami i domyślne tokeny w firmware; hasło startowego administratora można ustawić przez `SERVER_ADMIN_PASSWORD` (fallback `admin123` tylko dewelopersko, z ostrzeżeniem); testy `test_seed_credentials_contract.py`.
 - Bezpieczeństwo: limiter prób w pamięci dla logowania, logowania w zakładkach i parowania urządzeń (429 z `retry_after_seconds`), zerowany po udanym logowaniu; testy `test_rate_limit_contract.py`.
 - Aplikacja: poprawna pusta odpowiedź serwera zastępuje lokalną kopię cache (zamiast przywracać stare sale), lista przefiltrowana nadal tylko ją uzupełnia.
 - Aplikacja: aktualizacja jest proponowana tylko dla nowszego `versionCode` (koniec propozycji downgrade przy starszej wersji na serwerze); test `test/app_update_service_test.dart`.

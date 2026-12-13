@@ -1,6 +1,7 @@
 """Migracje i seed danych."""
 from __future__ import annotations
 
+import os
 import sqlite3
 import uuid
 
@@ -12,8 +13,6 @@ try:
         SVG_REMOVED,
         SVG_SPECIAL,
         db_setting_exists,
-        hash_token,
-        new_pair_code,
         operator_login,
         svg_polygon_ids,
     )
@@ -26,8 +25,6 @@ except ImportError:
         SVG_REMOVED,
         SVG_SPECIAL,
         db_setting_exists,
-        hash_token,
-        new_pair_code,
         operator_login,
         svg_polygon_ids,
     )
@@ -259,7 +256,8 @@ def _init_seed_migrations(cursor, conn):
     cursor.execute("SELECT COUNT(*) FROM users")
     if cursor.fetchone()[0] == 0:
         now = utc_now()
-        admin_pass = hash_password("admin123")
+        env_admin_password = os.environ.get("SERVER_ADMIN_PASSWORD")
+        admin_pass = hash_password(env_admin_password or "admin123")
         cursor.execute("""
             INSERT INTO users (id, username, password_hash, display_name, role, room_id, is_active, created_at, updated_at)
             VALUES (?, ?, ?, ?, ?, ?, 1, ?, ?)
@@ -276,30 +274,10 @@ def _init_seed_migrations(cursor, conn):
             """, (op_id, login_name, op_pass, f"Operator Sali {room_no}", "operator", room_no, now, now))
             cursor.execute("UPDATE rooms SET operator_id = ? WHERE id = ?", (op_id, room_no))
         conn.commit()
-        print("[DB] Seeded default administrator (admin / admin123) and sample operators.")
-
-    # Seed Default Hardware Devices if not present
-    cursor.execute("SELECT COUNT(*) FROM devices WHERE token_hash = ?", (hash_token("dev_token_sala104"),))
-    if cursor.fetchone()[0] == 0:
-        now = utc_now()
-        default_devices = [
-            ("dev_token_sala104", "CYD_ESP32_Aula_103_104", "Aula 103_104"),
-            ("dev_token_sala112", "ESP_Sala_112", "112"),
-            ("dev_token_sala_aula", "ESP_Sala_AULA", "Aula 111"),
-            ("dev_token_sala_garaz", "ESP_Sala_Garaz", "Garaż"),
-        ]
-        for token, name, r_id in default_devices:
-            dev_id = str(uuid.uuid4())
-            token_h = hash_token(token)
-            pair_code = new_pair_code(cursor)
-            cursor.execute("""
-                INSERT INTO devices (id, name, token_hash, room_id, is_active, last_seen_at, created_at, updated_at,
-                                     device_type, pair_code_hash, pair_code_hint)
-                VALUES (?, ?, ?, ?, 1, ?, ?, ?, 'controller', ?, ?)
-            """, (dev_id, name, token_h, r_id, now, now, now, hash_token(pair_code), pair_code))
-            cursor.execute("UPDATE rooms SET device_id = ? WHERE id = ?", (dev_id, r_id))
-        conn.commit()
-        print("[DB] Seeded default hardware controller tokens.")
+        if env_admin_password:
+            print("[DB] Seeded default administrator (admin, hasło z SERVER_ADMIN_PASSWORD) and sample operators.")
+        else:
+            print("[DB] Seeded default administrator (admin / admin123) — zmień hasło przed wdrożeniem produkcyjnym.")
 
     # Puste pomieszczenia z rzutów SVG dostają edytowalne sale bez informacji.
     for floor in ("Piętro", "Parter"):
