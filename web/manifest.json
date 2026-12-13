@@ -4,7 +4,7 @@
     "start_url": ".",
     "display": "standalone",
     "background_color": "#141E2B",
-    "theme_color": "#000000",
+    "theme_color": "#141E2B",
     "description": "Dostępność sal Politechniki Rzeszowskiej - plan budynku i status sal.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
@@ -31,5 +31,8 @@
             "type": "image/png",
             "purpose": "maskable"
         }
-    ]
+    ],
+    "id": "./",
+    "scope": "./",
+    "lang": "pl"
 }

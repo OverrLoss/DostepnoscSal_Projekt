@@ -83,12 +83,13 @@ Dostępne adresy:
 ## Kompilacja i wdrożenie
 
 ```bash
-python -m pip install -r requirements.txt
+python -m pip install -r requirements.txt ruff==0.17.7
+ruff check .
+python -m compileall -q server build_and_deploy.py
+python scripts/check_versions.py
+python -m unittest discover -s server/tests -p "test_*.py"
 flutter analyze
 flutter test
-ruff check server
-python -m py_compile server/sync_server.py server/core/*.py server/db/*.py server/routes/*.py build_and_deploy.py server/deploy_apk.py server/e2e_smoke.py server/restore_backup.py
-python -m unittest server.tests.test_contract server.tests.test_guide_contract server.tests.test_device_display_contract server.tests.test_app_refresh_contract
 python build_and_deploy.py
 ```
 
@@ -102,6 +103,32 @@ arduino-cli compile --export-binaries --fqbn "esp8266:esp8266:d1_mini" esp8266_d
 ```
 
 Wersje firmware muszą być spójne w kodzie urządzenia i w endpointach serwera — rozjazd powoduje ciągłe restarty OTA.
+
+### Kopia zapasowa bazy
+
+```bash
+python server/backup_db.py --keep 7
+```
+
+Skrypt tworzy spójną kopię przez `sqlite3.backup`, sprawdza `PRAGMA integrity_check` i usuwa najstarsze kopie. Autodeploy wykonuje kopię przed restartem usługi.
+
+### Aplikacja macOS (bez płatnego podpisu)
+
+Build wymaga komputera z macOS i Xcode (nie da się go wykonać na Linuksie):
+
+```bash
+flutter pub get
+flutter build macos --release
+# opcjonalnie podpis ad-hoc (nie usuwa ostrzeżenia Gatekeeper):
+codesign --force --deep --sign - build/macos/Build/Products/Release/*.app
+ditto -c -k --keepParent build/macos/Build/Products/Release/*.app DostepnoscSal-macOS.zip
+```
+
+Aplikacja jest niepodpisana certyfikatem Apple, więc przy pierwszym uruchomieniu Gatekeeper pokaże ostrzeżenie — użytkownik wybiera „Otwórz mimo to” (macOS 15: Ustawienia → Prywatność i bezpieczeństwo → „Otwórz mimo to”) albo wykonuje `xattr -d com.apple.quarantine DostepnoscSal.app`. Pliki `PrivacyInfo.xcprivacy` są w `ios/Runner/` i `macos/Runner/`; przed publikacją należy dodać je do targetu aplikacji w Xcode (nie są jeszcze podpięte w `project.pbxproj`).
+
+### iOS i PWA
+
+Publiczne udostępnianie niepodpisanego IPA z własnej strony nie jest możliwe bez płatnego konta Apple. Darmową ścieżką jest PWA: w Safari na iPhonie wybierz „Udostępnij” → „Dodaj do ekranu głównego”. Manifest i meta iOS są kompletne (ikona 180×180, `standalone`, kolory), a service worker jest celowo wyrejestrowany — aplikacja zawsze pobiera świeży bundle, kosztem braku trybu offline.
 
 ## Wersjonowanie i powrót
 
