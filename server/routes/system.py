@@ -70,16 +70,25 @@ async def websocket_endpoint(websocket: WebSocket):
 @router.get("/api/v1/health", tags=["System"])
 @router.get("/api/health", tags=["System"])
 @router.get("/api/server-info", tags=["System"])
-def health():
+def health(db: sqlite3.Connection = Depends(get_db)):
     lan_ip = get_primary_lan_ip()
-    return {
-        "status": "ok",
+    database_ok = True
+    try:
+        db.execute("SELECT 1").fetchone()
+    except Exception:  # noqa: BLE001
+        database_ok = False
+    payload = {
+        "status": "ok" if database_ok else "degraded",
         "service": "DostepnoscSal-FastAPI",
         "contract_version": "0.1",
         "time": utc_now(),
         "lanIp": lan_ip,
-        "lanUrl": f"http://{lan_ip}:{PORT}"
+        "lanUrl": f"http://{lan_ip}:{PORT}",
+        "database": {"ok": database_ok},
     }
+    if not database_ok:
+        return JSONResponse(payload, status_code=503)
+    return payload
 
 @router.get("/api/service-info", tags=["System"])
 def get_service_info(db: sqlite3.Connection = Depends(get_db)):
