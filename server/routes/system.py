@@ -252,10 +252,19 @@ def serve_web_spa(full_path: str):
         "Pragma": "no-cache",
         "Expires": "0"
     }
-    target = os.path.join(WEB_DIR, full_path)
-    if os.path.isfile(target):
+    # Nieistniejące ścieżki API mają zwracać JSON 404, a nie index.html SPA.
+    if full_path == "api" or full_path.startswith("api/"):
+        return JSONResponse({"detail": "Not Found"}, status_code=404, headers=no_cache_headers)
+    # Fallback SPA nie może serwować plików spoza katalogu build/web (path traversal).
+    web_root = os.path.realpath(WEB_DIR)
+    target = os.path.realpath(os.path.join(web_root, full_path))
+    try:
+        inside_web = os.path.commonpath([web_root, target]) == web_root
+    except ValueError:
+        inside_web = False
+    if inside_web and os.path.isfile(target):
         return FileResponse(target, headers=no_cache_headers)
-    index_path = os.path.join(WEB_DIR, "index.html")
+    index_path = os.path.join(web_root, "index.html")
     if os.path.isfile(index_path):
         return FileResponse(index_path, headers=no_cache_headers)
     return JSONResponse(

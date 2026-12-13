@@ -4,6 +4,7 @@ Wpisy w sekcji bieżącej wersji opisują zmiany wprowadzone bez podnoszenia num
 
 ## 1.3.35
 
+- Bezpieczeństwo: fallback SPA blokuje path traversal (`realpath`/`commonpath`) i zwraca JSON 404 dla nieistniejących ścieżek `/api/*`; test regresyjny w `server/tests/test_security_contract.py`.
 - Audyt: dokument `PROPOZYCJE_USPRAWNIEN.md` z priorytetyzowanymi usprawnieniami (P0–P3), dowodami w kodzie i planem wdrożenia; bez zmian funkcjonalnych.
 - Naprawa: `build_and_deploy.py` wersjonuje również adres `flutter_bootstrap.js?v=<versionCode>` w `index.html`, więc przeglądarka pobiera świeży bootstrap z nowym `mainJsPath` zamiast trzymać starszy plik z cache.
 - Weryfikacja lokalna: przeglądarka ładuje `main.dart.js?v=40` i `flutter_bootstrap.js?v=40`, brak błędów konsoli, mapa renderuje się poprawnie.
