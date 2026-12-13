@@ -51,7 +51,7 @@ ESP32 z wyświetlaczem e-Ink 2.9" lub 4.2", pokazujący nazwę wydarzenia, prowa
 - [ ] Przechowywać tokeny użytkowników jako hashe, tak jak robi to już `hash_token` dla urządzeń.
 - [ ] Zmienić hasła kont demo i tokeny urządzeń przed wdrożeniem produkcyjnym.
 - [x] Anonimowy dostęp do `PATCH /api/v1/rooms/{id}/alert-limit` i kontrolę maksymalnego limitu w `/api/v1/device/alert-limit` — zamknięte.
-- [ ] Usunąć albo wyegzekwować martwą flagę `lock_layout` (zapisy układu są tylko dla administratora).
+- [x] `lock_layout` — decyzja: edycja układu pozostaje wyłącznie dla administratora, więc flaga jest informacyjna i nie wymaga egzekwowania w backendzie.
 - [x] Walidacja `default_alert_limit <= max_alert_limit` w `PATCH /api/v1/admin/settings` oraz limitów przypisanych do sal.
 
 ### 2.6. Uporządkowanie modułów pobocznych — wykonane

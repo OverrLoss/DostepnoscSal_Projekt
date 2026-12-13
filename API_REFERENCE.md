@@ -279,7 +279,7 @@ Uwaga: responder UDP startuje tylko przy uruchomieniu `python server/sync_server
 ## 7. Znane rozjazdy w kodzie
 
 - `DB_PATH` jest konfigurowalny przez zmienną środowiskową; testy mutujące uruchamia się na tymczasowej bazie, nigdy na `server/rooms_backend.db`.
-- `lock_layout` jest zapisywany i zwracany, ale nie jest egzekwowany przez backend przy zmianie układu.
+- `lock_layout` jest zapisywany i zwracany jako informacja. Zmiana układu (pozycja, skala, kąt) wymaga roli `admin`, więc backend nie egzekwuje tej flagi dodatkowo.
 - - Alias `/api/v1/esp8266-firmware.bin` domyślnie przyjmuje `chip=esp32`, więc bez `?chip=esp8266` zwróci binarkę CYD.
 - `traffic_metrics` w `/api/service-info` są stałymi wartościami, nie licznikami.
 - Model klienta `Room` akceptuje zarówno nowe `status`, jak i starsze `isAvailable` oraz flagi `0/1/"1"`, co ułatwia migrację starych danych.
