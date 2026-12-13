@@ -11,6 +11,7 @@ from fastapi import APIRouter, Depends, Header
 try:
     from server.core.deps import (
         DomainException,
+        effective_alert_limit_seconds,
         end_all_active_sessions,
         ensure_room_unlocked,
         format_active_session,
@@ -26,6 +27,7 @@ try:
 except ImportError:
     from core.deps import (
         DomainException,
+        effective_alert_limit_seconds,
         end_all_active_sessions,
         ensure_room_unlocked,
         format_active_session,
@@ -153,11 +155,7 @@ async def set_device_room_status(
     )
 
     if starting_session:
-        effective_limit = room["default_alert_limit_seconds"]
-        if not effective_limit:
-            cursor.execute("SELECT value FROM system_settings WHERE key = 'default_alert_limit_seconds'")
-            row = cursor.fetchone()
-            effective_limit = int(row["value"]) if row else 900
+        effective_limit = effective_alert_limit_seconds(db, room["default_alert_limit_seconds"])
         
         due_dt = now_dt + timedelta(seconds=effective_limit)
         due_iso = due_dt.strftime("%Y-%m-%dT%H:%M:%SZ")

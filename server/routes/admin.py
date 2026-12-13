@@ -13,6 +13,7 @@ try:
         DomainException,
         _get_setting_value,
         build_room_representation,
+        ensure_room_limit_within_max,
         log_audit,
         require_admin,
     )
@@ -40,6 +41,7 @@ except ImportError:
         DomainException,
         _get_setting_value,
         build_room_representation,
+        ensure_room_limit_within_max,
         log_audit,
         require_admin,
     )
@@ -95,7 +97,8 @@ def create_room(req: CreateRoomRequest, admin: sqlite3.Row = Depends(require_adm
     cursor.execute("SELECT id FROM rooms WHERE id = ?", (req.id,))
     if cursor.fetchone():
         raise DomainException(409, "ROOM_ASSIGNMENT_CONFLICT", f"Sala o identyfikatorze '{req.id}' już istnieje.")
-    
+    ensure_room_limit_within_max(db, req.default_alert_limit_seconds)
+
     now = utc_now()
     cursor.execute("""
         INSERT INTO rooms (id, name, location, floor, category, description, capacity, posX, posY, svg_id, default_alert_limit_seconds, status, created_at, updated_at)
@@ -112,6 +115,7 @@ def update_room_admin(room_id: str, req: UpdateRoomRequest, admin: sqlite3.Row =
     room = cursor.fetchone()
     if not room:
         raise DomainException(404, "RESOURCE_NOT_FOUND", "Sala nie istnieje.")
+    ensure_room_limit_within_max(db, req.default_alert_limit_seconds)
 
     fields = []
     values = []

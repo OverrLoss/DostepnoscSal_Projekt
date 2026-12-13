@@ -10,6 +10,7 @@ from fastapi import APIRouter, Depends
 try:
     from server.core.deps import (
         DomainException,
+        effective_alert_limit_seconds,
         end_all_active_sessions,
         ensure_room_unlocked,
         format_active_session,
@@ -18,6 +19,7 @@ try:
         log_audit,
         require_admin,
         require_current_user,
+        validate_alert_limits,
     )
     from server.core.realtime import ws_manager
     from server.core.schemas import (
@@ -33,6 +35,7 @@ try:
 except ImportError:
     from core.deps import (
         DomainException,
+        effective_alert_limit_seconds,
         end_all_active_sessions,
         ensure_room_unlocked,
         format_active_session,
@@ -41,6 +44,7 @@ except ImportError:
         log_audit,
         require_admin,
         require_current_user,
+        validate_alert_limits,
     )
     from core.realtime import ws_manager
     from core.schemas import (
@@ -262,12 +266,8 @@ async def change_room_status(
     )
 
     if starting_session:
-        # Determine effective alert limit
-        effective_limit = room["default_alert_limit_seconds"]
-        if not effective_limit:
-            cursor.execute("SELECT value FROM system_settings WHERE key = 'default_alert_limit_seconds'")
-            row = cursor.fetchone()
-            effective_limit = int(row["value"]) if row else 900
+        # Limit sesji: limit sali (albo globalny domyślny) przycięty do maksimum.
+        effective_limit = effective_alert_limit_seconds(db, room["default_alert_limit_seconds"])
         
         due_dt = now_dt + timedelta(seconds=effective_limit)
         due_iso = due_dt.strftime("%Y-%m-%dT%H:%M:%SZ")
@@ -473,6 +473,22 @@ def get_system_settings(admin: sqlite3.Row = Depends(require_admin), db: sqlite3
 @router.patch("/api/v1/admin/settings", tags=["Limits"])
 def update_system_settings(req: SystemSettingsUpdateRequest, admin: sqlite3.Row = Depends(require_admin), db: sqlite3.Connection = Depends(get_db)):
     cursor = db.cursor()
+    new_max, _new_default = validate_alert_limits(
+        db,
+        max_limit=req.max_alert_limit_seconds,
+        default_limit=req.default_alert_limit_seconds,
+    )
+    # Zmniejszenie maksimum nie może zostawić sal z limitem ponad nim.
+    overflow = cursor.execute(
+        "SELECT id FROM rooms WHERE default_alert_limit_seconds > ? ORDER BY id", (new_max,)
+    ).fetchall()
+    if overflow:
+        raise DomainException(
+            400,
+            "ROOM_LIMIT_EXCEEDS_MAXIMUM",
+            "Nie można ustawić maksimum poniżej limitów przypisanych do sal.",
+            {"maximum_seconds": new_max, "rooms": [row["id"] for row in overflow]},
+        )
     if req.max_alert_limit_seconds is not None:
         cursor.execute("UPDATE system_settings SET value = ? WHERE key = 'max_alert_limit_seconds'", (str(req.max_alert_limit_seconds),))
     if req.default_alert_limit_seconds is not None:

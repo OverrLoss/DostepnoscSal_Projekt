@@ -257,6 +257,67 @@ def _get_setting_value(db: sqlite3.Connection, key: str, default: str | None = N
     row = db.execute("SELECT value FROM system_settings WHERE key = ?", (key,)).fetchone()
     return row["value"] if row else default
 
+
+MAX_ALERT_LIMIT_FALLBACK = 7200
+DEFAULT_ALERT_LIMIT_FALLBACK = 900
+
+
+def get_max_alert_limit_seconds(db: sqlite3.Connection) -> int:
+    value = _get_setting_value(db, "max_alert_limit_seconds")
+    try:
+        return int(value) if value else MAX_ALERT_LIMIT_FALLBACK
+    except (TypeError, ValueError):
+        return MAX_ALERT_LIMIT_FALLBACK
+
+
+def get_default_alert_limit_seconds(db: sqlite3.Connection) -> int:
+    value = _get_setting_value(db, "default_alert_limit_seconds")
+    try:
+        return int(value) if value else DEFAULT_ALERT_LIMIT_FALLBACK
+    except (TypeError, ValueError):
+        return DEFAULT_ALERT_LIMIT_FALLBACK
+
+
+def validate_alert_limits(
+    db: sqlite3.Connection,
+    max_limit: int | None = None,
+    default_limit: int | None = None,
+) -> tuple[int, int]:
+    """Waliduje parę limitów globalnych; zwraca (maksymalny, domyślny)."""
+    new_max = get_max_alert_limit_seconds(db) if max_limit is None else max_limit
+    new_default = get_default_alert_limit_seconds(db) if default_limit is None else default_limit
+    if new_max <= 0 or new_default <= 0:
+        raise DomainException(400, "VALIDATION_ERROR", "Limity muszą być dodatnie.")
+    if new_default > new_max:
+        raise DomainException(
+            400,
+            "ALERT_LIMIT_ABOVE_MAXIMUM",
+            "Domyślny limit nie może przekraczać maksymalnego.",
+            {"default_seconds": new_default, "maximum_seconds": new_max},
+        )
+    return new_max, new_default
+
+
+def ensure_room_limit_within_max(db: sqlite3.Connection, limit: int | None) -> None:
+    """Limit domyślny sali musi mieścić się w globalnym maksimum."""
+    if limit is None:
+        return
+    max_limit = get_max_alert_limit_seconds(db)
+    if limit <= 0 or limit > max_limit:
+        raise DomainException(
+            400,
+            "ALERT_LIMIT_EXCEEDS_MAXIMUM",
+            f"Limit sali musi być dodatni i nie większy niż {max_limit} s.",
+            {"maximum_seconds": max_limit},
+        )
+
+
+def effective_alert_limit_seconds(db: sqlite3.Connection, room_limit: int | None) -> int:
+    """Limit sesji: limit sali (albo globalny domyślny) przycięty do maksimum."""
+    limit = room_limit or get_default_alert_limit_seconds(db)
+    return max(1, min(int(limit), get_max_alert_limit_seconds(db)))
+
+
 def _issue_token_response(db: sqlite3.Connection, user: sqlite3.Row) -> dict[str, Any]:
     token = secrets.token_urlsafe(32)
     expires_dt = datetime.now(UTC) + timedelta(days=7)
