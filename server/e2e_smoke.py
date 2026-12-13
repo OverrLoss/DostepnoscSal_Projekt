@@ -1,31 +1,38 @@
-"""Szybki smoke test API na tymczasowej bazie SQLite (nie dotyka rooms_backend.db)."""
+#!/usr/bin/env python3
+"""Smoke test API: uruchamia wszystkie testy kontraktowe tak samo jak CI.
+
+Użycie:
+  python server/e2e_smoke.py            # wszystkie testy w server/tests
+  python server/e2e_smoke.py -v         # przekazuje argumenty do unittest
+"""
+
+from __future__ import annotations
 
 import os
+import subprocess
 import sys
 import tempfile
-import unittest
+from pathlib import Path
 
-_tmp = tempfile.NamedTemporaryFile(prefix="e2e_smoke_", suffix=".db", delete=False)  # noqa: SIM115
-_tmp.close()
-os.environ["DB_PATH"] = _tmp.name
+ROOT = Path(__file__).resolve().parent.parent
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-suites = []
-for module_name in ("test_contract", "test_guide_contract", "test_device_display_contract", "test_app_refresh_contract"):
+def main(argv: list[str] | None = None) -> int:
+    args = list(argv if argv is not None else sys.argv[1:])
+    tmp = tempfile.NamedTemporaryFile(prefix="e2e_smoke_", suffix=".db", delete=False)  # noqa: SIM115
+    tmp.close()
+    env = os.environ.copy()
+    env["DB_PATH"] = tmp.name
+    command = [sys.executable, "-m", "unittest", "discover", "-s", "server/tests", "-p", "test_*.py", *args]
     try:
-        module = __import__(module_name)
-        suites.append(unittest.defaultTestLoader.loadTestsFromModule(module))
-    except Exception as exc:  # noqa: BLE001
-        print(f"Nie można załadować {module_name}: {exc}")
-        raise SystemExit(1)
+        return subprocess.run(command, cwd=str(ROOT), env=env, check=False).returncode
+    finally:
+        for suffix in ("", "-wal", "-shm"):
+            try:
+                os.unlink(tmp.name + suffix)
+            except OSError:
+                pass
 
-runner = unittest.TextTestRunner(verbosity=2)
-result = runner.run(unittest.TestSuite(suites))
 
-try:
-    os.unlink(_tmp.name)
-except OSError:
-    pass
-
-raise SystemExit(0 if result.wasSuccessful() else 1)
+if __name__ == "__main__":
+    sys.exit(main())
