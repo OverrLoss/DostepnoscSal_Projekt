@@ -7,7 +7,54 @@
 - **Metoda:** analiza kodu, uruchomienie testów kontraktowych, próby API na tymczasowej bazie (`DB_PATH=/tmp/...`), analiza statyczna Fluttera (SDK niedostępny w środowisku). Bez zmian w repozytorium.
 - **Wynik testów:** `Ran 40 tests in 5.24s — OK`.
 
-Dokument jest propozycją, nie zobowiązaniem: kolejność i zakres do zatwierdzenia. Nic nie zostało zmienione ani zacommitowane.
+Dokument jest propozycją, nie zobowiązaniem: kolejność i zakres do zatwierdzenia.
+
+---
+
+## Status wdrożenia (aktualizacja 2026-12-14)
+
+Zrealizowane na `main` (każda zmiana w osobnym commicie, CI zielone, testy backendu 93/93):
+
+- [x] **P0-1** path traversal w fallbacku SPA + JSON 404 dla `/api/*` (`test_security_contract.py`).
+- [x] **P0-2** usunięte demo-tokeny urządzeń z seeda i firmware; hasło admina z `SERVER_ADMIN_PASSWORD` (`test_seed_credentials_contract.py`).
+- [x] **P0-3** naprawa mojibake + migracja istniejących tekstów (`test_seed_encoding_contract.py`).
+- [x] **P0-4** draft Release, fail-fast autodeployu, sha256, `flock`, rollback tylko kodu.
+- [x] **P1-1** tokeny sesji hashowane SHA-256 z migracją jawnych tokenów (`test_auth_tokens_contract.py`).
+- [x] **P1-2** wspólny helper autoryzacji sal (`ensure_room_control`, `test_authorization_contract.py`).
+- [x] **P1-3** limiter logowania/parowania (`test_rate_limit_contract.py`).
+- [x] **P1-4** walidacja `default <= max` i przycinanie limitu sesji (`test_limits_contract.py`).
+- [x] **P1-5** decyzja o `lock_layout` udokumentowana.
+- [x] **P1-6** health sprawdza bazę i zwraca 503 (`test_health_contract.py`).
+- [x] **P1-7** `server/backup_db.py` + kopia przed deployem (`test_backup_contract.py`).
+- [x] **P1-8** rollback nie przywraca bazy; wykluczenia `*.db-*` (WAL).
+- [x] **P1-9** CI: `unittest discover`, `ruff check`, `compileall`, `check_versions.py`, `bash -n`.
+- [x] **P1-10** dokumentacja wersji i statusów roadmapy zaktualizowana.
+- [x] **P1-11** brak propozycji downgrade (`test/app_update_service_test.dart`).
+- [x] **P1-12** pusta odpowiedź serwera nie wskrzesza cache.
+- [x] **P2-3** limit połączeń WS i równoległy broadcast (`test_realtime_contract.py`).
+- [x] **P2-4** nagłówki bezpieczeństwa, gzip, CORS bez credentials (`test_http_headers_contract.py`).
+- [x] **P2-5** długi cache wersjonowanych plików SPA.
+- [x] **P2-6** WAL, `busy_timeout`, `synchronous=NORMAL` (`test_db_config_contract.py`).
+- [x] **P2-7** rzeczywiste metryki ruchu (`test_metrics_contract.py`).
+- [x] **P2-12** PWA/iOS: ikona 180×180, manifest, viewport.
+- [x] **P2-13** `PrivacyInfo.xcprivacy` + dokumentacja macOS/PWA (build macOS do wykonania przez osobę z Makiem).
+- [x] **P3-2 (część)** naprawione podwójne listenery WS i wycieki subskrypcji.
+- [x] **P3-3 (część)** anulowanie subskrypcji w `dispose` (`guide_screen`, `room_sync_service`).
+- [x] **P3-10** `e2e_smoke.py` uruchamia te same testy co CI.
+- [x] **P3-12** Dependabot dla pip/pub/github-actions.
+- [x] **P2-1 (część)** single-flight ładowania i debounce wyszukiwania.
+- [x] **P2-14 (część)** etykiety semantyczne kart sal.
+
+Pozostałe:
+
+- [ ] **P0-5** keystore APK — decyzja i migracja podpisu (wymaga człowieka).
+- [ ] **P2-2** offline queue/outbox i rekoncyliacja lokalnej bazy z serwerem (duża zmiana Fluttera).
+- [ ] **P2-8–P2-11** firmware: digest/rollback OTA, TLS pinning, tryb parowania, watchdog (wymaga kompilacji Arduino).
+- [ ] **P2-14 (reszta)** kontrast, `textScaler`, rozmiary dotykowe mapy.
+- [ ] **P3-1** podział `room_main_screen.dart` (3309 l.), `interactive_floor_map.dart`, `room_sync_service.dart`.
+- [ ] **P3-7** pełne i18n.
+- [ ] **P3-13** rozmiar APK (`--split-per-abi`, R8).
+- [ ] **Wydanie 1.3.36** — bump wersji, tag, Release (wymaga zgody człowieka).
 
 ---
 
