@@ -1,10 +1,10 @@
 # Plan Rozwoju Projektu (Roadmap)
 
-Dokument opisuje stan na wersję **1.3.31 (build 36)** oraz kierunki dalszego rozwoju. Szczegóły bieżącego kontraktu API znajdują się w [`API_REFERENCE.md`](API_REFERENCE.md), a scenariusze weryfikacji w [`TEST_PLAN.md`](TEST_PLAN.md).
+Dokument opisuje stan na wersję **1.3.35 (build 40)** oraz kierunki dalszego rozwoju. Szczegóły bieżącego kontraktu API znajdują się w [`API_REFERENCE.md`](API_REFERENCE.md), a scenariusze weryfikacji w [`TEST_PLAN.md`](TEST_PLAN.md).
 
 ---
 
-## 1. Aktualny stan (wersja 1.3.31) — zrealizowane
+## 1. Aktualny stan (wersja 1.3.35) — zrealizowane
 
 - [x] **Wektorowy plan pięter** z rzeczywistych rzutów SVG (`rzut-parteru-mapa.svg`, `rzut-pietra-mapa.svg`) i autoskalowaniem do ekranu.
 - [x] **Garaż podziemny** powiązany z parterem, wspólne zapytania z filtrem `floor=Parter`.
@@ -41,15 +41,18 @@ ESP32 z wyświetlaczem e-Ink 2.9" lub 4.2", pokazujący nazwę wydarzenia, prowa
 ### 2.4. Testy automatyczne i izolacja bazy
 
 - [x] Konfiguracja `DB_PATH` przez zmienną środowiskową jest dostępna; testy kontraktowe w `server/tests/` używają tymczasowej bazy.
+- [x] CI uruchamia wszystkie pliki testów (`unittest discover`), `ruff check` i kontrolę spójności wersji (`scripts/check_versions.py`).
+- [x] Testy regresyjne: kodowanie danych startowych, fallback SPA bez path traversal, health z bazą, limity czasu.
 - Rozszerzyć `test/widget_test.dart` o testy widgetów i integrację REST/WS z użyciem `TestClient`.
 - Wykonać scenariusze z [`TEST_PLAN.md`](TEST_PLAN.md) przed każdym Release.
 
 ### 2.5. Twardnienie bezpieczeństwa
 
-- Przechowywać tokeny użytkowników jako hashe, tak jak robi to już `hash_token` dla urządzeń.
-- Zmienić hasła kont demo i tokeny urządzeń przed wdrożeniem produkcyjnym.
-- Zamknąć luki uprawnień: anonimowy dostęp do `PATCH /api/v1/rooms/{id}/alert-limit`, brak kontroli maksymalnego limitu w `/api/v1/device/alert-limit` oraz nieegzekwowane `lock_layout`.
-- Dodać walidację `default_alert_limit <= max_alert_limit` w `PATCH /api/v1/admin/settings`.
+- [ ] Przechowywać tokeny użytkowników jako hashe, tak jak robi to już `hash_token` dla urządzeń.
+- [ ] Zmienić hasła kont demo i tokeny urządzeń przed wdrożeniem produkcyjnym.
+- [x] Anonimowy dostęp do `PATCH /api/v1/rooms/{id}/alert-limit` i kontrolę maksymalnego limitu w `/api/v1/device/alert-limit` — zamknięte.
+- [ ] Usunąć albo wyegzekwować martwą flagę `lock_layout` (zapisy układu są tylko dla administratora).
+- [x] Walidacja `default_alert_limit <= max_alert_limit` w `PATCH /api/v1/admin/settings` oraz limitów przypisanych do sal.
 
 ### 2.6. Uporządkowanie modułów pobocznych — wykonane
 
