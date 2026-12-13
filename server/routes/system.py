@@ -50,7 +50,8 @@ SERVER_START_TIME = datetime.now(UTC)
 # ==============================================================================
 @router.websocket("/api/v1/ws")
 async def websocket_endpoint(websocket: WebSocket):
-    await ws_manager.connect(websocket)
+    if not await ws_manager.connect(websocket):
+        return
     try:
         while True:
             # Keep connection alive, listen for ping/pong or client messages
