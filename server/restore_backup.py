@@ -1,4 +1,4 @@
-"""Odtwarzanie bazy SQLite z kopii zapasowej utworzonej przez backup_guide_db.py.
+"""Odtwarzanie bazy SQLite z kopii zapasowej utworzonej przez server/backup_db.py.
 
 Użycie:
   python restore_backup.py --list

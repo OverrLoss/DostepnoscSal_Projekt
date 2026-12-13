@@ -86,6 +86,10 @@ rsync -a --delete \
   --exclude 'server/*.apk' --exclude 'server/*firmware*.bin' --exclude 'build' \
   "$src/" "$BASE/" || rollback "nie zsynchronizowano kodu"
 
+# Kopia bazy przed restartem - rollback przywraca tylko kod, więc dane chroni backup.
+python3 "$BASE/server/backup_db.py" --keep 7 >> "$BASE/backup.log" 2>&1 \
+  || echo "Ostrzezenie: kopia bazy nie powiodla sie (patrz $BASE/backup.log)"
+
 apk_info=$(printf '%s' "$meta" | python3 -c 'import json,sys; d=json.load(sys.stdin); a=next((x for x in d.get("assets",[]) if x["name"].endswith(".apk")),None); print("|".join([a["browser_download_url"], str(a["size"]), a.get("digest") or ""]) if a else "||")' 2>/dev/null)
 apk_url="${apk_info%%|*}"; apk_rest="${apk_info#*|}"
 apk_size="${apk_rest%%|*}"; apk_digest="${apk_rest#*|}"
