@@ -4,6 +4,7 @@ Wpisy w sekcji bieżącej wersji opisują zmiany wprowadzone bez podnoszenia num
 
 ## 1.3.36 (do zatwierdzenia)
 
+- Testy: jednostkowe testy modelu sal i kolorów statusów (`test/room_model_test.dart`) — mapowanie pól, przerwa, alert, blokady, priorytet kolorów.
 - CI: Dependabot dla zależności Pythona, Fluttera i GitHub Actions (tygodniowe PR, bez automatycznego merge).
 - Dostępność: karty sal mają etykietę semantyczną (numer, nazwa, status, także blokada/przerwa/przekroczony czas) dla czytników ekranu.
 - Aplikacja: pojedyncze ładowanie danych (single-flight) i debounce wyszukiwania 300 ms — mniej zapytań sieciowych przy pollingu i zdarzeniach WebSocket.
