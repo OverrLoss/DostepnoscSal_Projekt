@@ -19,16 +19,16 @@ Co robi:
   6. Restartuje sync_server.py (opcjonalnie)
 """
 
-import os
-import sys
-import json
+import argparse
 import glob
+import json
+import os
 import re
 import shutil
 import subprocess
+import sys
 import zipfile
-from datetime import datetime
-import argparse
+from datetime import UTC, datetime
 
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
@@ -51,7 +51,7 @@ ANDROID_SDK = os.environ.get(
 
 def run(cmd, cwd=None):
     print(f"\n>>> {' '.join(cmd)}")
-    result = subprocess.run(cmd, cwd=cwd or PROJECT_ROOT, shell=True)
+    result = subprocess.run(cmd, cwd=cwd or PROJECT_ROOT, shell=True, check=False)
     if result.returncode != 0:
         print(f"[build] BŁĄD: Komenda zakończona z kodem {result.returncode}")
         sys.exit(result.returncode)
@@ -69,7 +69,7 @@ def get_version_from_pubspec():
                 name, code = full.split("+", 1)
                 return name.strip(), int(code.strip())
             return full.strip(), 1
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001
         print(f"[build] pubspec.yaml read error: {e}")
     return "1.0.0", 1
 
@@ -88,14 +88,14 @@ def get_apk_version_from_apk(apk_path):
     try:
         result = subprocess.run(
             [aapt, "dump", "badging", apk_path],
-            capture_output=True, text=True, timeout=20
+            capture_output=True, text=True, timeout=20, check=False
         )
         output = result.stdout
         vc = re.search(r"versionCode='(\d+)'", output)
         vn = re.search(r"versionName='([^']+)'", output)
         if vc and vn:
             return vn.group(1), int(vc.group(1))
-    except Exception:
+    except Exception:  # noqa: BLE001, S110
         pass
     return None
 
@@ -107,7 +107,7 @@ def update_version_json(version_name, version_code, apk_size, release_notes=None
         try:
             with open(VERSION_FILE, encoding="utf-8") as f:
                 data = json.load(f)
-        except Exception:
+        except Exception:  # noqa: BLE001
             data = {}
 
     if release_notes:
@@ -119,7 +119,7 @@ def update_version_json(version_name, version_code, apk_size, release_notes=None
     data["versionName"] = version_name
     data["apkSize"] = apk_size
     data["apkUrl"]  = f"https://sale.pwojtaszek.5g.in/DostepnoscSal.apk?v={version_code}"
-    data["builtAt"] = datetime.utcnow().strftime("%Y-%m-%dT%H:%M:%SZ")
+    data["builtAt"] = datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
 
     with open(VERSION_FILE, "w", encoding="utf-8") as f:
         json.dump(data, f, ensure_ascii=False, indent=2)
@@ -149,7 +149,7 @@ def distribute_apk(version_name, version_code):
                 try:
                     os.remove(old)
                     print(f"[build] Usunięto: {old}")
-                except Exception:
+                except Exception:  # noqa: BLE001, S110
                     pass
 
     # Copy to all locations
@@ -162,7 +162,7 @@ def distribute_apk(version_name, version_code):
             try:
                 shutil.copy2(SRC_APK, dest)
                 print(f"[build] Skopiowano: {dest}")
-            except Exception as e:
+            except Exception as e:  # noqa: BLE001
                 print(f"[build] BŁĄD kopiowania do {dest}: {e}")
 
     return apk_size
@@ -247,7 +247,7 @@ def main():
         )
 
     print("\n" + "=" * 60)
-    print(f"  ✓ Build & Deploy zakończony pomyślnie!")
+    print("  ✓ Build & Deploy zakończony pomyślnie!")
     print(f"  Wersja: v{version_name} (versionCode={version_code})")
     if build_apk:
         print(f"  APK URL: https://sale.pwojtaszek.5g.in/DostepnoscSal.apk?v={version_code}")

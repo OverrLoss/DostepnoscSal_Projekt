@@ -4,6 +4,7 @@ Wpisy w sekcji bieżącej wersji opisują zmiany wprowadzone bez podnoszenia num
 
 ## 1.3.36 (do zatwierdzenia)
 
+- CI: `unittest discover` zamiast ręcznej listy modułów (nowe pliki testów są uruchamiane), `ruff check` z przypiętą wersją, `compileall`, kontrola spójności wersji (`scripts/check_versions.py`), składnia skryptu deployu, `concurrency`/`permissions`/`timeouty`; naprawa 14 błędów linterskich.
 - System: `GET /api/v1/health` sprawdza bazę danych i zwraca 503 `degraded` przy awarii, więc autodeploy poprawnie robi rollback; test `test_health_contract.py`.
 - Walidacja: limit domyślny nie może przekraczać maksymalnego (ustawienia globalne i limity sal), a limit sesji jest przycinany do maksimum; testy w `server/tests/test_limits_contract.py`.
 - Wydania: `release_assets.ps1` tworzy Release jako draft i publikuje go po uploadzie (weryfikacja tagu, obowiązkowe APK i SPA, kontrola rozmiarów); `deploy_from_github.sh` przerywa przy niekompletnym Release, weryfikuje sha256 assetów, blokuje równoległe wdrożenia (`flock`), przy rollbacku przywraca tylko kod (baza zostaje) i sprawdza SPA po restarcie.

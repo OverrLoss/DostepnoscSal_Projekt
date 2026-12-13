@@ -1,4 +1,4 @@
-﻿name: CI
+name: CI
 
 on:
   push:
@@ -6,9 +6,17 @@ on:
   pull_request:
     branches: [main]
 
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   server:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
@@ -16,16 +24,23 @@ jobs:
           python-version: "3.13"
           cache: "pip"
       - name: Install server deps
-        run: python -m pip install --upgrade pip && pip install fastapi "uvicorn[standard]" pydantic httpx
+        run: python -m pip install --upgrade pip && pip install -r requirements.txt ruff==0.17.7
+      - name: Ruff
+        run: ruff check .
       - name: py_compile
-        run: python -m py_compile server/sync_server.py server/core/schemas.py server/core/utils.py server/core/deps.py server/core/realtime.py server/core/device_helpers.py server/db/database.py server/db/init.py server/db/schema.py server/db/migrations.py server/db/seed.py server/routes/public_auth.py server/routes/rooms.py server/routes/guide.py server/routes/admin.py server/routes/devices_admin.py server/routes/devices_runtime.py server/routes/system.py build_and_deploy.py server/deploy_apk.py server/e2e_smoke.py server/restore_backup.py
+        run: python -m compileall -q server build_and_deploy.py
+      - name: Version consistency
+        run: python scripts/check_versions.py
+      - name: Deploy script syntax
+        run: bash -n server/deploy_from_github.sh
       - name: Contract tests
         env:
           DB_PATH: /tmp/ci_rooms.db
-        run: python -m unittest server.tests.test_contract server.tests.test_guide_contract server.tests.test_device_display_contract server.tests.test_app_refresh_contract
+        run: python -m unittest discover -s server/tests -p "test_*.py" -v
 
   flutter:
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
