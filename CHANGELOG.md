@@ -4,6 +4,7 @@ Wpisy w sekcji bieżącej wersji opisują zmiany wprowadzone bez podnoszenia num
 
 ## 1.3.36 (do zatwierdzenia)
 
+- Aplikacja: pojedyncze ładowanie danych (single-flight) i debounce wyszukiwania 300 ms — mniej zapytań sieciowych przy pollingu i zdarzeniach WebSocket.
 - Aplikacja: subskrypcje WebSocket są zapisywane i anulowane w `dispose` (`guide_screen`, `room_sync_service`) — koniec wycieków i podwójnych listenerów po reconnectach.
 - Narzędzia: `server/e2e_smoke.py` uruchamia teraz dokładnie te same testy co CI (`unittest discover`) na tymczasowej bazie, zamiast nieaktualnej listy modułów.
 - Cache SPA: pliki `*.js`/`*.wasm` z `?v=<versionCode>` dostają `max-age=31536000, immutable`, a `index.html` i pliki bez wersji pozostają `no-store` (mniej pobierania, bez powrotu białego ekranu).

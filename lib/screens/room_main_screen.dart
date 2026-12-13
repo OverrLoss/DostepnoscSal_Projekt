@@ -44,6 +44,8 @@ class _RoomMainScreenState extends State<RoomMainScreen> {
   List<Room> _allRooms = [];
   String? _singleRoom;
   int _loadToken = 0;
+  bool _loadInProgress = false;
+  Timer? _searchDebounce;
   List<Map<String, dynamic>> _pairingDevices = [];
   bool _isLoading = true;
 
@@ -270,11 +272,29 @@ class _RoomMainScreenState extends State<RoomMainScreen> {
     _appRefreshSubscription?.cancel();
     RoomSyncService.instance.stopWebSocket();
     RoomSyncService.instance.stopPolling();
+    _searchDebounce?.cancel();
     _searchController.dispose();
     super.dispose();
   }
 
+  void _onSearchChanged() {
+    _searchDebounce?.cancel();
+    _searchDebounce = Timer(const Duration(milliseconds: 300), () {
+      if (mounted) _loadRooms(showLoading: false);
+    });
+  }
+
   Future<void> _loadRooms({bool showLoading = true}) async {
+    if (_loadInProgress) return;
+    _loadInProgress = true;
+    try {
+      await _loadRoomsInner(showLoading: showLoading);
+    } finally {
+      _loadInProgress = false;
+    }
+  }
+
+  Future<void> _loadRoomsInner({bool showLoading = true}) async {
     final token = ++_loadToken;
     if (showLoading && mounted) {
       setState(() => _isLoading = true);
@@ -2914,7 +2934,7 @@ class _RoomMainScreenState extends State<RoomMainScreen> {
             child: TextField(
               controller: _searchController,
               style: const TextStyle(color: Colors.white),
-              onChanged: (_) => _loadRooms(),
+              onChanged: (_) => _onSearchChanged(),
               decoration: InputDecoration(
                 hintText: 'Szukaj po numerze, nazwie lub temacie...',
                 hintStyle: TextStyle(color: Colors.white.withValues(alpha: 0.4), fontSize: 13),
@@ -2923,6 +2943,7 @@ class _RoomMainScreenState extends State<RoomMainScreen> {
                     ? IconButton(
                         icon: const Icon(Icons.clear, color: Colors.white60),
                         onPressed: () {
+                          _searchDebounce?.cancel();
                           _searchController.clear();
                           _loadRooms();
                         },
