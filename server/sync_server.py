@@ -14,8 +14,9 @@ import threading
 from datetime import UTC, datetime
 
 import uvicorn
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from starlette.middleware.gzip import GZipMiddleware
 
 try:
     from server.core.deps import DomainException, add_request_id, domain_exception_handler, get_primary_lan_ip
@@ -52,13 +53,34 @@ app = FastAPI(
     openapi_url="/api/v1/openapi.json",
 )
 
+# Aplikacja i SPA są serwowane z tego samego originu, a logowanie używa nagłówka
+# Bearer (bez ciasteczek), więc wildcard CORS nie wymaga allow_credentials.
+# Dozwolone originy można zawęzić przez CORS_ORIGINS (lista po przecinku).
+cors_origins = [origin.strip() for origin in os.environ.get("CORS_ORIGINS", "*").split(",") if origin.strip()]
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
+    allow_origins=cors_origins or ["*"],
+    allow_credentials=False,
     allow_methods=["*"],
     allow_headers=["*"],
+    expose_headers=["X-Request-ID"],
 )
+app.add_middleware(GZipMiddleware, minimum_size=1000)
+
+
+@app.middleware("http")
+async def add_security_headers(request: Request, call_next):
+    response = await call_next(request)
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("X-Frame-Options", "DENY")
+    response.headers.setdefault("Referrer-Policy", "no-referrer")
+    response.headers.setdefault("Permissions-Policy", "geolocation=(), camera=(), microphone=()")
+    forwarded_proto = request.headers.get("x-forwarded-proto", request.url.scheme)
+    if forwarded_proto.split(",")[0].strip() == "https":
+        response.headers.setdefault("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
+    return response
+
+
 app.add_exception_handler(DomainException, domain_exception_handler)
 app.middleware("http")(add_request_id)
 

@@ -4,6 +4,7 @@ Wpisy w sekcji bieżącej wersji opisują zmiany wprowadzone bez podnoszenia num
 
 ## 1.3.36 (do zatwierdzenia)
 
+- HTTP: nagłówki bezpieczeństwa (`X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, HSTS za HTTPS), kompresja gzip i CORS bez `allow_credentials` przy wildcard; testy `test_http_headers_contract.py`.
 - WebSocket: limit 200 połączeń (nadmiarowe zamykane kodem 1013) i równoległy broadcast z czyszczeniem zerwanych połączeń; testy `test_realtime_contract.py`.
 - PWA/iOS: ikona Apple 180×180 bez przezroczystości, `viewport`, ujednolicone kolory i `id`/`scope`/`lang` w manifeście; dokumentacja PWA i builda macOS (bez podpisu Apple) w README; dodane `PrivacyInfo.xcprivacy` dla iOS/macOS.
 - Baza: tryb WAL, `busy_timeout=5000` i `synchronous=NORMAL` dla połączeń (mniej blokad przy równoległych zapisach); pliki `*.db-wal/-shm` w `.gitignore`; testy `test_db_config_contract.py`.
