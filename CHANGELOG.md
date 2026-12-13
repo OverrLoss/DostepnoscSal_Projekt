@@ -4,6 +4,7 @@ Wpisy w sekcji bieżącej wersji opisują zmiany wprowadzone bez podnoszenia num
 
 ## 1.3.36 (do zatwierdzenia)
 
+- Bezpieczeństwo: limiter prób w pamięci dla logowania, logowania w zakładkach i parowania urządzeń (429 z `retry_after_seconds`), zerowany po udanym logowaniu; testy `test_rate_limit_contract.py`.
 - Aplikacja: poprawna pusta odpowiedź serwera zastępuje lokalną kopię cache (zamiast przywracać stare sale), lista przefiltrowana nadal tylko ją uzupełnia.
 - Aplikacja: aktualizacja jest proponowana tylko dla nowszego `versionCode` (koniec propozycji downgrade przy starszej wersji na serwerze); test `test/app_update_service_test.dart`.
 - Dokumentacja: aktualizacja wersji w README, przewodniku, planie testów i API oraz statusów roadmapy (naprawione luki limitów, otwarte hashowanie tokenów i `lock_layout`).

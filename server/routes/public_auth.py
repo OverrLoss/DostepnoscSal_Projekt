@@ -7,7 +7,7 @@ import sqlite3
 import uuid
 from datetime import UTC, datetime, timedelta
 
-from fastapi import APIRouter, Depends, Header
+from fastapi import APIRouter, Depends, Header, Request
 
 try:
     from server.core.deps import (
@@ -17,6 +17,16 @@ try:
         format_active_session,
         log_audit,
         require_current_user,
+    )
+    from server.core.rate_limit import (
+        CLAIM_LIMIT,
+        CLAIM_WINDOW_SECONDS,
+        LOGIN_LIMIT,
+        LOGIN_WINDOW_SECONDS,
+        ROLE_LOGIN_LIMIT,
+        ROLE_LOGIN_WINDOW_SECONDS,
+        enforce_rate_limit,
+        limiter,
     )
     from server.core.schemas import (
         DeviceClaimRequest,
@@ -39,6 +49,16 @@ except ImportError:
         log_audit,
         require_current_user,
     )
+    from core.rate_limit import (
+        CLAIM_LIMIT,
+        CLAIM_WINDOW_SECONDS,
+        LOGIN_LIMIT,
+        LOGIN_WINDOW_SECONDS,
+        ROLE_LOGIN_LIMIT,
+        ROLE_LOGIN_WINDOW_SECONDS,
+        enforce_rate_limit,
+        limiter,
+    )
     from core.schemas import (
         DeviceClaimRequest,
         LoginRequest,
@@ -55,8 +75,9 @@ except ImportError:
 router = APIRouter()
 
 @router.post("/api/v1/public/devices/claim", tags=["Public"])
-def claim_device(req: DeviceClaimRequest, db: sqlite3.Connection = Depends(get_db)):
+def claim_device(req: DeviceClaimRequest, request: Request, db: sqlite3.Connection = Depends(get_db)):
     """Rejestracja wyświetlacza/TV bez konta — kod identyfikacyjny nadaje serwer."""
+    enforce_rate_limit(request, "device-claim", CLAIM_LIMIT, CLAIM_WINDOW_SECONDS)
     device_type = (req.device_type or "kiosk").lower()
     if device_type not in DEVICE_TYPES:
         raise DomainException(400, "INVALID_DEVICE_TYPE", "Nieprawidłowy typ urządzenia.")
@@ -220,14 +241,16 @@ def get_public_room(room_id: str, db: sqlite3.Connection = Depends(get_db)):
 # 6.2 Uwierzytelnianie kont
 # ==============================================================================
 @router.post("/api/v1/auth/login", tags=["Auth"])
-def login(req: LoginRequest, db: sqlite3.Connection = Depends(get_db)):
+def login(req: LoginRequest, request: Request, db: sqlite3.Connection = Depends(get_db)):
+    rate_key = enforce_rate_limit(request, "login", LOGIN_LIMIT, LOGIN_WINDOW_SECONDS)
     cursor = db.cursor()
     cursor.execute("SELECT * FROM users WHERE username = ? AND is_active = 1", (req.username.strip(),))
     user = cursor.fetchone()
     
     if not user or not verify_password(req.password, user["password_hash"]):
         raise DomainException(401, "UNAUTHENTICATED", "Niepoprawny login lub hasło.")
-    
+    limiter.reset(rate_key)
+
     token = secrets.token_urlsafe(32)
     now_dt = datetime.now(UTC)
     expires_dt = now_dt + timedelta(days=7)
@@ -264,7 +287,8 @@ def public_login_config(db: sqlite3.Connection = Depends(get_db)):
     }
 
 @router.post("/api/v1/auth/role-login", tags=["Auth"])
-def role_login(req: RoleLoginRequest, db: sqlite3.Connection = Depends(get_db)):
+def role_login(req: RoleLoginRequest, request: Request, db: sqlite3.Connection = Depends(get_db)):
+    rate_key = enforce_rate_limit(request, "role-login", ROLE_LOGIN_LIMIT, ROLE_LOGIN_WINDOW_SECONDS)
     if _get_setting_value(db, "login_mode", "classic") != "tabbed":
         raise DomainException(403, "FEATURE_DISABLED", "Logowanie w zakładkach jest wyłączone.")
 
@@ -278,6 +302,7 @@ def role_login(req: RoleLoginRequest, db: sqlite3.Connection = Depends(get_db)):
                 (req.user_id,),
             ).fetchone()
             if existing:
+                limiter.reset(rate_key)
                 return _issue_token_response(db, existing)
         numbers = []
         for row in db.execute("SELECT username FROM users WHERE username LIKE 'guide_%'"):
@@ -293,6 +318,7 @@ def role_login(req: RoleLoginRequest, db: sqlite3.Connection = Depends(get_db)):
         """, (user_id, f"guide_{number}", stored, f"Oprowadzający {number}", now, now))
         db.commit()
         user = db.execute("SELECT * FROM users WHERE id = ?", (user_id,)).fetchone()
+        limiter.reset(rate_key)
         return _issue_token_response(db, user)
 
     stored = _get_setting_value(db, "operator_shared_password_hash", "")
@@ -317,6 +343,7 @@ def role_login(req: RoleLoginRequest, db: sqlite3.Connection = Depends(get_db)):
         """, (user_id, username, stored, f"Operator Sali {req.room_id}", req.room_id, now, now))
         db.commit()
         user = db.execute("SELECT * FROM users WHERE id = ?", (user_id,)).fetchone()
+    limiter.reset(rate_key)
     return _issue_token_response(db, user)
 
 @router.post("/api/v1/auth/logout", tags=["Auth"])
