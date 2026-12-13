@@ -7,6 +7,10 @@ import 'package:http/http.dart' as http;
 import 'room_sync_service.dart';
 import 'app_update_downloader.dart';
 
+/// Aktualizację oferujemy tylko wtedy, gdy serwer ma nowszy versionCode.
+/// Starsza wersja na serwerze nie może wywoływać propozycji downgrade.
+bool shouldOfferUpdate(int localCode, int remoteCode) => remoteCode > localCode;
+
 class AppUpdateInfo {
   final int versionCode;
   final String versionName;
@@ -100,10 +104,10 @@ class AppUpdateService {
         final apkSize = (data['apkSize'] as num?)?.toInt() ?? 0;
         final releaseNotes = data['releaseNotes']?.toString() ?? 'Nowa wersja jest dostępna.';
 
-        final bool isDifferent = remoteCode != localCode;
+        final bool isUpdateAvailable = shouldOfferUpdate(localCode, remoteCode);
         _lastCheckTime = DateTime.now();
 
-        debugPrint('[AppUpdateService] local=$localCode remote=$remoteCode isDifferent=$isDifferent apkUrl=$apkUrl');
+        debugPrint('[AppUpdateService] local=$localCode remote=$remoteCode isUpdateAvailable=$isUpdateAvailable apkUrl=$apkUrl');
 
         return AppUpdateInfo(
           versionCode: remoteCode,
@@ -111,7 +115,7 @@ class AppUpdateService {
           apkUrl: apkUrl,
           apkSize: apkSize,
           releaseNotes: releaseNotes,
-          isUpdateAvailable: isDifferent,
+          isUpdateAvailable: isUpdateAvailable,
           currentVersionName: localName,
           currentVersionCode: localCode,
         );

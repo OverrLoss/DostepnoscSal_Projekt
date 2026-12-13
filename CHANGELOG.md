@@ -4,6 +4,7 @@ Wpisy w sekcji bieżącej wersji opisują zmiany wprowadzone bez podnoszenia num
 
 ## 1.3.36 (do zatwierdzenia)
 
+- Aplikacja: aktualizacja jest proponowana tylko dla nowszego `versionCode` (koniec propozycji downgrade przy starszej wersji na serwerze); test `test/app_update_service_test.dart`.
 - Dokumentacja: aktualizacja wersji w README, przewodniku, planie testów i API oraz statusów roadmapy (naprawione luki limitów, otwarte hashowanie tokenów i `lock_layout`).
 - CI: `unittest discover` zamiast ręcznej listy modułów (nowe pliki testów są uruchamiane), `ruff check` z przypiętą wersją, `compileall`, kontrola spójności wersji (`scripts/check_versions.py`), składnia skryptu deployu, `concurrency`/`permissions`/`timeouty`; naprawa 14 błędów linterskich.
 - System: `GET /api/v1/health` sprawdza bazę danych i zwraca 503 `degraded` przy awarii, więc autodeploy poprawnie robi rollback; test `test_health_contract.py`.
