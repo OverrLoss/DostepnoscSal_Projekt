@@ -713,14 +713,16 @@ try { await db.execute('ALTER TABLE $tableName ADD COLUMN custom_path TEXT'); } 
         onlyAvailable: onlyAvailable,
         onlyOccupied: onlyOccupied,
       );
-      if (remoteRooms != null && remoteRooms.isNotEmpty) {
+      if (remoteRooms != null) {
         // Kopia lokalna na wypadek braku serwera. Pełna lista (bez filtrów)
-        // zastępuje całą kopię; lista przefiltrowana tylko ją uzupełnia.
+        // zastępuje całą kopię — także pustą; lista przefiltrowana tylko ją uzupełnia.
         final isFullSnapshot = (floor == null || floor.isEmpty || floor == 'Wszystkie') &&
             (searchQuery == null || searchQuery.trim().isEmpty) &&
             onlyAvailable != true &&
             onlyOccupied != true;
-        _updateLocalDbFromRemote(remoteRooms, fullSnapshot: isFullSnapshot).ignore();
+        if (isFullSnapshot || remoteRooms.isNotEmpty) {
+          _updateLocalDbFromRemote(remoteRooms, fullSnapshot: isFullSnapshot).ignore();
+        }
         return remoteRooms;
       }
     } catch (_) {
