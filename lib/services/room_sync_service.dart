@@ -73,6 +73,7 @@ class RoomSyncService {
 
   // --- WebSocket live updates ---
   WebSocketChannel? _wsChannel;
+  StreamSubscription? _wsSubscription;
   Timer? _wsReconnectTimer;
   int _wsFailures = 0;
   bool _wsEnabled = false;
@@ -1451,6 +1452,8 @@ class RoomSyncService {
     _wsEnabled = false;
     _wsReconnectTimer?.cancel();
     _wsReconnectTimer = null;
+    _wsSubscription?.cancel();
+    _wsSubscription = null;
     _wsChannel?.sink.close();
     _wsChannel = null;
   }
@@ -1470,8 +1473,9 @@ class RoomSyncService {
       }
       debugPrint('[WS] Connecting to $wsUri');
 
+      _wsSubscription?.cancel();
       _wsChannel = WebSocketChannel.connect(wsUri);
-      _wsChannel!.stream.listen(
+      _wsSubscription = _wsChannel!.stream.listen(
         (raw) {
           _wsFailures = 0;
           try {

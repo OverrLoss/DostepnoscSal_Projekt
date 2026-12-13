@@ -19,6 +19,7 @@ class _GuideScreenState extends State<GuideScreen> with WidgetsBindingObserver {
   final TextEditingController _groupSizeController = TextEditingController(text: '1');
   Timer? _clockTimer;
   Timer? _refreshTimer;
+  StreamSubscription? _roomUpdatesSub;
   DateTime _tick = DateTime.now();
   bool _loading = true;
   bool _busy = false;
@@ -35,7 +36,7 @@ class _GuideScreenState extends State<GuideScreen> with WidgetsBindingObserver {
     _refreshTimer = Timer.periodic(const Duration(seconds: 10), (_) {
       if (mounted) _refresh();
     });
-    RoomSyncService.instance.roomUpdatedStream.listen((_) {
+    _roomUpdatesSub = RoomSyncService.instance.roomUpdatedStream.listen((_) {
       if (mounted) _refresh();
     });
   }
@@ -45,6 +46,7 @@ class _GuideScreenState extends State<GuideScreen> with WidgetsBindingObserver {
     WidgetsBinding.instance.removeObserver(this);
     _clockTimer?.cancel();
     _refreshTimer?.cancel();
+    _roomUpdatesSub?.cancel();
     _groupSizeController.dispose();
     super.dispose();
   }
