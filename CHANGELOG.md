@@ -4,6 +4,7 @@ Wpisy w sekcji bieżącej wersji opisują zmiany wprowadzone bez podnoszenia num
 
 ## 1.3.36 (do zatwierdzenia)
 
+- Dostępność: karty sal mają etykietę semantyczną (numer, nazwa, status, także blokada/przerwa/przekroczony czas) dla czytników ekranu.
 - Aplikacja: pojedyncze ładowanie danych (single-flight) i debounce wyszukiwania 300 ms — mniej zapytań sieciowych przy pollingu i zdarzeniach WebSocket.
 - Aplikacja: subskrypcje WebSocket są zapisywane i anulowane w `dispose` (`guide_screen`, `room_sync_service`) — koniec wycieków i podwójnych listenerów po reconnectach.
 - Narzędzia: `server/e2e_smoke.py` uruchamia teraz dokładnie te same testy co CI (`unittest discover`) na tymczasowej bazie, zamiast nieaktualnej listy modułów.

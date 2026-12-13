@@ -3084,11 +3084,21 @@ class _RoomMainScreenState extends State<RoomMainScreen> {
     );
   }
 
+  String _roomSemanticStatus(Room room) {
+    if (room.lockStatus) return 'zablokowana';
+    if (room.isBreak) return 'przerwa';
+    if (room.isAlertDue) return 'zajęta, przekroczony czas';
+    return room.isAvailable ? 'wolna' : 'zajęta';
+  }
+
   Widget _buildRoomCard(Room room, {bool isReordering = false}) {
     final isAvailable = room.isAvailable;
     final statusColor = roomStatusColor(room);
 
-    return Container(
+    return Semantics(
+      button: true,
+      label: 'Sala ${room.number}, ${room.name}, ${_roomSemanticStatus(room)}',
+      child: Container(
       margin: const EdgeInsets.only(bottom: 10),
       decoration: AppColors.glassDecoration(
         borderColor: isReordering ? AppColors.primary : null,
@@ -3324,6 +3334,7 @@ class _RoomMainScreenState extends State<RoomMainScreen> {
             ],
           ),
         ),
+      ),
       ),
     );
   }
