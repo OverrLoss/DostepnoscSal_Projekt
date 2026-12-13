@@ -51,7 +51,7 @@ class AppColors {
   // ── Tekst ─────────────────────────────────────────────────────────────
   static const Color textPrimary = Colors.white;
   static const Color textSecondary = Color(0x99FFFFFF);
-  static const Color textFaint = Color(0x59FFFFFF);
+  static const Color textFaint = Color(0x99FFFFFF);
 
   // ── Promienie ─────────────────────────────────────────────────────────
   static const double radiusCard = 8;

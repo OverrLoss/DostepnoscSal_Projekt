@@ -18,6 +18,13 @@ class RoomAvailabilityApp extends StatelessWidget {
       title: 'Dostępność Sal - Politechnika Rzeszowska',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.dark,
+      // Ograniczone skalowanie tekstu: duże czcionki systemowe nie rozbijają
+      // układu mapy i pasków, a małe pozostają czytelne.
+      builder: (context, child) => MediaQuery.withClampedTextScaling(
+        minScaleFactor: 0.9,
+        maxScaleFactor: 1.3,
+        child: child ?? const SizedBox.shrink(),
+      ),
       home: const RoomMainScreen(),
     );
   }

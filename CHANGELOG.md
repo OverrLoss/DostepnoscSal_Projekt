@@ -4,6 +4,7 @@ Wpisy w sekcji bieżącej wersji opisują zmiany wprowadzone bez podnoszenia num
 
 ## 1.3.36 (do zatwierdzenia)
 
+- Dostępność: skalowanie tekstu ograniczone do 0,9–1,3 (duże czcionki systemowe nie rozbijają mapy), wyższy kontrast tekstów podpowiedzi.
 - Aplikacja: adres serwera i APK w jednym miejscu (`lib/app_config.dart`) zamiast powtórzeń w czterech plikach.
 - Testy: jednostkowe testy modelu sal i kolorów statusów (`test/room_model_test.dart`) — mapowanie pól, przerwa, alert, blokady, priorytet kolorów.
 - CI: Dependabot dla zależności Pythona, Fluttera i GitHub Actions (tygodniowe PR, bez automatycznego merge).
