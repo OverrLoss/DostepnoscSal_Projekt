@@ -90,7 +90,7 @@ def get_current_user_optional(authorization: str | None = Header(None), db: sqli
         SELECT u.* FROM auth_tokens t
         JOIN users u ON t.user_id = u.id
         WHERE t.token = ? AND t.expires_at > ? AND u.is_active = 1
-    """, (token, utc_now()))
+    """, (hash_token(token), utc_now()))
     user = cursor.fetchone()
     return user
 
@@ -141,6 +141,42 @@ def require_device(device: sqlite3.Row | None = Depends(get_current_device_optio
     if not device:
         raise DomainException(401, "UNAUTHENTICATED", "Niepoprawny lub nieaktywny token urządzenia ESP.")
     return device
+
+def _active_session_guide_id(db: sqlite3.Connection, room_id: str):
+    row = db.execute(
+        "SELECT guide_id FROM occupancy_sessions WHERE room_id = ? AND ended_at IS NULL",
+        (room_id,),
+    ).fetchone()
+    return row["guide_id"] if row else None
+
+
+def ensure_room_control(db: sqlite3.Connection, room_id: str, user=None, device=None, mode: str = "status"):
+    """Sprawdza, czy aktor może zmieniać daną salę.
+
+    admin — każda sala; operator — własna sala; urządzenie — własna sala;
+    guide — tylko sala bez aktywnej sesji albo własna sesja, bez zmiany limitów.
+    """
+    if user and user["role"] == "admin":
+        return
+    if device is not None:
+        if device["room_id"] != room_id:
+            raise DomainException(403, "FORBIDDEN", "Urządzenie może zarządzać wyłącznie własną salą.")
+        return
+    if not user:
+        raise DomainException(403, "FORBIDDEN", "Gość może tylko oglądać dostępność sal.")
+    if user["role"] == "operator":
+        if user["room_id"] != room_id:
+            raise DomainException(403, "FORBIDDEN", "Operator może zarządzać wyłącznie swoją przypisaną salą.")
+        return
+    if user["role"] == "guide":
+        if mode == "limit":
+            raise DomainException(403, "FORBIDDEN", "Oprowadzający nie może zmieniać limitu czasu sali.")
+        session_guide_id = _active_session_guide_id(db, room_id)
+        if session_guide_id is not None and session_guide_id != user["id"]:
+            raise DomainException(403, "FORBIDDEN", "Sala jest zajęta przez innego oprowadzającego.")
+        return
+    raise DomainException(403, "FORBIDDEN", "Brak uprawnień do zarządzania tą salą.")
+
 
 def ensure_room_unlocked(db: sqlite3.Connection, room_id: str, field: str, user=None):
     """Admin zawsze może; pozostali są blokowani przez flagi sali."""
@@ -323,7 +359,7 @@ def _issue_token_response(db: sqlite3.Connection, user: sqlite3.Row) -> dict[str
     expires_dt = datetime.now(UTC) + timedelta(days=7)
     db.execute(
         "INSERT INTO auth_tokens (token, user_id, created_at, expires_at) VALUES (?, ?, ?, ?)",
-        (token, user["id"], utc_now(), expires_dt.strftime("%Y-%m-%dT%H:%M:%SZ")),
+        (hash_token(token), user["id"], utc_now(), expires_dt.strftime("%Y-%m-%dT%H:%M:%SZ")),
     )
     db.commit()
     log_audit(db, "user", user["id"], "user_logged_in", "user", user["id"], {"mode": "role"})

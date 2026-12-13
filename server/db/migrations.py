@@ -13,6 +13,7 @@ try:
         SVG_REMOVED,
         SVG_SPECIAL,
         db_setting_exists,
+        hash_token,
         operator_login,
         svg_polygon_ids,
     )
@@ -25,6 +26,7 @@ except ImportError:
         SVG_REMOVED,
         SVG_SPECIAL,
         db_setting_exists,
+        hash_token,
         operator_login,
         svg_polygon_ids,
     )
@@ -308,6 +310,9 @@ def _init_seed_migrations(cursor, conn):
     # Naprawa tekstów uszkodzonych przez podwójne kodowanie (starsze wersje seeda).
     repair_mojibake_text(cursor, conn)
 
+    # Tokeny sesji były kiedyś zapisywane jawnie — zamień je na hash (bez wylogowania).
+    migrate_auth_tokens_to_hashes(cursor, conn)
+
 
 _MOJIBAKE_MARKERS = ("Ä", "Ĺ", "Ă", "\x98")
 _REPAIR_TEXT_COLUMNS = (
@@ -355,3 +360,26 @@ def repair_mojibake_text(cursor: sqlite3.Cursor, conn: sqlite3.Connection) -> in
 
 
 
+
+
+_HEX_DIGITS = set("0123456789abcdef")
+
+
+def _looks_hashed(value: str) -> bool:
+    return len(value) == 64 and all(char in _HEX_DIGITS for char in value)
+
+
+def migrate_auth_tokens_to_hashes(cursor: sqlite3.Cursor, conn: sqlite3.Connection) -> int:
+    """Zamienia jawne tokeny sesji na SHA-256, zachowując aktywne zalogowania."""
+    rows = cursor.execute("SELECT token FROM auth_tokens").fetchall()
+    updated = 0
+    for row in rows:
+        value = row["token"]
+        if _looks_hashed(value):
+            continue
+        cursor.execute("UPDATE auth_tokens SET token = ? WHERE token = ?", (hash_token(value), value))
+        updated += 1
+    if updated:
+        conn.commit()
+        print(f"[DB] Zahashowano {updated} tokenów sesji.")
+    return updated

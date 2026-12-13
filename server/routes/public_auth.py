@@ -258,7 +258,7 @@ def login(req: LoginRequest, request: Request, db: sqlite3.Connection = Depends(
     cursor.execute("""
         INSERT INTO auth_tokens (token, user_id, created_at, expires_at)
         VALUES (?, ?, ?, ?)
-    """, (token, user["id"], utc_now(), expires_dt.strftime("%Y-%m-%dT%H:%M:%SZ")))
+    """, (hash_token(token), user["id"], utc_now(), expires_dt.strftime("%Y-%m-%dT%H:%M:%SZ")))
     db.commit()
 
     log_audit(db, "user", user["id"], "user_logged_in", "user", user["id"])
@@ -351,7 +351,7 @@ def logout(authorization: str | None = Header(None), db: sqlite3.Connection = De
     if authorization and authorization.startswith("Bearer "):
         token = authorization.split(" ")[1]
         cursor = db.cursor()
-        cursor.execute("DELETE FROM auth_tokens WHERE token = ?", (token,))
+        cursor.execute("DELETE FROM auth_tokens WHERE token = ?", (hash_token(token),))
         db.commit()
     return {"status": "success", "message": "Wylogowano pomyślnie."}
 
@@ -366,7 +366,7 @@ def refresh_token(authorization: str | None = Header(None), db: sqlite3.Connecti
         FROM auth_tokens a
         JOIN users u ON a.user_id = u.id
         WHERE a.token = ? AND a.expires_at > ? AND u.is_active = 1
-    """, (token, utc_now()))
+    """, (hash_token(token), utc_now()))
     row = cursor.fetchone()
     if not row:
         raise DomainException(401, "UNAUTHENTICATED", "Token wygasł lub jest nieprawidłowy.")
@@ -374,11 +374,11 @@ def refresh_token(authorization: str | None = Header(None), db: sqlite3.Connecti
     new_token = secrets.token_urlsafe(32)
     now_dt = datetime.now(UTC)
     expires_dt = now_dt + timedelta(days=7)
-    cursor.execute("DELETE FROM auth_tokens WHERE token = ?", (token,))
+    cursor.execute("DELETE FROM auth_tokens WHERE token = ?", (hash_token(token),))
     cursor.execute("""
         INSERT INTO auth_tokens (token, user_id, created_at, expires_at)
         VALUES (?, ?, ?, ?)
-    """, (new_token, row["u_id"], utc_now(), expires_dt.strftime("%Y-%m-%dT%H:%M:%SZ")))
+    """, (hash_token(new_token), row["u_id"], utc_now(), expires_dt.strftime("%Y-%m-%dT%H:%M:%SZ")))
     db.commit()
     return {
         "access_token": new_token,
