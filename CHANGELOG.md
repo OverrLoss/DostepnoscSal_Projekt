@@ -4,6 +4,7 @@ Wpisy w sekcji bieżącej wersji opisują zmiany wprowadzone bez podnoszenia num
 
 ## 1.3.36 (do zatwierdzenia)
 
+- CI: `scripts/test_deploy_harness.sh` testuje autodeploy na atrapach (pełne wdrożenie, pominięcie po markerze, brak APK, zły sha256 z rollbackiem) i jest uruchamiany w workflow.
 - Refaktor Fluttera: dialog logowania w zakładkach w `lib/widgets/tabbed_auth_dialog.dart` — `room_main_screen.dart` z 2761 do 2584 linii.
 - Refaktor Fluttera: dialog wydarzeń oprowadzających w `lib/widgets/guide_events_dialog.dart` — `room_main_screen.dart` z 2918 do 2761 linii.
 - Dokumentacja: aktualizacja statusu po wydzieleniu WebSocketa i helperów HTTP.

@@ -35,6 +35,8 @@ jobs:
         run: python scripts/check_file_lengths.py
       - name: Deploy script syntax
         run: bash -n server/deploy_from_github.sh
+      - name: Deploy script tests
+        run: bash scripts/test_deploy_harness.sh
       - name: Contract tests
         env:
           DB_PATH: /tmp/ci_rooms.db
