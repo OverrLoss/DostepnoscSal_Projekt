@@ -15,7 +15,7 @@ class _EspGuideCardState extends State<EspGuideCard> {
 
   @override
   Widget build(BuildContext context) {
-return Container(
+    return Container(
   padding: const EdgeInsets.all(14),
   decoration: BoxDecoration(
     color: const Color(0xFF000000),
@@ -76,7 +76,7 @@ return Container(
         ),
       ],
     ],
-  ),
-),
+    ),
+  );
   }
 }
