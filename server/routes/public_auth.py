@@ -33,7 +33,7 @@ try:
         LoginRequest,
         RoleLoginRequest,
     )
-    from server.core.utils import utc_now, verify_password
+    from server.core.utils import hash_password, password_needs_rehash, utc_now, verify_password
     from server.db.database import (
         DEVICE_TYPES,
         get_db,
@@ -64,7 +64,7 @@ except ImportError:
         LoginRequest,
         RoleLoginRequest,
     )
-    from core.utils import utc_now, verify_password
+    from core.utils import hash_password, password_needs_rehash, utc_now, verify_password
     from db.database import (
         DEVICE_TYPES,
         get_db,
@@ -250,6 +250,11 @@ def login(req: LoginRequest, request: Request, db: sqlite3.Connection = Depends(
     if not user or not verify_password(req.password, user["password_hash"]):
         raise DomainException(401, "UNAUTHENTICATED", "Niepoprawny login lub hasło.")
     limiter.reset(rate_key)
+    if password_needs_rehash(user["password_hash"]):
+        cursor.execute(
+            "UPDATE users SET password_hash = ?, updated_at = ? WHERE id = ?",
+            (hash_password(req.password), utc_now(), user["id"]),
+        )
 
     token = secrets.token_urlsafe(32)
     now_dt = datetime.now(UTC)
@@ -296,6 +301,12 @@ def role_login(req: RoleLoginRequest, request: Request, db: sqlite3.Connection =
         stored = _get_setting_value(db, "guide_shared_password_hash", "")
         if not stored or not verify_password(req.password, stored):
             raise DomainException(401, "UNAUTHENTICATED", "Niepoprawne hasło oprowadzającego.")
+        if password_needs_rehash(stored):
+            db.execute(
+                "UPDATE system_settings SET value = ? WHERE key = 'guide_shared_password_hash'",
+                (hash_password(req.password),),
+            )
+            db.commit()
         if req.user_id:
             existing = db.execute(
                 "SELECT * FROM users WHERE id = ? AND role = 'guide' AND is_active = 1",
@@ -324,6 +335,12 @@ def role_login(req: RoleLoginRequest, request: Request, db: sqlite3.Connection =
     stored = _get_setting_value(db, "operator_shared_password_hash", "")
     if not stored or not verify_password(req.password, stored):
         raise DomainException(401, "UNAUTHENTICATED", "Niepoprawne hasło operatora.")
+    if password_needs_rehash(stored):
+        db.execute(
+            "UPDATE system_settings SET value = ? WHERE key = 'operator_shared_password_hash'",
+            (hash_password(req.password),),
+        )
+        db.commit()
     if not req.room_id:
         raise DomainException(400, "VALIDATION_ERROR", "Wybierz salę.")
     room = db.execute("SELECT id FROM rooms WHERE id = ?", (req.room_id,)).fetchone()

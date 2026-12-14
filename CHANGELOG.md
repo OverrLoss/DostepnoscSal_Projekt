@@ -4,6 +4,7 @@ Wpisy w sekcji bieżącej wersji opisują zmiany wprowadzone bez podnoszenia num
 
 ## 1.3.36 (do zatwierdzenia)
 
+- Bezpieczeństwo: hasła w formacie `pbkdf2_sha256$600000$...` (OWASP); starsze hashe (100 000 iteracji) nadal działają i są automatycznie migrowane przy logowaniu; testy `test_password_hash_contract.py`.
 - Wydania: `build_and_deploy.py` blokuje build przy niespójnych wersjach (`scripts/check_versions.py`) i ma flagę `--check-versions-only` do szybkiej kontroli.
 - Dokumentacja: aktualny zestaw poleceń weryfikacji przed wydaniem w `DEVELOPER_GUIDE.md` (ruff, `check_versions.py`, `e2e_smoke.py`, kopia bazy, CI).
 - Bezpieczeństwo: limity długości pól logowania (`username` ≤64, `password` ≤128) chronią przed kosztownym hashowaniem; wygasłe tokeny sesji są usuwane przy starcie; testy w `test_rate_limit_contract.py` i `test_auth_tokens_contract.py`.
