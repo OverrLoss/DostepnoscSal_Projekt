@@ -273,6 +273,13 @@ def create_user(req: CreateUserRequest, admin: sqlite3.Row = Depends(require_adm
     if cursor.fetchone():
         raise DomainException(409, "VALIDATION_ERROR", "Użytkownik o takim loginie już istnieje.")
 
+    if (
+        req.role == "operator"
+        and req.room_id
+        and not cursor.execute("SELECT 1 FROM rooms WHERE id = ?", (req.room_id,)).fetchone()
+    ):
+        raise DomainException(400, "VALIDATION_ERROR", "Wybrana sala nie istnieje.")
+
     user_id = str(uuid.uuid4())
     now = utc_now()
     p_hash = hash_password(req.password)
@@ -283,11 +290,10 @@ def create_user(req: CreateUserRequest, admin: sqlite3.Row = Depends(require_adm
     """, (user_id, req.username.strip(), p_hash, req.display_name, req.role, req.room_id, now, now))
 
     if req.role == "operator" and req.room_id:
-        if not cursor.execute("SELECT 1 FROM rooms WHERE id = ?", (req.room_id,)).fetchone():
-            cursor.execute("DELETE FROM users WHERE id = ?", (user_id,))
-            db.commit()
-            raise DomainException(400, "VALIDATION_ERROR", "Wybrana sala nie istnieje.")
-        cursor.execute("UPDATE users SET room_id = NULL WHERE room_id = ? AND role = 'operator'", (req.room_id,))
+        cursor.execute(
+            "UPDATE users SET room_id = NULL WHERE room_id = ? AND role = 'operator' AND id != ?",
+            (req.room_id, user_id),
+        )
         cursor.execute("UPDATE rooms SET operator_id = ? WHERE id = ?", (user_id, req.room_id))
 
     db.commit()
