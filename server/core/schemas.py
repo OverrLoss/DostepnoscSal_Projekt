@@ -28,12 +28,12 @@ class OccupantChangeRequest(BaseModel):
     occupant_name: str | None = Field(None, max_length=40)
 
 class GuideAssignRequest(BaseModel):
-    group_size: int = Field(1, ge=1)
+    group_size: int = Field(1, ge=1, le=100)
 
 class GuideEventCreateRequest(BaseModel):
-    room_id: str
-    title: str
-    starts_at: str
+    room_id: str = Field(..., min_length=1, max_length=64)
+    title: str = Field(..., min_length=1, max_length=120)
+    starts_at: str = Field(..., min_length=1, max_length=64)
     duration_minutes: int = Field(15, ge=1, le=480)
 
 class AlertLimitChangeRequest(BaseModel):
@@ -45,37 +45,37 @@ class SystemSettingsUpdateRequest(BaseModel):
     max_alert_limit_seconds: int | None = Field(None, ge=1)
     guide_assignments_enabled: bool | None = None
     login_mode: str | None = Field(None, pattern="^(classic|tabbed)$")
-    guide_password: str | None = None
-    operator_password: str | None = None
+    guide_password: str | None = Field(None, max_length=128)
+    operator_password: str | None = Field(None, max_length=128)
 
 class ForceRefreshRequest(BaseModel):
     message: str | None = Field(None, max_length=120)
 
 class CreateRoomRequest(BaseModel):
-    id: str
-    name: str
-    location: str | None = ""
-    floor: str = "Parter"
-    category: str = "Laboratorium"
-    description: str | None = ""
-    capacity: int = 30
-    posX: float | None = None
-    posY: float | None = None
-    svg_id: str | None = None
-    default_alert_limit_seconds: int | None = None
+    id: str = Field(..., min_length=1, max_length=64)
+    name: str = Field(..., min_length=1, max_length=80)
+    location: str | None = Field("", max_length=80)
+    floor: str = Field("Parter", min_length=1, max_length=40)
+    category: str = Field("Laboratorium", min_length=1, max_length=40)
+    description: str | None = Field("", max_length=500)
+    capacity: int = Field(30, ge=0, le=1000)
+    posX: float | None = Field(None, ge=-50000, le=50000)
+    posY: float | None = Field(None, ge=-50000, le=50000)
+    svg_id: str | None = Field(None, max_length=64)
+    default_alert_limit_seconds: int | None = Field(None, ge=1)
 
 class UpdateRoomRequest(BaseModel):
-    name: str | None = None
-    location: str | None = None
-    floor: str | None = None
-    category: str | None = None
-    description: str | None = None
-    capacity: int | None = None
-    posX: float | None = None
-    posY: float | None = None
-    operator_id: str | None = None
-    svg_id: str | None = None
-    default_alert_limit_seconds: int | None = None
+    name: str | None = Field(None, min_length=1, max_length=80)
+    location: str | None = Field(None, max_length=80)
+    floor: str | None = Field(None, min_length=1, max_length=40)
+    category: str | None = Field(None, min_length=1, max_length=40)
+    description: str | None = Field(None, max_length=500)
+    capacity: int | None = Field(None, ge=0, le=1000)
+    posX: float | None = Field(None, ge=-50000, le=50000)
+    posY: float | None = Field(None, ge=-50000, le=50000)
+    operator_id: str | None = Field(None, max_length=64)
+    svg_id: str | None = Field(None, max_length=64)
+    default_alert_limit_seconds: int | None = Field(None, ge=1)
 
 class RoomLocksRequest(BaseModel):
     lock_status: bool | None = None
@@ -83,8 +83,8 @@ class RoomLocksRequest(BaseModel):
     lock_layout: bool | None = None
 
 class RoomPositionRequest(BaseModel):
-    posX: float
-    posY: float
+    posX: float = Field(..., ge=-50000, le=50000)
+    posY: float = Field(..., ge=-50000, le=50000)
 
 class RoomLayoutRequest(BaseModel):
     scale: float = Field(1.0, ge=0.4, le=3.0)
@@ -94,10 +94,10 @@ class RoomPathRequest(BaseModel):
     path: str = Field(..., max_length=2000)
 
 class ResetPositionsRequest(BaseModel):
-    floor: str | None = None
+    floor: str | None = Field(None, max_length=40)
 
 class ReorderRoomsRequest(BaseModel):
-    roomIds: list[str]
+    roomIds: list[str] = Field(..., max_length=500)
 
 class CreateUserRequest(BaseModel):
     username: str = Field(..., min_length=3, max_length=64, pattern=r"^[A-Za-z0-9_.-]+$")
@@ -117,23 +117,23 @@ class PasswordResetRequest(BaseModel):
     new_password: str | None = Field(None, max_length=128)
 
 class RegisterDeviceRequest(BaseModel):
-    name: str
-    room_id: str | None = None
-    device_type: str | None = None
+    name: str = Field(..., min_length=1, max_length=80)
+    room_id: str | None = Field(None, max_length=64)
+    device_type: str | None = Field(None, max_length=20)
 
 class DeviceResolveRequest(BaseModel):
     code: str = Field(..., min_length=4, max_length=32)
 
 class DeviceDisplayRequest(BaseModel):
     mode: str = Field(..., pattern="^(code|message|normal)$")
-    message: str | None = None
+    message: str | None = Field(None, max_length=200)
     duration_seconds: int = Field(60, ge=5, le=3600)
 
 class UpdateDeviceRequest(BaseModel):
-    name: str | None = None
-    room_id: str | None = None
+    name: str | None = Field(None, min_length=1, max_length=80)
+    room_id: str | None = Field(None, max_length=64)
     is_active: bool | None = None
-    device_type: str | None = None
+    device_type: str | None = Field(None, max_length=20)
 
 class DeviceAlertLimitRequest(BaseModel):
     limit_seconds: int | None = None
