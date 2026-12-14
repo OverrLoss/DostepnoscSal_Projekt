@@ -22,6 +22,7 @@ import '../widgets/guide_events_dialog.dart';
 import '../widgets/my_room_panel.dart';
 import '../widgets/room_app_bar.dart';
 import '../widgets/rooms_list_view.dart';
+import '../widgets/view_menu_bar.dart';
 import '../widgets/sync_settings_dialog.dart';
 import '../widgets/map_legend.dart';
 import '../widgets/stats_banner.dart';
@@ -867,150 +868,27 @@ class _RoomMainScreenState extends State<RoomMainScreen> {
   }
 
   Widget _buildTopControls() {
-    final sync = RoomSyncService.instance;
-    final modeLabel = _currentViewIndex == 0 ? 'Mapa' : 'Lista';
-    final label = 'Widok: $modeLabel · $_selectedFloor'
-        '${_singleRoom != null ? ' · $_singleRoom' : ''}';
-
-    void selectView(int index) {
-      setState(() => _currentViewIndex = index);
-      _saveCurrentState();
-      _loadRooms();
-    }
-
-    void selectFloor(String floor) {
-      setState(() => _selectedFloor = floor);
-      _saveCurrentState();
-      _loadRooms();
-    }
-
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-      child: PopupMenuButton<String>(
-        // ignore: sort_child_properties_last
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-          decoration: BoxDecoration(
-            color: AppColors.glass,
-            borderRadius: BorderRadius.circular(AppColors.radiusPill),
-            border: Border.all(color: AppColors.glassStroke),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(Icons.view_module_outlined, color: AppColors.primary, size: 16),
-              const SizedBox(width: 8),
-              ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 260),
-                child: Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.bold),
-                ),
-              ),
-              const SizedBox(width: 4),
-              const Icon(Icons.arrow_drop_down, color: Colors.white70, size: 16),
-            ],
-          ),
-        ),
-        color: const Color(0xFF2A2A2A),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
-        onSelected: (value) {
-          if (value == 'view_map') {
-            selectView(0);
-          } else if (value == 'view_list') {
-            selectView(1);
-          } else if (value == 'floor_all') {
-            selectFloor('Wszystkie');
-          } else if (value.startsWith('floor:')) {
-            selectFloor(value.substring(6));
-          } else if (value == 'single_toggle') {
-            _toggleSingleRoom();
-          } else if (value.startsWith('room:')) {
-            _selectSingleRoom(value.substring(5));
-          } else if (value == 'tv') {
-            _openTvDashboard();
-          } else if (value == 'layout') {
-            setState(() => _isEditMode = !_isEditMode);
-          } else if (value == 'my_room') {
-            _openMyRoomPanel();
-          }
-        },
-        itemBuilder: (ctx) => [
-          PopupMenuItem(
-            value: 'view_map',
-            child: Row(children: [
-              Icon(Icons.map_outlined, color: _currentViewIndex == 0 ? AppColors.primary : AppColors.textSecondary, size: 18),
-              const SizedBox(width: 10),
-              const Text('Plan budynku (Mapa)', style: TextStyle(color: Colors.white)),
-            ]),
-          ),
-          PopupMenuItem(
-            value: 'view_list',
-            child: Row(children: [
-              Icon(Icons.list_alt_rounded, color: _currentViewIndex == 1 ? AppColors.primary : AppColors.textSecondary, size: 18),
-              const SizedBox(width: 10),
-              const Text('Lista sal', style: TextStyle(color: Colors.white)),
-            ]),
-          ),
-          const PopupMenuDivider(),
-          PopupMenuItem(
-            value: 'floor_all',
-            child: Text('Wszystkie piętra${_selectedFloor == 'Wszystkie' ? ' ✓' : ''}',
-                style: const TextStyle(color: Colors.white)),
-          ),
-          ..._floors.map((f) => PopupMenuItem(
-                value: 'floor:$f',
-                child: Text('$f${_selectedFloor == f ? ' ✓' : ''}',
-                    style: const TextStyle(color: Colors.white)),
-              )),
-          const PopupMenuDivider(),
-          PopupMenuItem(
-            value: 'single_toggle',
-            child: Row(children: [
-              Icon(_singleRoom == null ? Icons.meeting_room_outlined : Icons.grid_view_rounded,
-                  color: AppColors.primary, size: 18),
-              const SizedBox(width: 10),
-              Text(_singleRoom == null ? 'Jedna sala' : 'Wszystkie sale',
-                  style: const TextStyle(color: Colors.white)),
-            ]),
-          ),
-          if (_singleRoom != null)
-            ..._allRooms.map((r) => PopupMenuItem(
-                  value: 'room:${r.number}',
-                  child: Text('Sala: ${r.number}${_singleRoom == r.number ? ' ✓' : ''}',
-                      style: const TextStyle(color: Colors.white)),
-                )),
-          const PopupMenuDivider(),
-          const PopupMenuItem(
-            value: 'tv',
-            child: Row(children: [
-              Icon(Icons.tv_rounded, color: AppColors.cyan, size: 18),
-              SizedBox(width: 10),
-              Text('Tryb TV / Kiosk', style: TextStyle(color: Colors.white)),
-            ]),
-          ),
-          if (sync.isOperator)
-            const PopupMenuItem(
-              value: 'my_room',
-              child: Row(children: [
-                Icon(Icons.meeting_room_outlined, color: AppColors.warning, size: 18),
-                SizedBox(width: 10),
-                Text('Moja sala', style: TextStyle(color: Colors.white)),
-              ]),
-            ),
-          if (sync.isAdmin && _currentViewIndex == 0)
-            const PopupMenuItem(
-              value: 'layout',
-              child: Row(children: [
-                Icon(Icons.edit_location_alt_rounded, color: AppColors.primary, size: 18),
-                SizedBox(width: 10),
-                Text('Edycja układu sal', style: TextStyle(color: Colors.white)),
-              ]),
-            ),
-        ],
-      ),
+    return ViewMenuBar(
+      currentViewIndex: _currentViewIndex,
+      selectedFloor: _selectedFloor,
+      singleRoom: _singleRoom,
+      floors: _floors,
+      allRooms: _allRooms,
+      onSelectView: (index) {
+        setState(() => _currentViewIndex = index);
+        _saveCurrentState();
+        _loadRooms();
+      },
+      onSelectFloor: (floor) {
+        setState(() => _selectedFloor = floor);
+        _saveCurrentState();
+        _loadRooms();
+      },
+      onToggleSingleRoom: _toggleSingleRoom,
+      onSelectSingleRoom: _selectSingleRoom,
+      onOpenTv: _openTvDashboard,
+      onToggleEditMode: () => setState(() => _isEditMode = !_isEditMode),
+      onOpenMyRoom: _openMyRoomPanel,
     );
   }
 
