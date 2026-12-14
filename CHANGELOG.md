@@ -4,6 +4,7 @@ Wpisy w sekcji bieżącej wersji opisują zmiany wprowadzone bez podnoszenia num
 
 ## 1.3.36 (do zatwierdzenia)
 
+- CI: Dependabot ograniczony do miesięcznych aktualizacji patch/minor (major bumpy ignorowane); zamknięte PR-y major dla `actions/checkout`, `actions/setup-python` i `cupertino_icons`.
 - Dokumentacja: aktualizacja statusu wdrożenia po wydzieleniu akcji urządzenia.
 - Refaktor Fluttera: dialogi wymuszonego odświeżenia i kodu urządzenia w `lib/widgets/device_actions.dart` — `room_main_screen.dart` z 877 do 792 linii.
 - Dokumentacja: aktualizacja statusu wdrożenia po wydzieleniu dialogu nazwy.
