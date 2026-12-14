@@ -1,0 +1,51 @@
+name: Apple builds
+
+# Buduje aplikację na macOS (podpis ad-hoc) i iOS dla symulatora (bez podpisu)
+# i dołącza je do opublikowanego Release. Nie wymaga konta Apple Developer.
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apple:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+        with:
+          flutter-version: '3.47.5'
+          channel: stable
+          cache: true
+      - name: Najnowszy stabilny Xcode (SDK iOS 27 / macOS 27)
+        run: |
+          XC=$(ls -d /Applications/Xcode_*.app | grep -vi 'beta\|_rc\|_gm' | sort -V | tail -n 1)
+          sudo xcode-select -s "$XC/Contents/Developer"
+          xcodebuild -version
+      - name: Flutter pub get
+        run: flutter pub get
+      - name: Build macOS
+        run: flutter build macos --release
+      - name: Build iOS (symulator)
+        run: flutter build ios --simulator
+      - name: Pakowanie
+        run: |
+          VERSION=$(sed -n 's/^version: *\([^+]*\).*/\1/p' pubspec.yaml)
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          mkdir -p dist
+          APP=$(find build/macos/Build/Products/Release -maxdepth 1 -name '*.app' | head -n 1)
+          ditto -c -k --sequesterRsrc --keepParent "$APP" "dist/DostepnoscSal_macOS_v${VERSION}.zip"
+          ditto -c -k --sequesterRsrc --keepParent build/ios/iphonesimulator/Runner.app "dist/DostepnoscSal_iOS_Simulator_v${VERSION}.zip"
+          ls -la dist
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: DostepnoscSal-Apple-v${{ env.VERSION }}
+          path: dist/*.zip
+      - name: Dołączenie do Release
+        if: github.event_name == 'release'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "${{ github.event.release.tag_name }}" dist/*.zip --clobber

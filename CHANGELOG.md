@@ -4,6 +4,10 @@ Wpisy w sekcji bieżącej wersji opisują zmiany wprowadzone bez podnoszenia num
 
 ## 1.3.36 (2026-12-14)
 
+- CI: workflow `Apple builds` (macOS runner) buduje aplikację na macOS (podpis ad-hoc) i iOS dla symulatora, dołącza je do opublikowanego Release jako `DostepnoscSal_macOS_vX.Y.Z.zip` i `DostepnoscSal_iOS_Simulator_vX.Y.Z.zip`; ręczne uruchomienie przez Actions zapisuje je jako artefakty. Nie wymaga konta Apple Developer ani sekretów. Instrukcja uruchomienia w `README.md`. Przed buildem wybierany jest najnowszy stabilny Xcode z runnera (SDK iOS 27 / macOS 27).
+- iOS/macOS: pliki `PrivacyInfo.xcprivacy` podpięte do targetu `Runner` w `project.pbxproj`.
+- macOS: `PRODUCT_NAME` zmieniony na `DostepnoscSal` (plik `DostepnoscSal.app`) — z polskimi znakami w nazwie pliku build Xcode 27 kończył się błędem CodeSign `code object is not signed at all`; nazwa widoczna dla użytkownika (`CFBundleName`, `CFBundleDisplayName`) pozostaje „Dostępność Sal”.
+- iOS: opcjonalny `ios/Flutter/Local.xcconfig` (ignorowany przez git, wzór w `Local.xcconfig.example`) pozwala podpisać build własnym Team ID na iPhonie.
 - Wydanie: opublikowany GitHub Release `v1.3.36` (wersja 1.3.36+41) bez assetów; APK i SPA dołączone po zbudowaniu, autodeploy pomija niekompletny Release.
 - Bezpieczeństwo: limity pól żądań i walidacja użytkownika; hasła `pbkdf2_sha256$600000` z migracją, tokeny sesji SHA-256 z migracją, rate-limiting logowania i parowania, rotacja wspólnego hasła unieważnia stare, usunięcie demo-tokenów oraz wsparcie `SERVER_ADMIN_PASSWORD`.
 - Naprawy: spójność operatorów i sal — edycja sali synchronizuje przypisanie, usuwanie sprząta sesje i urządzenia, dezaktywacja odpina salę; ESP8266 poprawnie zwraca `chip: esp8266` i `firmware_url` dla aliasu `chip=wemos`; naprawa podwójnego kodowania polskich znaków w bazie.

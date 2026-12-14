@@ -124,7 +124,39 @@ codesign --force --deep --sign - build/macos/Build/Products/Release/*.app
 ditto -c -k --keepParent build/macos/Build/Products/Release/*.app DostepnoscSal-macOS.zip
 ```
 
-Aplikacja jest niepodpisana certyfikatem Apple, więc przy pierwszym uruchomieniu Gatekeeper pokaże ostrzeżenie — użytkownik wybiera „Otwórz mimo to” (macOS 15: Ustawienia → Prywatność i bezpieczeństwo → „Otwórz mimo to”) albo wykonuje `xattr -d com.apple.quarantine DostepnoscSal.app`. Pliki `PrivacyInfo.xcprivacy` są w `ios/Runner/` i `macos/Runner/`; przed publikacją należy dodać je do targetu aplikacji w Xcode (nie są jeszcze podpięte w `project.pbxproj`).
+Aplikacja jest niepodpisana certyfikatem Apple, więc przy pierwszym uruchomieniu Gatekeeper pokaże ostrzeżenie — użytkownik wybiera „Otwórz mimo to” (macOS 15: Ustawienia → Prywatność i bezpieczeństwo → „Otwórz mimo to”) albo wykonuje `xattr -d com.apple.quarantine DostepnoscSal.app`. Pliki `PrivacyInfo.xcprivacy` (`ios/Runner/`, `macos/Runner/`) są podpięte do targetu `Runner` w `project.pbxproj`.
+
+### Gotowe buildy macOS i iOS (symulator) z GitHuba
+
+Przy każdym opublikowanym Release workflow `Apple builds` dołącza do niego:
+
+- `DostepnoscSal_macOS_vX.Y.Z.zip` — aplikacja na macOS (podpis ad-hoc, bez konta Apple Developer),
+- `DostepnoscSal_iOS_Simulator_vX.Y.Z.zip` — aplikacja dla symulatora iOS w Xcode.
+
+Build można też uruchomić ręcznie: zakładka **Actions → Apple builds → Run workflow**; pliki pojawią się w sekcji *Artifacts* przebiegu.
+
+Uruchomienie na macOS: rozpakuj ZIP, przy pierwszym otwarciu macOS zablokuje aplikację od niezidentyfikowanego dewelopera — otwórz **Ustawienia systemowe → Prywatność i ochrona → Otwórz mimo to** albo wykonaj:
+
+```bash
+xattr -dr com.apple.quarantine DostepnoscSal.app
+```
+
+Symulator iOS: rozpakuj ZIP, uruchom symulator (`open -a Simulator`) i zainstaluj aplikację:
+
+```bash
+xcrun simctl install booted Runner.app
+```
+
+Z kodu źródłowego w Xcode: `flutter pub get`, potem otwórz `macos/Runner.xcworkspace` lub `ios/Runner.xcworkspace` i uruchom schemat `Runner` (na fizycznym iPhonie wybierz własny Team w *Signing & Capabilities*).
+
+### Własny iPhone (darmowe Apple ID)
+
+```bash
+cp ios/Flutter/Local.xcconfig.example ios/Flutter/Local.xcconfig   # wpisz DEVELOPMENT_TEAM
+flutter run -d <id iPhone'a>
+```
+
+`Local.xcconfig` jest ignorowany przez git, więc podpis nie trafia do repozytorium. Gdy Xcode zgłosi zajęty bundle ID `pl.prz.dostepnoscsal`, zmień go lokalnie w Signing & Capabilities i nie commituj tej zmiany. Na telefonie włącz Tryb dewelopera, a po pierwszym starcie zaufaj kontu w Ustawienia → Ogólne → VPN i zarządzanie urządzeniem. Aplikacja z darmowym kontem wygasa po 7 dniach.
 
 ### iOS i PWA
 
