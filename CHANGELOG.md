@@ -4,6 +4,7 @@ Wpisy w sekcji bieżącej wersji opisują zmiany wprowadzone bez podnoszenia num
 
 ## 1.3.36 (do zatwierdzenia)
 
+- Refaktor Fluttera: karta sali wydzielona do `lib/widgets/room_card.dart` (widget bez stanu, callbacki) — `room_main_screen.dart` zmniejszony z 3335 do 3096 linii.
 - Dokumentacja: aktualizacja statusu wdrożenia (podział backendu, rotacja haseł, 104 testy).
 - Testy: izolacja stanu współdzielonej bazy testowej (limity i sesje przywracane po modułach), poprawny import w testach rotacji haseł.
 - Bezpieczeństwo: rotacja wspólnego hasła oprowadzających/operatorów unieważnia stare hasło w kontach utworzonych na jego podstawie; testy `test_password_rotation_contract.py`.
