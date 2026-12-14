@@ -4,6 +4,7 @@ Wpisy w sekcji bieżącej wersji opisują zmiany wprowadzone bez podnoszenia num
 
 ## 1.3.36 (do zatwierdzenia)
 
+- Dokumentacja: aktualizacja statusu po podziale API sal i urządzeń.
 - Refaktor Fluttera: API urządzeń ESP w `lib/services/devices_api.dart` (usunięty nieużywany stub `setRemoteFloorAvailability`) — `room_sync_service.dart` z 1005 do 851 linii.
 - Refaktor Fluttera: API sal (odczyt, statusy, blokady, geometria, kolejność) w `lib/services/rooms_api.dart` — `room_sync_service.dart` z 1292 do 1005 linii.
 - Dokumentacja: aktualizacja statusu po podziale serwisu synchronizacji.
