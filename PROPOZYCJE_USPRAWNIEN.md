@@ -13,7 +13,7 @@ Dokument jest propozycją, nie zobowiązaniem: kolejność i zakres do zatwierdz
 
 ## Status wdrożenia (aktualizacja 2026-12-14)
 
-Zrealizowane na `main` (każda zmiana w osobnym commicie, CI zielone, testy backendu 118/118, testy Flutter w CI):
+Zrealizowane na `main` (każda zmiana w osobnym commicie, CI zielone, testy backendu 125/125, testy Flutter w CI):
 
 - [x] **P0-1** path traversal w fallbacku SPA + JSON 404 dla `/api/*` (`test_security_contract.py`).
 - [x] **P0-2** usunięte demo-tokeny urządzeń z seeda i firmware; hasło admina z `SERVER_ADMIN_PASSWORD` (`test_seed_credentials_contract.py`).
@@ -46,7 +46,7 @@ Zrealizowane na `main` (każda zmiana w osobnym commicie, CI zielone, testy back
 - [x] **P2-1 (część)** single-flight ładowania i debounce wyszukiwania.
 - [x] **P2-14 (część)** etykiety semantyczne kart sal, ograniczone skalowanie tekstu (0,9–1,3), wyższy kontrast podpowiedzi.
 - [x] **P2-15 (część)** testy Flutter: model sal i kolory, odmiana liczebników, parser SVG, backoff WebSocket, helpery HTTP.
-- [x] **Testy backendu (dodatkowo)** kontrakty wydarzeń oprowadzających i zarządzania użytkownikami (`test_events_contract.py`, `test_users_admin_contract.py`).
+- [x] **Testy backendu (dodatkowo)** kontrakty wydarzeń, użytkowników i zarządzania salami (`test_events_contract.py`, `test_users_admin_contract.py`, `test_rooms_admin_contract.py`).
 - [x] **P3-1 (start Flutter)** wydzielone `lib/utils/plural_pl.dart` i `lib/utils/svg_path.dart` z testami.
 - [x] **P3-1 (start backend)** wydzielone endpointy limitów i ustawień do `server/routes/settings.py`; `rooms.py` 512 → 339 linii (poniżej limitu).
 - [x] **P3-1 (Flutter, krok 2)** wydzielone `RoomCard`, `StatsBanner`/`ViewWithSideStats` i `MapLegend`; `room_main_screen.dart` 3335 → 2918 linii.
@@ -54,6 +54,7 @@ Zrealizowane na `main` (każda zmiana w osobnym commicie, CI zielone, testy back
 - [x] **P3-1 (Flutter, krok 4)** wydzielone `RealtimeWebSocket` (backoff z testem) i helpery HTTP (URL/nagłówki z testami); `room_sync_service.dart` 1546 → 1419 linii.
 - [x] **P3-1 (Flutter, krok 5)** wydzielone dialogi: wydarzenia oprowadzających i logowanie w zakładkach; `room_main_screen.dart` 2918 → 2584 linii.
 - [x] **P3-1 (Flutter, krok 6)** wydzielone dialogi logowania klasycznego i ustawień systemowych; `room_main_screen.dart` 2584 → 1879 linii.
+- [x] **P3-1 (Flutter, krok 7)** wydzielony górny pasek ekranu (`room_app_bar.dart`, wraz z przeniesieniem kontroli wersji w `check_versions.py`); `room_main_screen.dart` 1879 → 1555 linii.
 - [x] **P3-1 (reszta)** podział `room_main_screen.dart`/`interactive_floor_map.dart`/`room_sync_service.dart` — otwarte.
 - [x] **P3-5** wspólna konfiguracja adresów serwera (`lib/app_config.dart`).
 - [x] **P3-3 (reszta)** anulowanie subskrypcji WS i `dispose` w kluczowych ekranach.
