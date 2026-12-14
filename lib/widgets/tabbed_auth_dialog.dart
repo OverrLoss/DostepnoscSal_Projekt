@@ -23,10 +23,7 @@ Future<void> showTabbedAuthDialog(
   String error = '';
 
   Future<void> finish() async {
-    if (mounted) {
-      setState(() {});
-      await onLoggedIn();
-    }
+    await onLoggedIn();
   }
 
   await showDialog(
