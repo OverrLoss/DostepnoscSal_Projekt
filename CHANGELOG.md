@@ -4,6 +4,7 @@ Wpisy w sekcji bieżącej wersji opisują zmiany wprowadzone bez podnoszenia num
 
 ## 1.3.36 (do zatwierdzenia)
 
+- Refaktor Fluttera: klient WebSocket w `lib/services/realtime_ws.dart` z testem backoffu — `room_sync_service.dart` z 1546 do 1454 linii.
 - Dokumentacja: aktualizacja statusu po podziale mapy Fluttera.
 - Refaktor Fluttera: kafelek dodatkowej sali w `lib/widgets/room_map_content.dart` — `interactive_floor_map.dart` z 1356 do 1314 linii.
 - Refaktor Fluttera: zawartość sali rysowanej na mapie w `lib/widgets/room_map_content.dart` — `interactive_floor_map.dart` z 1483 do 1356 linii.

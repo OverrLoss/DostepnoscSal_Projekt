@@ -4,11 +4,11 @@ import 'dart:math';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:web_socket_channel/web_socket_channel.dart';
 import '../app_config.dart';
 import '../models/room_model.dart';
 import 'discovery/network_discovery.dart';
 import 'app_reload.dart';
+import 'realtime_ws.dart';
 
 enum SyncConnectionState {
   connected,
@@ -73,11 +73,6 @@ class RoomSyncService {
   String? _detectedLanUrl;
 
   // --- WebSocket live updates ---
-  WebSocketChannel? _wsChannel;
-  StreamSubscription? _wsSubscription;
-  Timer? _wsReconnectTimer;
-  int _wsFailures = 0;
-  bool _wsEnabled = false;
   final StreamController<Map<String, dynamic>> _roomUpdateController =
       StreamController<Map<String, dynamic>>.broadcast();
   final StreamController<DateTime> _clockTickController =
@@ -86,6 +81,15 @@ class RoomSyncService {
       StreamController<Map<String, dynamic>>.broadcast();
   final StreamController<Map<String, dynamic>> _appRefreshController =
       StreamController<Map<String, dynamic>>.broadcast();
+
+  /// Warstwa WebSocket; kontrolery strumieni pozostają w serwisie.
+  late final RealtimeWebSocket _realtime = RealtimeWebSocket(
+    baseUrl: () => _serverUrl.isNotEmpty ? _serverUrl : _defaultRemoteUrl,
+    onRoomUpdated: (data) => _roomUpdateController.add(data),
+    onClockTick: (time) => _clockTickController.add(time),
+    onDeviceUpdated: (data) => _deviceUpdateController.add(data),
+    onAppRefresh: _applyAppRefresh,
+  );
 
   /// Stream of room.updated events from server WebSocket.
   /// Listeners will be notified immediately when ESP or any client changes room status.
@@ -1443,104 +1447,8 @@ class RoomSyncService {
 
   /// Start WebSocket connection to receive real-time room.updated events.
   /// Call once from your screen's initState. Automatically reconnects on disconnect.
-  void startWebSocket() {
-    _wsEnabled = true;
-    _connectWebSocket();
-  }
+  void startWebSocket() => _realtime.start();
 
   /// Stop WebSocket and cancel reconnect timer.
-  void stopWebSocket() {
-    _wsEnabled = false;
-    _wsReconnectTimer?.cancel();
-    _wsReconnectTimer = null;
-    _wsSubscription?.cancel();
-    _wsSubscription = null;
-    _wsChannel?.sink.close();
-    _wsChannel = null;
-  }
-
-  void _connectWebSocket() {
-    if (!_wsEnabled) return;
-    try {
-      final base = _serverUrl.isNotEmpty ? _serverUrl : _defaultRemoteUrl;
-      // Convert http(s) → ws(s)
-      final wsBase = base
-          .replaceFirst('https://', 'wss://')
-          .replaceFirst('http://', 'ws://');
-      var wsUri = Uri.parse('$wsBase/api/v1/ws');
-      // Dart nie zna domyślnych portów dla ws/wss (zwraca 0) — ustawiamy je jawnie.
-      if (!wsUri.hasPort) {
-        wsUri = wsUri.replace(port: wsUri.scheme == 'wss' ? 443 : 80);
-      }
-      debugPrint('[WS] Connecting to $wsUri');
-
-      _wsSubscription?.cancel();
-      _wsChannel = WebSocketChannel.connect(wsUri);
-      _wsSubscription = _wsChannel!.stream.listen(
-        (raw) {
-          _wsFailures = 0;
-          try {
-            final msg = json.decode(raw as String) as Map<String, dynamic>;
-            final type = msg['type']?.toString() ?? '';
-            if (type == 'room.updated') {
-              final data = msg['data'];
-              if (data is Map<String, dynamic>) {
-                _roomUpdateController.add(data);
-              }
-            }
-            if (type == 'clock.tick') {
-              final data = msg['data'];
-              if (data is Map<String, dynamic>) {
-                final serverTime = DateTime.tryParse(data['time']?.toString() ?? '');
-                if (serverTime != null) {
-                  _clockTickController.add(serverTime.toLocal());
-                }
-              }
-            }
-            if (type == 'device.updated') {
-              final data = msg['data'];
-              if (data is Map<String, dynamic>) {
-                _deviceUpdateController.add(data);
-              }
-            }
-            if (type == 'app.force_refresh') {
-              final data = msg['data'];
-              if (data is Map<String, dynamic>) {
-                _applyAppRefresh(data);
-              }
-            }
-            // Respond to server pings
-            if (type == 'ping') {
-              _wsChannel?.sink.add(json.encode({'type': 'pong'}));
-            }
-          } catch (_) {}
-        },
-        onDone: () {
-          debugPrint('[WS] Connection closed — reconnecting');
-          _scheduleWsReconnect();
-        },
-        onError: (e) {
-          debugPrint('[WS] Error: $e — reconnecting');
-          _scheduleWsReconnect();
-        },
-        cancelOnError: true,
-      );
-    } catch (e) {
-      debugPrint('[WS] Connect failed: $e — reconnecting');
-      _scheduleWsReconnect();
-    }
-  }
-
-  /// Ponowne łączenie z narastającą przerwą (3 s, 6 s, 12 s … maks. 60 s),
-  /// żeby przy wyłączonym serwerze nie zasypywać go próbami co 3 sekundy.
-  void _scheduleWsReconnect() {
-    if (!_wsEnabled) return;
-    _wsChannel = null;
-    _wsReconnectTimer?.cancel();
-    final shift = _wsFailures > 5 ? 5 : _wsFailures;
-    var seconds = 3 * (1 << shift);
-    if (seconds > 60) seconds = 60;
-    _wsFailures++;
-    _wsReconnectTimer = Timer(Duration(seconds: seconds), _connectWebSocket);
-  }
+  void stopWebSocket() => _realtime.stop();
 }
