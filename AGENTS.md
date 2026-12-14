@@ -29,7 +29,7 @@ Język pracy: polski.
 
 ## Spójność wersji
 
-- Aplikacja: `pubspec.yaml`, `lib/services/app_update_service.dart`, `lib/services/diagnostics_service.dart`, nagłówek w `lib/screens/room_main_screen.dart`, fallback w `server/db/database.py`, monity w `server/deploy_apk.py`.
+- Aplikacja: `pubspec.yaml`, `lib/services/app_update_service.dart`, `lib/services/diagnostics_service.dart`, nagłówek w `lib/widgets/room_app_bar.dart`, fallback w `server/db/database.py`, monity w `server/deploy_apk.py`. Spójność sprawdza `scripts/check_versions.py` (uruchamiany w CI).
 - `server/app_version.json` modyfikuj z Pythona lub przez `build_and_deploy.py`; UTF-8 bez BOM.
 - Firmware CYD `1.3.9`: `CYD_FIRMWARE_VERSION` w `.ino`, `/api/v1/cyd-version`, `fw_ver` w `/api/v1/device/state`.
 - Firmware ESP8266 `1.3.11`: stała w `.ino` i endpointy wersji w serwerze.
@@ -38,7 +38,7 @@ Język pracy: polski.
 ## Modele i uprawnienia
 
 - Status sali: `free` / `occupied`. Przerwa to `occupied` + `is_break=1`, bez sesji i timera.
-- Role: admin może wszystko; operator tylko status i czas swojej sali; gość tylko podgląd.
+- Role: admin może wszystko; operator ma odczyt wszystkich sal, ale zmiany (status, przerwa, czas, osoba) wykonuje tylko we własnej sali; gość tylko podgląd.
 - Blokady sali: `lock_status`, `lock_info`, `lock_layout`. Admin zawsze ma dostęp.
 - Trzy sale Aula: `Aula 111`, `Aula 101_102`, `Aula 103_104`. Istniejących numerów sal nie zmieniaj bez migracji.
 
@@ -52,7 +52,7 @@ Język pracy: polski.
 
 - Najmniejsza poprawna zmiana; reuse istniejącego kodu; bez nowych zależności.
 - Komentarz tylko wtedy, gdy kod sam nie pokazuje dlaczego.
-- Limity długości plików: cel **<= 300 linii**, miękki limit **400**, twardy limit **500** dla kodu `.py`/`.dart` (wyjątki: wygenerowane, dane/seed, jednorazowe migracje — tylko z uzasadnieniem w komentarzu/PR). Po przekroczeniu miękkiego limitu przy kolejnej zmianie wydziel moduł.
+- Limity długości plików: cel **<= 300 linii**, miękki limit **400**, twardy limit **500** dla kodu `.py`/`.dart` (wyjątki: wygenerowane, dane/seed, jednorazowe migracje — tylko z uzasadnieniem w komentarzu/PR). Po przekroczeniu miękkiego limitu przy kolejnej zmianie wydziel moduł. Stan pilnuje `scripts/check_file_lengths.py` (baseline zacieśniany po każdym podziale, uruchamiany w CI).
 - Dziel kod na moduły wg odpowiedzialności (router/serwis/model/helper/db/migracja), nie po typie pliku “na siłę”. Nową funkcjonalność dodawaj do właściwego modułu; nie rozrastaj monolitów.
 
 ## Architektura wdrożenia (od 2026-11-24)

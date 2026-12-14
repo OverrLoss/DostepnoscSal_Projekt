@@ -189,4 +189,4 @@ git status                            # brak niezacommitowanych plików
 git log --oneline $(git describe --tags --abbrev=0)..HEAD   # wpisy do CHANGELOG
 ```
 
-CI (`.github/workflows/ci.yml`) uruchamia lint, kompilację, kontrolę wersji, testy backendu oraz `flutter analyze`/`flutter test`; czerwony run blokuje wydanie.
+CI (`.github/workflows/ci.yml`) uruchamia `ruff`, kompilację, `scripts/check_versions.py`, `scripts/check_file_lengths.py`, testy backendu, `bash -n` i testy autodeployu (`scripts/test_deploy_harness.sh`) oraz `flutter analyze`/`flutter test`; czerwony run blokuje wydanie.
