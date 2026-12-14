@@ -319,10 +319,11 @@ def update_user_admin(user_id: str, req: UpdateUserRequest, admin: sqlite3.Row =
         fields.append("role = ?")
         values.append(req.role)
     new_role = req.role if req.role is not None else user["role"]
-    effective_room_id = req.room_id if req.room_id is not None else user["room_id"]
-    if req.room_id is not None:
+    deactivated = req.is_active is False
+    effective_room_id = None if deactivated else (req.room_id if req.room_id is not None else user["room_id"])
+    if req.room_id is not None or deactivated:
         fields.append("room_id = ?")
-        values.append(req.room_id)
+        values.append(None if deactivated else req.room_id)
     if req.is_active is not None:
         fields.append("is_active = ?")
         values.append(1 if req.is_active else 0)

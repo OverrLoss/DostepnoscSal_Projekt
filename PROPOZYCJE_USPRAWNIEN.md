@@ -13,7 +13,7 @@ Dokument jest propozycją, nie zobowiązaniem: kolejność i zakres do zatwierdz
 
 ## Status wdrożenia (aktualizacja 2026-12-14)
 
-Zrealizowane na `main` (każda zmiana w osobnym commicie, CI zielone, testy backendu 166/166, testy Flutter w CI):
+Zrealizowane na `main` (każda zmiana w osobnym commicie, CI zielone, testy backendu 167/167, testy Flutter w CI):
 
 - [x] **P0-1** path traversal w fallbacku SPA + JSON 404 dla `/api/*` (`test_security_contract.py`).
 - [x] **P0-2** usunięte demo-tokeny urządzeń z seeda i firmware; hasło admina z `SERVER_ADMIN_PASSWORD` (`test_seed_credentials_contract.py`).

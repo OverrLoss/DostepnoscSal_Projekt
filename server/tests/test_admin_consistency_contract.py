@@ -158,6 +158,40 @@ class TestAdminConsistencyContract(unittest.TestCase):
 
         self.client.delete(f"/api/v1/admin/devices/{device_id}", headers=self.admin)
 
+    def test_05_deactivation_detaches_operator(self):
+        created = self._create_user("e", room_id=ROOM_Y)
+        self.assertEqual(created.status_code, 200, created.text)
+        user_id = created.json()["id"]
+        self.assertEqual(self._room(ROOM_Y)["operator_id"], user_id)
+
+        deactivated = self.client.patch(
+            f"/api/v1/admin/users/{user_id}", json={"is_active": False}, headers=self.admin
+        )
+        self.assertEqual(deactivated.status_code, 200, deactivated.text)
+        user = self._user(user_id)
+        self.assertEqual(user["is_active"], 0)
+        self.assertIsNone(user["room_id"])
+        self.assertIsNone(self._room(ROOM_Y)["operator_id"])
+
+        login = self.client.post(
+            "/api/v1/auth/login", json={"username": f"{USER_PREFIX}e", "password": PASSWORD}
+        )
+        self.assertEqual(login.status_code, 401, login.text)
+
+        reactivated = self.client.patch(
+            f"/api/v1/admin/users/{user_id}",
+            json={"is_active": True, "room_id": ROOM_Y},
+            headers=self.admin,
+        )
+        self.assertEqual(reactivated.status_code, 200, reactivated.text)
+        self.assertEqual(self._user(user_id)["room_id"], ROOM_Y)
+        headers_e = self._operator_headers("e")
+        allowed = self.client.post(
+            f"/api/v1/rooms/{ROOM_Y}/status", json={"status": "occupied"}, headers=headers_e
+        )
+        self.assertEqual(allowed.status_code, 200, allowed.text)
+        self.client.post(f"/api/v1/rooms/{ROOM_Y}/status", json={"status": "free"}, headers=headers_e)
+
 
 if __name__ == "__main__":
     unittest.main()
