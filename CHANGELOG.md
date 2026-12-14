@@ -4,6 +4,7 @@ Wpisy w sekcji bieżącej wersji opisują zmiany wprowadzone bez podnoszenia num
 
 ## 1.3.36 (do zatwierdzenia)
 
+- Refaktor: endpointy limitów i ustawień systemowych przeniesione do `server/routes/settings.py`; `rooms.py` zmniejszony z 512 do 339 linii (poniżej limitu z AGENTS.md), kontrakt API bez zmian.
 - Dokumentacja: aktualizacja statusu wdrożenia po testach modelu/pluralizacji/SVG i migracji haseł.
 - Refaktor: parser ścieżek SVG w `lib/utils/svg_path.dart` z testami (mniejszy `interactive_floor_map.dart`, fundament pod edycję geometrii).
 - Refaktor: odmiana polskich rzeczowników w `lib/utils/plural_pl.dart` z testami jednostkowymi (mniejszy `room_main_screen.dart`).

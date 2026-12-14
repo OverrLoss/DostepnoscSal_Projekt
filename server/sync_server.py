@@ -28,6 +28,7 @@ try:
     from server.routes.guide import router as guide_router
     from server.routes.public_auth import router as public_auth_router
     from server.routes.rooms import router as rooms_router
+    from server.routes.settings import router as settings_router
     from server.routes.system import router as system_router
 except ImportError:
     from core.deps import DomainException, add_request_id, domain_exception_handler, get_primary_lan_ip
@@ -39,6 +40,7 @@ except ImportError:
     from routes.guide import router as guide_router
     from routes.public_auth import router as public_auth_router
     from routes.rooms import router as rooms_router
+    from routes.settings import router as settings_router
     from routes.system import router as system_router
 
 PORT = int(os.environ.get("PORT", "8081"))
@@ -98,6 +100,7 @@ app.include_router(guide_router)
 app.include_router(admin_router)
 app.include_router(devices_admin_router)
 app.include_router(devices_runtime_router)
+app.include_router(settings_router)
 app.include_router(system_router)
 
 
