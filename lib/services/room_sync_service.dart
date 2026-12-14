@@ -9,6 +9,7 @@ import '../models/room_model.dart';
 import 'discovery/network_discovery.dart';
 import 'app_reload.dart';
 import 'realtime_ws.dart';
+import 'sync_http.dart';
 
 enum SyncConnectionState {
   connected,
@@ -297,53 +298,17 @@ class RoomSyncService {
     }
   }
 
-  Uri buildUri(String path, [Map<String, String>? queryParams]) {
-    final cleanPath = path.startsWith('/') ? path : '/$path';
-    String effectiveBase = _serverUrl.trim();
-    if (kIsWeb) {
-      final currentOrigin = Uri.base.origin;
-      if (effectiveBase.isEmpty ||
-          effectiveBase == 'http://' ||
-          effectiveBase == 'https://' ||
-          effectiveBase.contains('192.168.') ||
-          effectiveBase.contains('localhost') ||
-          effectiveBase.contains('127.0.0.1') ||
-          (Uri.base.scheme == 'https' && effectiveBase.startsWith('http://'))) {
-        effectiveBase = (currentOrigin.isNotEmpty && currentOrigin != 'null')
-            ? currentOrigin
-            : _defaultRemoteUrl;
-      }
-    } else {
-      if (effectiveBase.isEmpty || effectiveBase == 'http://' || effectiveBase == 'https://') {
-        effectiveBase = _defaultRemoteUrl;
-      }
-    }
-    if (effectiveBase.endsWith('/')) {
-      effectiveBase = effectiveBase.substring(0, effectiveBase.length - 1);
-    }
-    final fullUrl = '$effectiveBase$cleanPath';
-    final parsed = Uri.parse(fullUrl);
-    if (queryParams != null && queryParams.isNotEmpty) {
-      return parsed.replace(queryParameters: queryParams);
-    }
-    return parsed;
-  }
+  Uri buildUri(String path, [Map<String, String>? queryParams]) => buildApiUri(
+        baseUrl: _serverUrl,
+        path: path,
+        queryParams: queryParams,
+        fallbackUrl: _defaultRemoteUrl,
+      );
 
   Uri _buildUri(String path, [Map<String, String>? queryParams]) => buildUri(path, queryParams);
 
-  Map<String, String> _headers([Map<String, String>? additional]) {
-    final map = <String, String>{
-      'Content-Type': 'application/json',
-      'Accept': 'application/json',
-    };
-    if (_authToken != null && _authToken!.isNotEmpty) {
-      map['Authorization'] = 'Bearer $_authToken';
-    }
-    if (additional != null) {
-      map.addAll(additional);
-    }
-    return map;
-  }
+  Map<String, String> _headers([Map<String, String>? additional]) =>
+      buildApiHeaders(token: _authToken, additional: additional);
 
   void _updateStatus(SyncConnectionState state) {
     _connectionState = state;
