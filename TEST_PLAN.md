@@ -4,10 +4,10 @@ Dokument przeznaczony dla osoby wykonującej testy przed wydaniem nowej wersji. 
 
 ## 0. Przygotowanie stanowiska
 
-- [ ] Odnotuj wersję aplikacji z ekranu głównego i z `pubspec.yaml` (`1.3.35+40`), wersje firmware (CYD `1.3.9`, ESP8266 `1.3.11`) oraz numer tagu Git.
+- [ ] Odnotuj wersję aplikacji z ekranu głównego i z `pubspec.yaml` (`1.3.36+41`), wersje firmware (CYD `1.3.9`, ESP8266 `1.3.11`) oraz numer tagu Git.
 - [ ] Uruchom backend poleceniem `python server/sync_server.py` i potwierdź dostęp do `http://localhost:8081/docs` oraz `http://localhost:8081/`.
 - [ ] Przygotuj konta: `admin`, operator z przypisaną salą i dostęp do widoku gościa (przeglądarka bez tokenu).
-- [ ] Zrób kopię bazy przed testami mutującymi. Pełny zestaw testów uruchamia się przez `DB_PATH=/tmp/test.db python -m unittest discover -s server/tests -p "test_*.py"` na tymczasowej bazie; nie uruchamiaj testów mutujących na bazie produkcyjnej.
+- [ ] Zrób kopię bazy przed testami mutującymi. Pełny zestaw testów uruchamia się przez `DB_PATH=/tmp/test.db python -m unittest discover -s server/tests -p "test_*.py"` na tymczasowej bazie; nie uruchamiaj testów mutujących na bazie produkcyjnej. Kompilacja sprawdza moduły z `.github/workflows/ci.yml` (server/core, server/db, server/routes, server/tests, build_and_deploy.py).
 - [ ] Przygotuj co najmniej dwa klientów jednocześnie (na przykład dwie karty przeglądarki albo przeglądarka i telefon), aby sprawdzić aktualizacje na żywo.
 - [ ] Narzędzia pomocnicze: przeglądarka z konsolą, telefon z APK, opcjonalnie `curl` lub `Invoke-RestMethod` do wywołań API.
 
@@ -149,9 +149,9 @@ Wyniki wpisuj w tabelę na końcu pliku albo w osobny arkusz: identyfikator scen
 
 | ID | Scenariusz | Oczekiwany wynik |
 |---|---|---|
-| REL-01 | Otwórz dialog diagnostyki z menu ekranu sal | Raport zawiera platformę, wersję `1.3.35+40`, ping `/api/v1/health`, liczbę sal i dane `/api/service-info` |
+| REL-01 | Otwórz dialog diagnostyki z menu ekranu sal | Raport zawiera platformę, wersję `1.3.36+41`, ping `/api/v1/health`, liczbę sal i dane `/api/service-info` |
 | REL-02 | Skopiuj raport diagnostyczny | Schowek zawiera poprawny JSON |
-| REL-03 | Porównaj wersje we wszystkich miejscach z `AGENTS.md` | `pubspec.yaml`, `app_update_service.dart`, `diagnostics_service.dart`, nagłówek `room_main_screen.dart`, fallback w `server/db/database.py`, `deploy_apk.py` i `app_version.json` są spójne |
+| REL-03 | Porównaj wersje we wszystkich miejscach z `AGENTS.md` | `pubspec.yaml`, `app_update_service.dart`, `diagnostics_service.dart`, nagłówek `room_app_bar.dart`, fallback w `server/db/database.py`, `deploy_apk.py` i `app_version.json` są spójne; uruchom `python scripts/check_versions.py` |
 | REL-04 | Sprawdź tag i Release na GitHubie | Dla wersji istnieje annotowany tag `vX.Y.Z` i Release z APK, SPA i firmware |
 | REL-05 | Sprawdź zawartość repozytorium | Brak `.cloudflared/`, tokenów, `*.apk`, `*.bin`, `*.db` i `__pycache__/` w Git |
 
@@ -202,12 +202,46 @@ Kod to 6 znaków (cyfry `2-9` i litery `A-Z` bez `I`/`O`), stabilny do momentu r
 | QR-11 | W zakładce Przypisanie zmień salę i typ urządzenia (`controller`/`kiosk`/`display`) | Przypisanie i typ zapisane, dashboard odświeżony |
 | QR-12 | W zakładce Token i operator wygeneruj nowy token i nowy kod | Wartości pokazane jednorazowo; stare przestają działać; audyt zawiera rotacje |
 | QR-13 | W zakładce Audyt sprawdź historię urządzenia | Wpisy `device_registered`, `device_resolved`, `device_updated`, rotacje — bez surowych tokenów i kodów |
-| QR-14 | Uruchom `python -m py_compile server/sync_server.py server/core/*.py server/db/*.py server/routes/*.py build_and_deploy.py`, `python -m unittest discover -s server/tests -p "test_*.py"` na tymczasowej bazie przez `DB_PATH` oraz `python scripts/check_versions.py` i `python scripts/check_file_lengths.py` | Brak błędów składni, 131 testów na zielono; testy nie modyfikują `server/rooms_backend.db` |
+| QR-14 | Uruchom `python -m py_compile server/sync_server.py server/core/*.py server/db/*.py server/routes/*.py build_and_deploy.py`, `python -m unittest discover -s server/tests -p "test_*.py"` na tymczasowej bazie przez `DB_PATH` oraz `python scripts/check_versions.py` i `python scripts/check_file_lengths.py` | Brak błędów składni, testy kontraktowe na zielono; testy nie modyfikują `server/rooms_backend.db` |
 | QR-15 | Wywołaj `POST /api/v1/public/devices/claim` dwukrotnie z tym samym `client_id`, a potem rotuj kod w terminalu i odczytaj `GET /public/devices/{client_id}/code` | Ponowny claim zwraca ten sam kod; po rotacji endpoint zwraca nowy kod, a TV odświeża go w ciągu 30 s |
 
 ---
 
-## 12. Wyniki
+## 12. Struktura serwera, skrypty weryfikacyjne i CI
+
+| ID | Scenariusz | Oczekiwany wynik |
+|---|---|---|
+| SRV-01 | Uruchom `python -m py_compile` dla `server/core/*.py`, `server/db/*.py`, `server/routes/*.py`, `server/tests/*.py` i `build_and_deploy.py` | Brak błędów składni; serwer nadal eksportuje `app`, `get_db_direct`, `init_db` z `server/sync_server.py` |
+| SRV-02 | Uruchom `python scripts/check_versions.py` | Wszystkie wersje spójne (pubspec.yaml, app_version.json, database.py, app_update_service.dart, diagnostics_service.dart, room_app_bar.dart, deploy_apk.py, firmware .ino i endpointy serwera) |
+| SRV-03 | Uruchom `python scripts/check_file_lengths.py` | Brak błędów — nowe pliki ≤ 500 linii, pliki z BASELINE nie rosną ponad dopuszczony przyrost |
+| SRV-04 | Uruchom `python scripts/test_deploy_harness.sh` (na atrapach) | Pełne wdrożenie, pominięcie po markerze, brak APK, zły sha256 z rollbackiem — wszystkie ścieżki przechodzą |
+| SRV-05 | Uruchom `server/e2e_smoke.py` na tymczasowej bazie | Dokładnie te same testy co CI (`unittest discover`) kończą się sukcesem |
+| SRV-06 | Otwórz `/docs` i `/api/v1/openapi.json` | Swagger zawiera grupy Public, Auth, Rooms, Limits, Admin, Devices, System, Firmware |
+
+## 13. Użytkownicy, hasła, tokeny i bezpieczeństwo
+
+| ID | Scenariusz | Oczekiwany wynik |
+|---|---|---|
+| SEC-01 | Zaloguj się i sprawdź format hasła w bazie | Hasła w formacie `pbkdf2_sha256$600000$...` (OWASP); starsze hashe (100k iteracji) działają i migrują przy logowaniu |
+| SEC-02 | Zresetuj hasło użytkownika | Nowe hasło ≥8 znaków działa, stare tokeny przestają być ważne, rotacja unieważnia stare hasło w kontach utworzonego na jego podstawie |
+| SEC-03 | Sprawdź tokeny sesji | Tokeny przechowywane jako SHA-256; logout i refresh działają na hashu; wygasłe tokeny sesji usuwane przy starcie serwera |
+| SEC-04 | Wykonaj 11 nieudanych logowań z jednego IP | Po 10. próbie `429 RATE_LIMITED` z `retry_after_seconds`; udane logowanie zeruje licznik; limiter działa też dla logowania w zakładkach i parowania urządzeń |
+| SEC-05 | Sprawdź nagłówki bezpieczeństwa (`curl -I`) | `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, `Permissions-Policy`; po HTTPS także `Strict-Transport-Security` |
+| SEC-06 | Sprawdź ochronę ścieżek SPA | `GET /../etc/passwd` odrzucona; nieznane `/api/*` zwraca JSON 404, nie HTML; path traversal blokowany przez `realpath`/`commonpath` |
+| SEC-07 | Sprawdź uprawnienia sal (`ensure_room_control`) | Operator widzi wszystkie sale, ale zmiany tylko we własnej; guide bez zmiany limitów i bez ingerencji w salę innego oprowadzającego; urządzenie tylko własna sala (brak IDOR) |
+| SEC-08 | Sprawdź blokady sal (lock_status, lock_info, lock_layout) | `lock_layout` to flaga informacyjna — edycja układu tylko dla administratora; admin zawsze ma dostęp mimo blokad |
+
+## 14. Backup, restore, metryki i konfiguracja bazy
+
+| ID | Scenariusz | Oczekiwany wynik |
+|---|---|---|
+| BKP-01 | Uruchom `server/backup_db.py` na kopii bazy | Kopia przez `sqlite3.backup`, `integrity_check` przechodzi, retencja kopii działa, pliki `*.db-wal/-shm` w `.gitignore` |
+| BKP-02 | Przywróć bazę z kopii (`server/restore_backup.py`) | Baza odtworzona poprawnie, naprawiony docstring, brak uszkodzeń referencyjnych |
+| BKP-03 | Sprawdź konfigurację bazy | Tryb WAL, `busy_timeout=5000`, `synchronous=NORMAL`; mniej blokad przy równoległych zapisach |
+| MET-01 | Otwórz `GET /api/service-info` | Rzeczywiste `traffic_metrics`: żądania 2xx–5xx, średni/maksymalny czas odpowiedzi, pobrania APK/firmware, aktywne WebSockety; pełna ścieżka bazy ukryta |
+| MET-02 | Sprawdź limity WebSocket | Limit 200 połączeń; nadmiarowe zamykane kodem 1013; równoległy broadcast z czyszczeniem zerwanych połączeń |
+
+## 15. Wyniki
 
 | ID | Data | Środowisko | Wynik | Uwagi |
 |---|---|---|---|---|
