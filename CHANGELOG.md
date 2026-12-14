@@ -4,6 +4,7 @@ Wpisy w sekcji bieżącej wersji opisują zmiany wprowadzone bez podnoszenia num
 
 ## 1.3.36 (do zatwierdzenia)
 
+- Refaktor Fluttera: pobieranie APK w `lib/utils/apk_download.dart` — `room_main_screen.dart` z 978 do 940 linii.
 - Dokumentacja: `TEST_PLAN.md` — health 200/503, nagłówki bezpieczeństwa i cache, ochrona ścieżek SPA, limity żądań i walidacja użytkowników; aktualne polecenia testów i kontroli CI.
 - Dokumentacja: `API_REFERENCE.md` — health 200/503 `degraded`, walidacja użytkowników, limity żądań (`429 RATE_LIMITED`), nagłówki bezpieczeństwa i polityka cache SPA.
 - Dokumentacja: aktualizacja statusu po testach urządzeń ESP (131 testów backendu).

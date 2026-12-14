@@ -2,8 +2,6 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:url_launcher/url_launcher.dart';
-import '../app_config.dart';
 import '../models/room_model.dart';
 import '../services/room_database_helper.dart';
 import '../services/room_sync_service.dart';
@@ -718,43 +716,7 @@ class _RoomMainScreenState extends State<RoomMainScreen> {
         onSettingsChanged: () => _loadRooms(showLoading: false),
       );
 
-  Future<void> _downloadApk() async {
-    const apkUrl = AppConfig.apkUrl;
-    try {
-      final uri = Uri.parse(kIsWeb ? '/DostepnoscSal.apk' : apkUrl);
-      final launched = await launchUrl(uri, mode: LaunchMode.externalApplication);
-      if (!launched) {
-        await launchUrl(Uri.parse(apkUrl), mode: LaunchMode.externalApplication);
-      }
-    } catch (_) {
-      try {
-        await launchUrl(Uri.parse(apkUrl), mode: LaunchMode.externalApplication);
-      } catch (e) {
-        debugPrint('Error launching APK download: $e');
-      }
-    }
-
-    if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Row(
-            children: [
-              Icon(Icons.download_done, color: AppColors.success, size: 20),
-              SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  'Rozpoczęto pobieranie pliku DostepnoscSal.apk! Po pobraniu otwórz plik, aby zainstalować aplikację.',
-                  style: TextStyle(fontWeight: FontWeight.bold),
-                ),
-              ),
-            ],
-          ),
-          backgroundColor: Color(0xFF141414),
-          duration: Duration(seconds: 4),
-        ),
-      );
-    }
-  }
+  Future<void> _downloadApk() => downloadApkFile(context);
 
   Future<void> _showAuthDialog({String? preselectedRoom}) async {
     await showAuthDialog(
