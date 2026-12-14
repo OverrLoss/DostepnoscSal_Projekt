@@ -3,8 +3,6 @@ from __future__ import annotations
 
 import os
 import sqlite3
-import uuid
-from datetime import timedelta
 
 from fastapi import APIRouter, Depends, Header
 
@@ -17,11 +15,9 @@ try:
         format_active_session,
         get_current_device_optional,
         get_current_user_optional,
-        log_audit,
         require_device,
     )
     from server.core.firmware import firmware_filename, firmware_version
-    from server.core.realtime import ws_manager
     from server.core.room_service import (
         broadcast_room_updated,
         end_room_sessions,
@@ -30,7 +26,7 @@ try:
         start_room_session,
     )
     from server.core.schemas import DeviceAlertLimitRequest, StatusChangeRequest
-    from server.core.utils import parse_iso, utc_now
+    from server.core.utils import utc_now
     from server.db.database import BASE_DIR, get_db
 except ImportError:
     from core.deps import (
@@ -41,11 +37,9 @@ except ImportError:
         format_active_session,
         get_current_device_optional,
         get_current_user_optional,
-        log_audit,
         require_device,
     )
     from core.firmware import firmware_filename, firmware_version
-    from core.realtime import ws_manager
     from core.room_service import (
         broadcast_room_updated,
         end_room_sessions,
@@ -54,7 +48,7 @@ except ImportError:
         start_room_session,
     )
     from core.schemas import DeviceAlertLimitRequest, StatusChangeRequest
-    from core.utils import parse_iso, utc_now
+    from core.utils import utc_now
     from db.database import BASE_DIR, get_db
 
 router = APIRouter()

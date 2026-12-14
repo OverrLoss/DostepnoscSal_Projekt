@@ -2,8 +2,6 @@
 from __future__ import annotations
 
 import sqlite3
-import uuid
-from datetime import timedelta
 
 from fastapi import APIRouter, Depends
 
@@ -18,7 +16,6 @@ try:
         log_audit,
         require_current_user,
     )
-    from server.core.realtime import ws_manager
     from server.core.room_service import (
         broadcast_room_updated,
         end_room_sessions,
@@ -30,7 +27,7 @@ try:
         OccupantChangeRequest,
         StatusChangeRequest,
     )
-    from server.core.utils import parse_iso, utc_now
+    from server.core.utils import utc_now
     from server.db.database import (
         get_db,
     )
@@ -45,7 +42,6 @@ except ImportError:
         log_audit,
         require_current_user,
     )
-    from core.realtime import ws_manager
     from core.room_service import (
         broadcast_room_updated,
         end_room_sessions,
@@ -57,7 +53,7 @@ except ImportError:
         OccupantChangeRequest,
         StatusChangeRequest,
     )
-    from core.utils import parse_iso, utc_now
+    from core.utils import utc_now
     from db.database import (
         get_db,
     )
