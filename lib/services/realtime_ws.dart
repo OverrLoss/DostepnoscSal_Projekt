@@ -16,22 +16,18 @@ int nextWsReconnectDelaySeconds(int failures) {
 /// Nie zna modeli — przekazuje dane przez callbacki, dzięki czemu da się go testować.
 class RealtimeWebSocket {
   RealtimeWebSocket({
-    required String Function() baseUrl,
-    required void Function(Map<String, dynamic> data) onRoomUpdated,
-    required void Function(DateTime time) onClockTick,
-    required void Function(Map<String, dynamic> data) onDeviceUpdated,
-    required void Function(Map<String, dynamic> data) onAppRefresh,
-  })  : _baseUrl = baseUrl,
-        _onRoomUpdated = onRoomUpdated,
-        _onClockTick = onClockTick,
-        _onDeviceUpdated = onDeviceUpdated,
-        _onAppRefresh = onAppRefresh;
+    required this.baseUrl,
+    required this.onRoomUpdated,
+    required this.onClockTick,
+    required this.onDeviceUpdated,
+    required this.onAppRefresh,
+  });
 
-  final String Function() _baseUrl;
-  final void Function(Map<String, dynamic> data) _onRoomUpdated;
-  final void Function(DateTime time) _onClockTick;
-  final void Function(Map<String, dynamic> data) _onDeviceUpdated;
-  final void Function(Map<String, dynamic> data) _onAppRefresh;
+  final String Function() baseUrl;
+  final void Function(Map<String, dynamic> data) onRoomUpdated;
+  final void Function(DateTime time) onClockTick;
+  final void Function(Map<String, dynamic> data) onDeviceUpdated;
+  final void Function(Map<String, dynamic> data) onAppRefresh;
 
   WebSocketChannel? _channel;
   StreamSubscription? _subscription;
@@ -59,7 +55,7 @@ class RealtimeWebSocket {
   void _connect() {
     if (!_enabled) return;
     try {
-      final base = _baseUrl();
+      final base = baseUrl();
       final wsBase = base.replaceFirst('https://', 'wss://').replaceFirst('http://', 'ws://');
       var wsUri = Uri.parse('$wsBase/api/v1/ws');
       // Dart nie zna domyślnych portów dla ws/wss (zwraca 0) — ustawiamy je jawnie.
@@ -80,14 +76,14 @@ class RealtimeWebSocket {
             if (data is! Map<String, dynamic>) return;
             switch (type) {
               case 'room.updated':
-                _onRoomUpdated(data);
+                onRoomUpdated(data);
               case 'clock.tick':
                 final serverTime = DateTime.tryParse(data['time']?.toString() ?? '');
-                if (serverTime != null) _onClockTick(serverTime.toLocal());
+                if (serverTime != null) onClockTick(serverTime.toLocal());
               case 'device.updated':
-                _onDeviceUpdated(data);
+                onDeviceUpdated(data);
               case 'app.force_refresh':
-                _onAppRefresh(data);
+                onAppRefresh(data);
               case 'ping':
                 _channel?.sink.add(json.encode({'type': 'pong'}));
             }
