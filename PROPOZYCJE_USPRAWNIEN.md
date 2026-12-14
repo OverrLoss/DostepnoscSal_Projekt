@@ -67,6 +67,7 @@ Zrealizowane na `main` (każda zmiana w osobnym commicie, CI zielone, testy back
 - [x] **P3-1 (Flutter, krok 14)** wydzielona karta instrukcji sprzętowej (`esp_guide_card.dart`); `esp_devices_dialog.dart` 503 → 442 linie. Dodane testy danych początkowych sal i formatowania aktywności.
 - [x] **P3-1 (Flutter, krok 15)** wydzielone pobieranie APK (`utils/apk_download.dart`); `room_main_screen.dart` 978 → 940 linii. Uzupełniona dokumentacja API (health 503, limity, nagłówki) i plan testów.
 - [x] **P3-1 (Flutter, krok 16)** wydzielony dialog zmiany nazwy (`nick_dialog.dart`); `room_main_screen.dart` 940 → 877 linii.
+- [x] **P3-1 (Flutter, krok 17)** wydzielone dialogi wymuszonego odświeżenia i kodu urządzenia (`device_actions.dart`); `room_main_screen.dart` 877 → 792 linie.
 - [x] **P3-1 (reszta)** podział `room_main_screen.dart`/`interactive_floor_map.dart`/`room_sync_service.dart` — otwarte.
 - [x] **P3-5** wspólna konfiguracja adresów serwera (`lib/app_config.dart`).
 - [x] **P3-3 (reszta)** anulowanie subskrypcji WS i `dispose` w kluczowych ekranach.
@@ -78,7 +79,7 @@ Pozostałe:
 - [ ] **P2-2** offline queue/outbox i rekoncyliacja lokalnej bazy z serwerem (duża zmiana Fluttera).
 - [ ] **P2-8–P2-11** firmware: digest/rollback OTA, TLS pinning, tryb parowania, watchdog (wymaga kompilacji Arduino).
 - [ ] **P2-14 (reszta)** kontrast, `textScaler`, rozmiary dotykowe mapy.
-- [ ] **P3-1** podział `room_main_screen.dart` (3309 l.), `interactive_floor_map.dart`, `room_sync_service.dart`.
+- [ ] **P3-1 (reszta)** dalszy podział: `room_sync_service.dart` (851 l. — logowanie/auth/WS/polling), `interactive_floor_map.dart` (1314 l.), `room_database_helper.dart` (747 l.). Ekran główny jest już podzielony (792 l.).
 - [x] **P3-7 (start)** `flutter_localizations` + locale `pl` — datowniki i etykiety wbudowanych widgetów po polsku; pełna ekstrakcja literałów otwarta.
 - [ ] **P3-7 (reszta)** pełne i18n treści ekranów.
 - [x] **P3-9** bramka limitu długości plików w CI (`scripts/check_file_lengths.py`, baseline maleje przy refaktorach).
