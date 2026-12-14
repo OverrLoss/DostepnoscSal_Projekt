@@ -47,7 +47,6 @@ Zrealizowane na `main` (każda zmiana w osobnym commicie, CI zielone, testy back
 - [x] **P2-15 (część)** testy Flutter modelu sal i priorytetu kolorów (`test/room_model_test.dart`).
 - [x] **P3-5** wspólna konfiguracja adresów serwera (`lib/app_config.dart`).
 - [x] **P3-3 (reszta)** anulowanie subskrypcji WS i `dispose` w kluczowych ekranach.
-- [x] **P3-9 (nie)** — próg długości plików pozostaje w AGENTS.md; nie dodano bramki CI, bo monolit jest nadal w refaktorze.
 - [x] Dodatkowo: limity długości pól logowania, czyszczenie wygasłych tokenów, kontrola wersji przed `build_and_deploy.py`, Dependabot.
 
 Pozostałe:
@@ -58,6 +57,7 @@ Pozostałe:
 - [ ] **P2-14 (reszta)** kontrast, `textScaler`, rozmiary dotykowe mapy.
 - [ ] **P3-1** podział `room_main_screen.dart` (3309 l.), `interactive_floor_map.dart`, `room_sync_service.dart`.
 - [ ] **P3-7** pełne i18n.
+- [ ] **P3-9** bramka limitu długości plików w CI — dopiero po podziale monolitu.
 - [ ] **P3-13** rozmiar APK (`--split-per-abi`, R8).
 - [ ] **Wydanie 1.3.36** — bump wersji, tag, Release (wymaga zgody człowieka).
 
