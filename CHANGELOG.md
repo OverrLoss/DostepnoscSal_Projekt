@@ -4,6 +4,7 @@ Wpisy w sekcji bieżącej wersji opisują zmiany wprowadzone bez podnoszenia num
 
 ## 1.3.36 (do zatwierdzenia)
 
+- Refaktor Fluttera: API administracyjne (użytkownicy, ustawienia) w `lib/services/admin_api.dart` — `room_sync_service.dart` z 1367 do 1292 linii.
 - Refaktor Fluttera: API oprowadzających i wydarzeń w `lib/services/guide_api.dart` — `room_sync_service.dart` z 1419 do 1317 linii.
 - Dokumentacja: aktualizacja statusu po wydzieleniu menu widoku i map pięter.
 - Refaktor Fluttera: widoki map pięter i karta piętra w `lib/widgets/floor_map_views.dart` — `room_main_screen.dart` z 1145 do 978 linii.

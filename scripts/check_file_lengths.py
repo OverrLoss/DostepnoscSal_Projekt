@@ -19,7 +19,7 @@ GROWTH_ALLOWANCE = 10
 BASELINE = {
     "lib/screens/room_main_screen.dart": 978,
     "lib/widgets/interactive_floor_map.dart": 1314,
-    "lib/services/room_sync_service.dart": 1367,
+    "lib/services/room_sync_service.dart": 1292,
     "lib/widgets/esp_devices_dialog.dart": 920,
     "lib/services/room_database_helper.dart": 904,
     "lib/screens/admin_device_dashboard_screen.dart": 737,
