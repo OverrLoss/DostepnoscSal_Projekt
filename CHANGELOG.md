@@ -4,6 +4,7 @@ Wpisy w sekcji bieżącej wersji opisują zmiany wprowadzone bez podnoszenia num
 
 ## 1.3.36 (do zatwierdzenia)
 
+- Testy: kontrakt firmware — wersje ESP32/ESP8266 i aliasy, `firmware_url`, cache-control, 404 przy braku binarki, pobranie pliku z licznikiem metryk (`test_firmware_contract.py`).
 - Naprawa: spójne rozpoznawanie układu ESP8266 na endpointach firmware — alias `chip=wemos` zwraca teraz `chip: esp8266` i poprawny `firmware_url` (wcześniej raportował `esp32` przy pobieraniu binarki ESP8266).
 - Dokumentacja: aktualizacja statusu po pobieraniu APK i uzupełnieniu dokumentacji.
 - Refaktor Fluttera: pobieranie APK w `lib/utils/apk_download.dart` — `room_main_screen.dart` z 978 do 940 linii.
