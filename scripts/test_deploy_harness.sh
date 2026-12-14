@@ -35,7 +35,7 @@ case "$url" in
   *"fixtures/web.zip"*) cp "$FIXTURES/web.zip" "$out"; exit 0;;
   *"fixtures/cyd_firmware.bin"*) cp "$FIXTURES/cyd_firmware.bin" "$out"; exit 0;;
   *"fixtures/esp8266_firmware.bin"*) cp "$FIXTURES/esp8266_firmware.bin" "$out"; exit 0;;
-  *"127.0.0.1:8081/api/v1/health"*) echo '{"status":"ok"}'; exit 0;;
+  *"127.0.0.1:8081/api/v1/health"*) if [ "${HEALTH_FAIL:-0}" = "1" ]; then exit 22; fi; echo '{"status":"ok"}'; exit 0;;
   *"127.0.0.1:8081/"*) echo '<html><script src="flutter_bootstrap.js?v=40"></script></html>'; exit 0;;
   *) exit 22;;
 esac
@@ -96,6 +96,12 @@ run_deploy() { # $1 = base dir, $2 = release file
   echo $?
 }
 
+run_deploy_health_fail() { # $1 = base dir, $2 = release file
+  PATH="$WORK/bin:$PATH" DEPLOY_SELF_UPDATED=1 FIXTURES="$WORK/fixtures" RELEASE_FILE="$2" HEALTH_FAIL=1 \
+    bash "$WORK/deploy_test.sh" > "$WORK/last.log" 2>&1
+  echo $?
+}
+
 # --- scenariusz 1: pełne wdrożenie --------------------------------------------
 rm -rf "$WORK/base"; mkdir -p "$WORK/base"
 code=$(run_deploy "$WORK/base" release.json)
@@ -134,6 +140,19 @@ if [ "$code" != "0" ] && grep -q 'zly skrot sha256' "$WORK/last.log" \
   pass "zły sha256 robi rollback i nie rusza bazy"
 else
   fail "zły sha256 (exit=$code): $(tail -5 "$WORK/last.log")"
+fi
+
+# --- scenariusz 5: health nie odpowiada -> rollback kodu i brak markera ------
+rm -rf "$WORK/base"; mkdir -p "$WORK/base/server"
+echo 'STARY KOD' > "$WORK/base/server/stary_marker.txt"
+printf 'v1:1' > "$WORK/base/.deployed_tag"
+code=$(run_deploy_health_fail "$WORK/base" release.json)
+if [ "$code" != "0" ] && grep -q 'health nie odpowiada' "$WORK/last.log" \
+   && [ "$(cat "$WORK/base/.deployed_tag")" = "v1:1" ] \
+   && [ -f "$WORK/base/server/stary_marker.txt" ]; then
+  pass "brak health robi rollback kodu bez markera"
+else
+  fail "brak health (exit=$code): $(tail -5 "$WORK/last.log")"
 fi
 
 if [ "$FAILURES" -ne 0 ]; then
