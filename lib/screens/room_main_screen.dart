@@ -10,8 +10,6 @@ import '../services/room_sync_service.dart';
 import '../widgets/interactive_floor_map.dart';
 import '../widgets/single_room_panel.dart';
 import '../widgets/room_detail_sheet.dart';
-import '../widgets/user_management_dialog.dart';
-import '../widgets/diagnostics_dialog.dart';
 import '../widgets/esp_devices_dialog.dart';
 import '../services/app_update_service.dart';
 import 'add_edit_room_screen.dart';

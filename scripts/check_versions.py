@@ -73,8 +73,8 @@ def main() -> int:
         f"{version_name}+{version_code}",
     )
     expect(
-        "lib/screens/room_main_screen.dart nagłówek wersji",
-        search(r"wersja\s+([0-9]+\.[0-9]+\.[0-9]+)", "lib/screens/room_main_screen.dart"),
+        "lib/widgets/room_app_bar.dart nagłówek wersji",
+        search(r"wersja\s+([0-9]+\.[0-9]+\.[0-9]+)", "lib/widgets/room_app_bar.dart"),
         version_name,
     )
     expect(

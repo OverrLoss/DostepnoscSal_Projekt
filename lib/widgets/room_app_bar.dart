@@ -1,8 +1,12 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
+import '../services/app_update_service.dart';
 import '../services/room_sync_service.dart';
 import '../theme/app_theme.dart';
+import 'diagnostics_dialog.dart';
+import 'esp_devices_dialog.dart';
+import 'user_management_dialog.dart';
 
 /// Górny pasek ekranu: tytuł, rola użytkownika i menu akcji administracyjnych.
 class RoomAppBar extends StatelessWidget implements PreferredSizeWidget {
@@ -28,7 +32,7 @@ class RoomAppBar extends StatelessWidget implements PreferredSizeWidget {
   final VoidCallback onShowGuideEvents;
   final VoidCallback onDownloadApk;
   final VoidCallback onResetDefaultRooms;
-  final VoidCallback onSetAllFloorAvailability;
+  final void Function(bool isAvailable) onSetAllFloorAvailability;
   final VoidCallback onOpenTv;
   final VoidCallback onOpenAdminDevices;
   final VoidCallback onForceRefresh;
