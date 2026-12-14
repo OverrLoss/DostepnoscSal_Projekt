@@ -4,6 +4,7 @@ Wpisy w sekcji bieżącej wersji opisują zmiany wprowadzone bez podnoszenia num
 
 ## 1.3.36 (do zatwierdzenia)
 
+- Naprawa: spójne rozpoznawanie układu ESP8266 na endpointach firmware — alias `chip=wemos` zwraca teraz `chip: esp8266` i poprawny `firmware_url` (wcześniej raportował `esp32` przy pobieraniu binarki ESP8266).
 - Dokumentacja: aktualizacja statusu po pobieraniu APK i uzupełnieniu dokumentacji.
 - Refaktor Fluttera: pobieranie APK w `lib/utils/apk_download.dart` — `room_main_screen.dart` z 978 do 940 linii.
 - Dokumentacja: `TEST_PLAN.md` — health 200/503, nagłówki bezpieczeństwa i cache, ochrona ścieżek SPA, limity żądań i walidacja użytkowników; aktualne polecenia testów i kontroli CI.

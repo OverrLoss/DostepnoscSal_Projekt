@@ -217,7 +217,8 @@ def _get_firmware_file(chip: str) -> str:
 def get_firmware_version(chip: str = "esp32"):
     fw_path = _get_firmware_file(chip)
     fw_size = os.path.getsize(fw_path) if os.path.exists(fw_path) else 0
-    norm_chip = "esp8266" if "8266" in chip.lower() else "esp32"
+    chip_lower = chip.lower()
+    norm_chip = "esp8266" if ("8266" in chip_lower or "wemos" in chip_lower) else "esp32"
     version = "1.3.11" if norm_chip == "esp8266" else "1.3.9"
     version_tag = version.replace(".", "")
     return JSONResponse(
