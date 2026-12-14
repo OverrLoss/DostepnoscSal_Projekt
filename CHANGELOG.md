@@ -4,6 +4,7 @@ Wpisy w sekcji bieżącej wersji opisują zmiany wprowadzone bez podnoszenia num
 
 ## 1.3.36 (do zatwierdzenia)
 
+- Dokumentacja: aktualizacja statusu po refaktorach Fluttera i bramce limitu długości plików.
 - Refaktor Fluttera: legenda mapy w `lib/widgets/map_legend.dart` — `room_main_screen.dart` z 2988 do 2918 linii; zaktualizowany baseline limitu długości.
 - Refaktor Fluttera: pasek statystyk i układ „statystyki obok widoku” w `lib/widgets/stats_banner.dart` — `room_main_screen.dart` z 3096 do 2988 linii.
 - CI: `scripts/check_file_lengths.py` pilnuje twardego limitu 500 linii — nowe pliki muszą się mieścić, a istniejący dług może tylko maleć (baseline w skrypcie).

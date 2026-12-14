@@ -47,6 +47,7 @@ Zrealizowane na `main` (każda zmiana w osobnym commicie, CI zielone, testy back
 - [x] **P2-15 (część)** testy Flutter: model sal i kolory (`test/room_model_test.dart`), odmiana liczebników (`test/plural_pl_test.dart`), parser SVG (`test/svg_path_test.dart`).
 - [x] **P3-1 (start Flutter)** wydzielone `lib/utils/plural_pl.dart` i `lib/utils/svg_path.dart` z testami.
 - [x] **P3-1 (start backend)** wydzielone endpointy limitów i ustawień do `server/routes/settings.py`; `rooms.py` 512 → 339 linii (poniżej limitu).
+- [x] **P3-1 (Flutter, krok 2)** wydzielone `RoomCard`, `StatsBanner`/`ViewWithSideStats` i `MapLegend`; `room_main_screen.dart` 3335 → 2918 linii.
 - [x] **P3-1 (reszta)** podział `room_main_screen.dart`/`interactive_floor_map.dart`/`room_sync_service.dart` — otwarte.
 - [x] **P3-5** wspólna konfiguracja adresów serwera (`lib/app_config.dart`).
 - [x] **P3-3 (reszta)** anulowanie subskrypcji WS i `dispose` w kluczowych ekranach.
@@ -60,7 +61,7 @@ Pozostałe:
 - [ ] **P2-14 (reszta)** kontrast, `textScaler`, rozmiary dotykowe mapy.
 - [ ] **P3-1** podział `room_main_screen.dart` (3309 l.), `interactive_floor_map.dart`, `room_sync_service.dart`.
 - [ ] **P3-7** pełne i18n.
-- [ ] **P3-9** bramka limitu długości plików w CI — dopiero po podziale monolitu.
+- [x] **P3-9** bramka limitu długości plików w CI (`scripts/check_file_lengths.py`, baseline maleje przy refaktorach).
 - [ ] **P3-13** rozmiar APK (`--split-per-abi`, R8).
 - [ ] **Wydanie 1.3.36** — bump wersji, tag, Release (wymaga zgody człowieka).
 
