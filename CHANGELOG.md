@@ -4,6 +4,7 @@ Wpisy w sekcji bieżącej wersji opisują zmiany wprowadzone bez podnoszenia num
 
 ## 1.3.36 (do zatwierdzenia)
 
+- Dokumentacja: aktualizacja statusu po wydzieleniu dialogów sterowników ESP.
 - Refaktor Fluttera: dialogi rejestracji sterownika i tokenu w `lib/widgets/esp_device_dialogs.dart` — `esp_devices_dialog.dart` z 920 do 704 linii.
 - Dokumentacja: aktualizacja statusu po podziale API sal i urządzeń.
 - Refaktor Fluttera: API urządzeń ESP w `lib/services/devices_api.dart` (usunięty nieużywany stub `setRemoteFloorAvailability`) — `room_sync_service.dart` z 1005 do 851 linii.

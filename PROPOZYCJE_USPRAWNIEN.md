@@ -59,6 +59,7 @@ Zrealizowane na `main` (każda zmiana w osobnym commicie, CI zielone, testy back
 - [x] **P3-1 (Flutter, krok 9)** wydzielone menu „Widok” i widoki map pięter (`view_menu_bar.dart`, `floor_map_views.dart`); `room_main_screen.dart` 1267 → 978 linii.
 - [x] **P3-1 (Flutter, krok 10)** wydzielone API oprowadzających/wydarzeń i administracyjne (`guide_api.dart`, `admin_api.dart`); `room_sync_service.dart` 1546 → 1292 linii.
 - [x] **P3-1 (Flutter, krok 11)** wydzielone API sal i urządzeń (`rooms_api.dart`, `devices_api.dart`); `room_sync_service.dart` 1292 → 851 linii.
+- [x] **P3-1 (Flutter, krok 12)** wydzielone dialogi rejestracji sterownika i tokenu (`esp_device_dialogs.dart`); `esp_devices_dialog.dart` 920 → 704 linii.
 - [x] **P3-1 (reszta)** podział `room_main_screen.dart`/`interactive_floor_map.dart`/`room_sync_service.dart` — otwarte.
 - [x] **P3-5** wspólna konfiguracja adresów serwera (`lib/app_config.dart`).
 - [x] **P3-3 (reszta)** anulowanie subskrypcji WS i `dispose` w kluczowych ekranach.
