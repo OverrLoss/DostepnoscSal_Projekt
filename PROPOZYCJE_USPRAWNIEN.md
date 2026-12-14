@@ -44,11 +44,12 @@ Zrealizowane na `main` (każda zmiana w osobnym commicie, CI zielone, testy back
 - [x] **P3-12** Dependabot dla pip/pub/github-actions.
 - [x] **P2-1 (część)** single-flight ładowania i debounce wyszukiwania.
 - [x] **P2-14 (część)** etykiety semantyczne kart sal, ograniczone skalowanie tekstu (0,9–1,3), wyższy kontrast podpowiedzi.
-- [x] **P2-15 (część)** testy Flutter: model sal i kolory (`test/room_model_test.dart`), odmiana liczebników (`test/plural_pl_test.dart`), parser SVG (`test/svg_path_test.dart`).
+- [x] **P2-15 (część)** testy Flutter: model sal i kolory, odmiana liczebników, parser SVG, backoff WebSocket (`test/realtime_ws_test.dart`), helpery HTTP (`test/sync_http_test.dart`).
 - [x] **P3-1 (start Flutter)** wydzielone `lib/utils/plural_pl.dart` i `lib/utils/svg_path.dart` z testami.
 - [x] **P3-1 (start backend)** wydzielone endpointy limitów i ustawień do `server/routes/settings.py`; `rooms.py` 512 → 339 linii (poniżej limitu).
 - [x] **P3-1 (Flutter, krok 2)** wydzielone `RoomCard`, `StatsBanner`/`ViewWithSideStats` i `MapLegend`; `room_main_screen.dart` 3335 → 2918 linii.
 - [x] **P3-1 (Flutter, krok 3)** wydzielone paintery mapy, zawartość sali i kafelek dodatkowej sali; `interactive_floor_map.dart` 1573 → 1314 linii.
+- [x] **P3-1 (Flutter, krok 4)** wydzielone `RealtimeWebSocket` (backoff z testem) i helpery HTTP (URL/nagłówki z testami); `room_sync_service.dart` 1546 → 1419 linii.
 - [x] **P3-1 (reszta)** podział `room_main_screen.dart`/`interactive_floor_map.dart`/`room_sync_service.dart` — otwarte.
 - [x] **P3-5** wspólna konfiguracja adresów serwera (`lib/app_config.dart`).
 - [x] **P3-3 (reszta)** anulowanie subskrypcji WS i `dispose` w kluczowych ekranach.
