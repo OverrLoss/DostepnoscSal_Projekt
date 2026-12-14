@@ -4,6 +4,7 @@ Wpisy w sekcji bieżącej wersji opisują zmiany wprowadzone bez podnoszenia num
 
 ## 1.3.36 (do zatwierdzenia)
 
+- Refaktor Fluttera: API sal (odczyt, statusy, blokady, geometria, kolejność) w `lib/services/rooms_api.dart` — `room_sync_service.dart` z 1292 do 1005 linii.
 - Dokumentacja: aktualizacja statusu po podziale serwisu synchronizacji.
 - Refaktor Fluttera: API administracyjne (użytkownicy, ustawienia) w `lib/services/admin_api.dart` — `room_sync_service.dart` z 1367 do 1292 linii.
 - Refaktor Fluttera: API oprowadzających i wydarzeń w `lib/services/guide_api.dart` — `room_sync_service.dart` z 1419 do 1317 linii.

@@ -10,6 +10,7 @@ import 'discovery/network_discovery.dart';
 import 'app_reload.dart';
 import 'realtime_ws.dart';
 import 'admin_api.dart';
+import 'rooms_api.dart';
 import 'guide_api.dart';
 import 'sync_http.dart';
 
@@ -324,6 +325,16 @@ class RoomSyncService {
     headers: _headers,
     isAdmin: () => isAdmin,
     setError: (message) => _lastErrorMessage = message,
+  );
+
+  late final RoomsApi _roomsApi = RoomsApi(
+    buildUri: buildUri,
+    headers: _headers,
+    setError: (message) => _lastErrorMessage = message,
+    setStatus: (state) => _updateStatus(state),
+    touchSync: () => _lastSyncTime = DateTime.now(),
+    isAdmin: () => isAdmin,
+    isLoggedIn: () => isLoggedIn,
   );
 
   void _updateStatus(SyncConnectionState state) {
@@ -723,342 +734,44 @@ class RoomSyncService {
     String? searchQuery,
     bool? onlyAvailable,
     bool? onlyOccupied,
-  }) async {
-    try {
-      final params = <String, String>{};
-      if (floor != null && floor.isNotEmpty && floor != 'Wszystkie') {
-        params['floor'] = floor;
-      }
+  }) =>
+      _roomsApi.fetchRemoteRooms(
+        floor: floor,
+        searchQuery: searchQuery,
+        onlyAvailable: onlyAvailable,
+        onlyOccupied: onlyOccupied,
+      );
 
-      final uri = buildUri('/api/v1/public/rooms', params.isNotEmpty ? params : null);
-      final res = await http.get(uri, headers: _headers()).timeout(const Duration(seconds: 5));
+  Future<Room?> fetchRemoteRoom(String roomId) => _roomsApi.fetchRemoteRoom(roomId);
 
-      if (res.statusCode == 200) {
-        final decoded = json.decode(utf8.decode(res.bodyBytes));
-        final List<dynamic> list;
-        if (decoded is List) {
-          list = decoded;
-        } else if (decoded is Map && decoded['rooms'] is List) {
-          list = decoded['rooms'] as List<dynamic>;
-        } else {
-          list = [];
-        }
+  Future<bool> changeRoomStatus(String roomId, String targetStatus, {String? occupantName, bool isBreak = false}) =>
+      _roomsApi.changeRoomStatus(roomId, targetStatus, occupantName: occupantName, isBreak: isBreak);
 
-        var rooms = list.map((item) {
-          final map = item is Map<String, dynamic>
-              ? item
-              : Map<String, dynamic>.from(item as Map);
-          return Room.fromMap(map);
-        }).toList();
+  Future<bool> changeRoomOccupant(String roomId, String? occupantName) => _roomsApi.changeRoomOccupant(roomId, occupantName);
 
-        _updateStatus(SyncConnectionState.connected);
-        _lastSyncTime = DateTime.now();
-        _lastErrorMessage = '';
+  Future<bool> toggleRemoteAvailability(String roomNumber, bool currentAvailable, {String? occupantName}) =>
+      _roomsApi.toggleRemoteAvailability(roomNumber, currentAvailable, occupantName: occupantName);
 
-        if (onlyAvailable == true) {
-          rooms = rooms.where((r) => r.isAvailable).toList();
-        } else if (onlyOccupied == true) {
-          rooms = rooms.where((r) => !r.isAvailable).toList();
-        }
+  Future<Room?> setRoomLocks(String roomId, {bool? lockStatus, bool? lockInfo, bool? lockLayout}) =>
+      _roomsApi.setRoomLocks(roomId, lockStatus: lockStatus, lockInfo: lockInfo, lockLayout: lockLayout);
 
-        if (searchQuery != null && searchQuery.trim().isNotEmpty) {
-          final q = searchQuery.trim().toLowerCase();
-          rooms = rooms.where((r) =>
-              r.number.toLowerCase().contains(q) ||
-              r.name.toLowerCase().contains(q) ||
-              r.description.toLowerCase().contains(q) ||
-              r.category.toLowerCase().contains(q)).toList();
-        }
+  Future<bool> setRoomAlertLimit(String roomId, int limitSeconds) => _roomsApi.setRoomAlertLimit(roomId, limitSeconds);
 
-        return rooms;
-      } else {
-        _updateStatus(SyncConnectionState.error);
-        _lastErrorMessage = 'Błąd serwera (${res.statusCode})';
-        return null;
-      }
-    } catch (e) {
-      debugPrint('[SyncService] fetchRemoteRooms error: $e');
-      _updateStatus(SyncConnectionState.offline);
-      _lastErrorMessage = e.toString();
-      return null;
-    }
-  }
+  Future<Room?> updateRoomPosition(String roomId, double posX, double posY) =>
+      _roomsApi.updateRoomPosition(roomId, posX, posY);
 
-  Future<Room?> fetchRemoteRoom(String roomId) async {
-    try {
-      final uri = buildUri('/api/v1/public/rooms/$roomId');
-      final res = await http.get(uri, headers: _headers()).timeout(const Duration(seconds: 4));
-      if (res.statusCode == 200) {
-        final decoded = json.decode(utf8.decode(res.bodyBytes));
-        if (decoded is Map) {
-          final map = decoded is Map<String, dynamic>
-              ? decoded
-              : Map<String, dynamic>.from(decoded);
-          final roomData = map['room'] is Map
-              ? (map['room'] is Map<String, dynamic>
-                  ? map['room'] as Map<String, dynamic>
-                  : Map<String, dynamic>.from(map['room'] as Map))
-              : map;
-          return Room.fromMap(roomData);
-        }
-      }
-    } catch (_) {}
-    return null;
-  }
+  Future<Room?> updateRoomLayout(String roomId, double scale, double angle) =>
+      _roomsApi.updateRoomLayout(roomId, scale, angle);
 
-  // --- ROOM STATUS MUTATION ---
+  Future<Room?> updateRoomPath(String roomId, String path) => _roomsApi.updateRoomPath(roomId, path);
 
-  Future<bool> changeRoomStatus(String roomId, String targetStatus, {String? occupantName, bool isBreak = false}) async {
-    try {
-      final uri = _buildUri('/api/v1/rooms/$roomId/status');
-      final res = await http
-          .patch(
-            uri,
-            headers: _headers(),
-            body: json.encode({
-              'status': targetStatus,
-              'is_break': isBreak,
-              if (targetStatus == 'occupied' && occupantName != null && occupantName.trim().isNotEmpty)
-                'occupant_name': occupantName.trim(),
-            }),
-          )
-          .timeout(const Duration(seconds: 5));
+  Future<List<Room>?> resetPositions({String? floor}) => _roomsApi.resetPositions(floor: floor);
 
-      if (res.statusCode == 200) {
-        _lastSyncTime = DateTime.now();
-        return true;
-      } else {
-        final err = json.decode(utf8.decode(res.bodyBytes));
-        _lastErrorMessage = err['error']?['message'] ?? 'Błąd zmiany statusu (${res.statusCode})';
-        return false;
-      }
-    } catch (e) {
-      _lastErrorMessage = 'Błąd połączenia: $e';
-      return false;
-    }
-  }
+  Future<List<Room>?> updateRoomSortOrder(List<String> roomIds) => _roomsApi.updateRoomSortOrder(roomIds);
 
-  /// Zmienia nazwę osoby przy zajętej sali (po zmianie własnej nazwy).
-  Future<bool> changeRoomOccupant(String roomId, String? occupantName) async {
-    try {
-      final uri = _buildUri('/api/v1/rooms/$roomId/occupant');
-      final res = await http
-          .patch(
-            uri,
-            headers: _headers(),
-            body: json.encode({'occupant_name': occupantName}),
-          )
-          .timeout(const Duration(seconds: 5));
-      return res.statusCode == 200;
-    } catch (_) {
-      return false;
-    }
-  }
+  Future<Room?> createRemoteRoom(Room room) => _roomsApi.createRemoteRoom(room);
 
-  Future<bool> toggleRemoteAvailability(String roomNumber, bool currentAvailable, {String? occupantName}) async {
-    final nextStatus = currentAvailable ? 'occupied' : 'free';
-    return await changeRoomStatus(roomNumber, nextStatus, occupantName: occupantName);
-  }
-
-  /// Blokady opcji sali (tylko admin). Zwraca zaktualizowaną salę lub null.
-  Future<Room?> setRoomLocks(String roomId, {
-    bool? lockStatus,
-    bool? lockInfo,
-    bool? lockLayout,
-  }) async {
-    try {
-      final uri = _buildUri('/api/v1/admin/rooms/$roomId/locks');
-      final body = <String, dynamic>{};
-      if (lockStatus != null) body['lock_status'] = lockStatus;
-      if (lockInfo != null) body['lock_info'] = lockInfo;
-      if (lockLayout != null) body['lock_layout'] = lockLayout;
-      final res = await http.patch(
-        uri,
-        headers: _headers(),
-        body: json.encode(body),
-      ).timeout(const Duration(seconds: 5));
-      if (res.statusCode == 200) {
-        final data = json.decode(utf8.decode(res.bodyBytes)) as Map<String, dynamic>;
-        return Room.fromMap({
-          'number': roomId,
-          'id': roomId,
-          'lock_status': data['lock_status'],
-          'lock_info': data['lock_info'],
-          'lock_layout': data['lock_layout'],
-        });
-      }
-      _lastErrorMessage = 'Błąd zmiany blokad (${res.statusCode})';
-    } catch (e) {
-      _lastErrorMessage = 'Błąd połączenia: $e';
-    }
-    return null;
-  }
-
-  Future<bool> setRoomAlertLimit(String roomId, int limitSeconds) async {
-    try {
-      final uri = _buildUri('/api/v1/rooms/$roomId/alert-limit');
-      final res = await http
-          .post(
-            uri,
-            headers: _headers(),
-            body: json.encode({
-              'alert_limit_seconds': limitSeconds,
-              'limit_seconds': limitSeconds,
-            }),
-          )
-          .timeout(const Duration(seconds: 5));
-      return res.statusCode == 200;
-    } catch (_) {
-      return false;
-    }
-  }
-
-  // --- ADMIN ROOM ACTIONS ---
-
-  Future<Room?> updateRoomPosition(String roomId, double posX, double posY) async {
-    if (!isLoggedIn) return null;
-    try {
-      final uri = _buildUri('/api/v1/admin/rooms/$roomId/position');
-      final res = await http
-          .post(
-            uri,
-            headers: _headers(),
-            body: json.encode({'posX': posX, 'posY': posY}),
-          )
-          .timeout(const Duration(seconds: 5));
-
-      if (res.statusCode == 200) {
-        final data = json.decode(utf8.decode(res.bodyBytes));
-        if (data['room'] != null) {
-          return Room.fromMap(data['room'] as Map<String, dynamic>);
-        }
-      }
-    } catch (e) {
-      debugPrint('[SyncService] updateRoomPosition error: $e');
-    }
-    return null;
-  }
-
-  Future<Room?> updateRoomLayout(String roomId, double scale, double angle) async {
-    if (!isLoggedIn) return null;
-    try {
-      final uri = _buildUri('/api/v1/admin/rooms/$roomId/layout');
-      final res = await http
-          .post(
-            uri,
-            headers: _headers(),
-            body: json.encode({'scale': scale, 'angle': angle}),
-          )
-          .timeout(const Duration(seconds: 5));
-
-      if (res.statusCode == 200) {
-        final data = json.decode(utf8.decode(res.bodyBytes));
-        if (data['room'] != null) {
-          return Room.fromMap(Map<String, dynamic>.from(data['room'] as Map));
-        }
-      }
-    } catch (e) {
-      debugPrint('[SyncService] updateRoomLayout error: $e');
-    }
-    return null;
-  }
-
-  Future<Room?> updateRoomPath(String roomId, String path) async {
-    if (!isLoggedIn) return null;
-    try {
-      final uri = _buildUri('/api/v1/admin/rooms/$roomId/path');
-      final res = await http
-          .post(uri, headers: _headers(), body: json.encode({'path': path}))
-          .timeout(const Duration(seconds: 5));
-      if (res.statusCode == 200) {
-        final data = json.decode(utf8.decode(res.bodyBytes));
-        if (data['room'] != null) {
-          return Room.fromMap(Map<String, dynamic>.from(data['room'] as Map));
-        }
-      }
-    } catch (e) {
-      debugPrint('[SyncService] updateRoomPath error: $e');
-    }
-    return null;
-  }
-
-  Future<List<Room>?> resetPositions({String? floor}) async {
-    if (!isLoggedIn) return null;
-    try {
-      final uri = _buildUri('/api/v1/admin/rooms/reset-positions');
-      final res = await http
-          .post(
-            uri,
-            headers: _headers(),
-            body: json.encode({'floor': floor}),
-          )
-          .timeout(const Duration(seconds: 5));
-
-      if (res.statusCode == 200) {
-        final data = json.decode(utf8.decode(res.bodyBytes));
-        if (data['rooms'] != null) {
-          final List<dynamic> list = data['rooms'];
-          return list.map((item) => Room.fromMap(item as Map<String, dynamic>)).toList();
-        }
-      }
-    } catch (_) {}
-    return null;
-  }
-
-  Future<List<Room>?> updateRoomSortOrder(List<String> roomIds) async {
-    if (!isLoggedIn) return null;
-    try {
-      final uri = _buildUri('/api/v1/admin/rooms/reorder');
-      final res = await http
-          .post(
-            uri,
-            headers: _headers(),
-            body: json.encode({'roomIds': roomIds}),
-          )
-          .timeout(const Duration(seconds: 5));
-
-      if (res.statusCode == 200) {
-        final data = json.decode(utf8.decode(res.bodyBytes));
-        if (data['rooms'] != null) {
-          final List<dynamic> list = data['rooms'];
-          return list.map((item) => Room.fromMap(item as Map<String, dynamic>)).toList();
-        }
-      }
-    } catch (_) {}
-    return null;
-  }
-
-  Future<Room?> createRemoteRoom(Room room) async {
-    if (!isAdmin) return null;
-    try {
-      final uri = _buildUri('/api/v1/admin/rooms');
-      final res = await http
-          .post(
-            uri,
-            headers: _headers(),
-            body: json.encode(room.toJson()),
-          )
-          .timeout(const Duration(seconds: 5));
-
-      if (res.statusCode == 200 || res.statusCode == 201) {
-        return room;
-      }
-    } catch (_) {}
-    return null;
-  }
-
-  Future<bool> deleteRemoteRoom(String roomId) async {
-    if (!isAdmin) return false;
-    try {
-      final uri = _buildUri('/api/v1/admin/rooms/$roomId');
-      final res = await http.delete(uri, headers: _headers()).timeout(const Duration(seconds: 5));
-      return res.statusCode == 200;
-    } catch (_) {
-      return false;
-    }
-  }
-
-  // --- HARDWARE CONTROLLERS (ESP8266) ---
+  Future<bool> deleteRemoteRoom(String roomId) => _roomsApi.deleteRemoteRoom(roomId);
 
   Future<List<Map<String, dynamic>>> getDevices() async {
     if (!isAdmin) return [];
