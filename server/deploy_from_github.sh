@@ -34,6 +34,21 @@ deployed=$(cat "$MARKER" 2>/dev/null || true)
 marker_expected="$tag:$id"
 if [ "$marker_expected" = "$deployed" ]; then exit 0; fi
 
+# Release bez wymaganych assetow (APK + SPA) nie moze wywolywac serii nieudanych
+# wdrozen i restartow. Taki Release jest pomijany do czasu uzupelnienia assetow.
+complete=$(printf '%s' "$meta" | python3 -c '
+import json,sys
+d=json.load(sys.stdin)
+names=[a.get("name","") for a in d.get("assets",[])]
+has_apk=any(n.endswith(".apk") for n in names)
+has_web=any(n.startswith("web_") and n.endswith(".zip") for n in names)
+print(1 if has_apk and has_web else 0)
+' 2>/dev/null || echo 0)
+if [ "$complete" != "1" ]; then
+  echo "Release $tag niekompletny (brak APK lub SPA) - czekam na assety, produkcja bez zmian"
+  exit 0
+fi
+
 echo "Nowa wersja: $tag release=$id (poprzednia: ${deployed:-brak})"
 tmp=$(mktemp -d)
 mkdir -p "$BASE"

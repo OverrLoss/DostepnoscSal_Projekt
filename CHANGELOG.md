@@ -4,6 +4,7 @@ Wpisy w sekcji bieżącej wersji opisują zmiany wprowadzone bez podnoszenia num
 
 ## 1.3.36 (2026-12-14)
 
+- Autodeploy: Release bez wymaganych assetów (APK + SPA) jest pomijany z komunikatem zamiast serii nieudanych wdrożeń i restartów; test harnessa zaktualizowany.
 - Wydanie: usunięty roboczy draft Release — pozostaje sama wersja 1.3.36+41 z tagiem `v1.3.36`; Release powstanie po zbudowaniu APK i SPA.
 - Wydanie: podniesienie wersji do 1.3.36+41 i tag `v1.3.36`; publikacja Release oczekuje na APK oraz SPA (draft oznaczony „APK BRAK — do zbudowania”).
 - CI: Dependabot ograniczony do miesięcznych aktualizacji patch/minor (major bumpy ignorowane); zamknięte PR-y major dla `actions/checkout`, `actions/setup-python` i `cupertino_icons`.

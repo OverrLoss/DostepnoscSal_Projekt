@@ -120,13 +120,16 @@ else
   fail "marker nie pominął deployu (exit=$code): $(tail -3 "$WORK/last.log")"
 fi
 
-# --- scenariusz 3: brak APK -> fail-fast, bez markera ------------------------
+# --- scenariusz 3: niekompletny Release -> pominięty bez dotykania produkcji --
 rm -rf "$WORK/base"; mkdir -p "$WORK/base"
+echo 'STARY KOD' > "$WORK/base/stary_marker.txt"
 code=$(run_deploy "$WORK/base" release_missing_apk.json)
-if [ "$code" != "0" ] && grep -q 'nie zawiera APK' "$WORK/last.log" && [ ! -f "$WORK/base/.deployed_tag" ]; then
-  pass "brak APK przerywa deploy bez markera"
+if [ "$code" = "0" ] && grep -q 'niekompletny' "$WORK/last.log" \
+   && [ ! -f "$WORK/base/.deployed_tag" ] \
+   && [ "$(cat "$WORK/base/stary_marker.txt")" = "STARY KOD" ]; then
+  pass "niekompletny Release pomijany bez zmian produkcji"
 else
-  fail "brak APK (exit=$code): $(tail -5 "$WORK/last.log")"
+  fail "niekompletny Release (exit=$code): $(tail -5 "$WORK/last.log")"
 fi
 
 # --- scenariusz 3: zły sha256 -> rollback, baza i marker zachowane -----------
