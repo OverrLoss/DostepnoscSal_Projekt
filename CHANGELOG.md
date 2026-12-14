@@ -4,6 +4,7 @@ Wpisy w sekcji bieżącej wersji opisują zmiany wprowadzone bez podnoszenia num
 
 ## 1.3.36 (2026-12-14)
 
+- Wydanie: opublikowany GitHub Release `v1.3.36` (wersja 1.3.36+41) bez assetów; APK i SPA dołączone po zbudowaniu, autodeploy pomija niekompletny Release.
 - Bezpieczeństwo: limity pól żądań i walidacja użytkownika; hasła `pbkdf2_sha256$600000` z migracją, tokeny sesji SHA-256 z migracją, rate-limiting logowania i parowania, rotacja wspólnego hasła unieważnia stare, usunięcie demo-tokenów oraz wsparcie `SERVER_ADMIN_PASSWORD`.
 - Naprawy: spójność operatorów i sal — edycja sali synchronizuje przypisanie, usuwanie sprząta sesje i urządzenia, dezaktywacja odpina salę; ESP8266 poprawnie zwraca `chip: esp8266` i `firmware_url` dla aliasu `chip=wemos`; naprawa podwójnego kodowania polskich znaków w bazie.
 - Wydania i deploy: `/api/v1/health` zwraca 503 `degraded` przy awarii bazy, co uruchamia rollback autodeployu; test rollbacku przy braku health; weryfikacja sha256 i `flock` w deployu; `check_versions.py` blokuje build przy niespójnych wersjach; Release zawiera kompletny APK i SPA.
