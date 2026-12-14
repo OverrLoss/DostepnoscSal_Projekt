@@ -12,7 +12,6 @@ try:
     from server.core.deps import (
         DomainException,
         effective_alert_limit_seconds,
-        end_all_active_sessions,
         ensure_room_control,
         ensure_room_unlocked,
         format_active_session,
@@ -21,7 +20,15 @@ try:
         log_audit,
         require_device,
     )
+    from server.core.firmware import firmware_filename, firmware_version
     from server.core.realtime import ws_manager
+    from server.core.room_service import (
+        broadcast_room_updated,
+        end_room_sessions,
+        set_room_break,
+        set_room_free,
+        start_room_session,
+    )
     from server.core.schemas import DeviceAlertLimitRequest, StatusChangeRequest
     from server.core.utils import parse_iso, utc_now
     from server.db.database import BASE_DIR, get_db
@@ -29,7 +36,6 @@ except ImportError:
     from core.deps import (
         DomainException,
         effective_alert_limit_seconds,
-        end_all_active_sessions,
         ensure_room_control,
         ensure_room_unlocked,
         format_active_session,
@@ -38,7 +44,15 @@ except ImportError:
         log_audit,
         require_device,
     )
+    from core.firmware import firmware_filename, firmware_version
     from core.realtime import ws_manager
+    from core.room_service import (
+        broadcast_room_updated,
+        end_room_sessions,
+        set_room_break,
+        set_room_free,
+        start_room_session,
+    )
     from core.schemas import DeviceAlertLimitRequest, StatusChangeRequest
     from core.utils import parse_iso, utc_now
     from db.database import BASE_DIR, get_db
@@ -95,8 +109,8 @@ def get_device_assigned_room_state(
     db.commit()
 
     is_esp8266 = "8266" in chip or "wemos" in chip
-    fw_ver = "1.3.11" if is_esp8266 else "1.3.9"
-    bin_name = "esp8266_firmware.bin" if is_esp8266 else "cyd_firmware.bin"
+    fw_ver = firmware_version(chip)
+    bin_name = firmware_filename(chip)
     bin_path = os.path.join(BASE_DIR, bin_name)
     has_update = os.path.exists(bin_path)
     chip_tag = "esp8266" if is_esp8266 else "esp32"
@@ -142,13 +156,17 @@ async def set_device_room_status(
     target_break = req.is_break
     current_break = bool(room["is_break"]) if "is_break" in room.keys() else False  # noqa: SIM118
     now_iso = utc_now()
-    now_dt = parse_iso(now_iso)
     changed = False
 
+    actor_str = f"device:{device['id']}"
+    actor_type = "device"
+    actor_id = device["id"]
+
+    # Sprawdzenie guide_id przy zmienianiu na free — sala przypisana do oprowadzającego.
     cursor.execute("SELECT * FROM occupancy_sessions WHERE room_id = ? AND ended_at IS NULL", (room_id,))
     active_session = cursor.fetchone()
-
-    actor_str = f"device:{device['id']}"
+    if active_session and active_session["guide_id"] and target_status == "free":
+        raise DomainException(403, "FORBIDDEN", "Sala jest przypisana do oprowadzającego.")
 
     starting_session = (
         target_status == "occupied"
@@ -158,39 +176,23 @@ async def set_device_room_status(
 
     if starting_session:
         effective_limit = effective_alert_limit_seconds(db, room["default_alert_limit_seconds"])
-        
-        due_dt = now_dt + timedelta(seconds=effective_limit)
-        due_iso = due_dt.strftime("%Y-%m-%dT%H:%M:%SZ")
-        session_id = str(uuid.uuid4())
 
-        try:
-            cursor.execute("""
-                INSERT INTO occupancy_sessions (id, room_id, started_at, ended_at, alert_limit_seconds, alert_due_at, alert_triggered_at, started_by, ended_by)
-                VALUES (?, ?, ?, NULL, ?, ?, NULL, ?, NULL)
-            """, (session_id, room_id, now_iso, effective_limit, due_iso, actor_str))
-            cursor.execute("UPDATE rooms SET status = 'occupied', is_break = 0, updated_at = ? WHERE id = ?", (now_iso, room_id))
-            db.commit()
-        except sqlite3.IntegrityError:
-            db.rollback()
-            raise DomainException(409, "ROOM_ALREADY_OCCUPIED", "Sala została zajęta przez kogoś innego.")
+        occupant = None
+        formatted_session = start_room_session(
+            db, room_id, effective_limit, occupant, actor_str, actor_type, actor_id,
+        )
         changed = True
-
-        cursor.execute("SELECT * FROM occupancy_sessions WHERE id = ?", (session_id,))
-        active_session = cursor.fetchone()
-        log_audit(db, "device", device["id"], "session_started", "room", room_id, {"session_id": session_id})
+        active_session = db.execute("SELECT * FROM occupancy_sessions WHERE room_id = ? AND ended_at IS NULL", (room_id,)).fetchone()
 
     elif target_status == "occupied" and target_break and (current_status != "occupied" or not current_break):
-        ended = end_all_active_sessions(db, room_id, actor_str, now_iso)
-        cursor.execute("UPDATE rooms SET status = 'occupied', is_break = 1, updated_at = ? WHERE id = ?", (now_iso, room_id))
+        set_room_break(db, room_id, actor_str, actor_type, actor_id)
         changed = True
         active_session = None
-        log_audit(db, "device", device["id"], "break_started", "room", room_id)
 
     elif target_status == "free" and (current_status == "occupied" or current_break):
-        ended = end_all_active_sessions(db, room_id, actor_str, now_iso)
-        cursor.execute("UPDATE rooms SET status = 'free', is_break = 0, updated_at = ? WHERE id = ?", (now_iso, room_id))
+        end_room_sessions(db, room_id, actor_str, actor_type, actor_id)
+        set_room_free(db, room_id, actor_str, actor_type, actor_id)
         changed = True
-        log_audit(db, "device", device["id"], "session_ended", "room", room_id, {"session_ids": [r["id"] for r in ended]})
         active_session = None
 
     cursor.execute("UPDATE devices SET last_seen_at = ? WHERE id = ?", (now_iso, device["id"]))
@@ -198,12 +200,7 @@ async def set_device_room_status(
 
     formatted_session = format_active_session(active_session)
     if changed:
-        await ws_manager.broadcast("room.updated", {
-            "room_id": room_id,
-            "status": target_status,
-            "is_break": target_break,
-            "active_session": formatted_session
-        })
+        await broadcast_room_updated(room_id, target_status, target_break, formatted_session)
 
     return {
         "room_id": room_id,
