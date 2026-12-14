@@ -352,6 +352,53 @@ class _RoomMainScreenState extends State<RoomMainScreen> {
         onRoomChanged: () => _loadRooms(showLoading: false),
       );
 
+  Future<void> _toggleBreak(Room room) async {
+    final sync = RoomSyncService.instance;
+    if (!sync.isLoggedIn) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Gość może tylko oglądać dostępność sal.'), backgroundColor: AppColors.danger),
+        );
+      }
+      return;
+    }
+    if (room.lockStatus && !sync.isAdmin) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Zmiana statusu tej sali jest zablokowana.'), backgroundColor: AppColors.danger),
+        );
+      }
+      return;
+    }
+    if (sync.isLoggedIn && sync.isOperator && sync.operatorRoomId != room.number) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Brak uprawnień: Jesteś operatorem sali ${sync.operatorRoomId}. Nie możesz modyfikować sali ${room.number}.'),
+            backgroundColor: AppColors.danger,
+          ),
+        );
+      }
+      return;
+    }
+    final success = await RoomDatabaseHelper.instance.setBreakStatus(
+      room.id ?? 0,
+      room.number,
+      !room.isBreak,
+    );
+    await _loadRooms(showLoading: false);
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(success
+              ? (room.isBreak ? 'Przerwa zakończona.' : 'Sala ${room.number} w przerwie (bez timera).')
+              : 'Nie udało się zmienić przerwy sali ${room.number}.'),
+          backgroundColor: success ? AppColors.success : AppColors.danger,
+        ),
+      );
+    }
+  }
+
   Future<void> _toggleAvailability(Room room) async {
     final sync = RoomSyncService.instance;
     if (!sync.isLoggedIn) {

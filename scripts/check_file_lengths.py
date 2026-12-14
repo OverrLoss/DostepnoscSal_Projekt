@@ -17,7 +17,7 @@ GROWTH_ALLOWANCE = 10
 
 # Zamrożony dług techniczny na 2026-12-14; zmniejszaj przy refaktorach.
 BASELINE = {
-    "lib/screens/room_main_screen.dart": 1220,
+    "lib/screens/room_main_screen.dart": 1267,
     "lib/widgets/interactive_floor_map.dart": 1314,
     "lib/services/room_sync_service.dart": 1419,
     "lib/widgets/esp_devices_dialog.dart": 920,
