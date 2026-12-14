@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../models/room_model.dart';
 import '../theme/app_theme.dart';
+import '../utils/last_seen_format.dart';
 
 /// Kafelek zarejestrowanego sterownika ESP z akcjami zmiany sali i usunięcia.
 class EspDeviceTile extends StatelessWidget {

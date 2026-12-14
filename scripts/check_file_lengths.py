@@ -20,7 +20,7 @@ BASELINE = {
     "lib/screens/room_main_screen.dart": 978,
     "lib/widgets/interactive_floor_map.dart": 1314,
     "lib/services/room_sync_service.dart": 851,
-    "lib/widgets/esp_devices_dialog.dart": 509,
+    "lib/widgets/esp_devices_dialog.dart": 505,
     "lib/services/room_database_helper.dart": 747,
     "lib/screens/admin_device_dashboard_screen.dart": 737,
     "lib/screens/add_edit_room_screen.dart": 669,

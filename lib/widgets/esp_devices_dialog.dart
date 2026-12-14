@@ -7,11 +7,6 @@ import '../theme/app_theme.dart';
 import 'esp_device_dialogs.dart';
 import 'esp_device_tile.dart';
 
-String formatLastSeen(String lastSeen) {
-  final normalized = lastSeen.replaceFirst('T', ' ');
-  return normalized.length >= 19 ? normalized.substring(0, 19) : normalized;
-}
-
 class EspDevicesDialog extends StatefulWidget {
   const EspDevicesDialog({super.key});
 
