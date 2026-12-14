@@ -4,6 +4,7 @@ Wpisy w sekcji bieżącej wersji opisują zmiany wprowadzone bez podnoszenia num
 
 ## 1.3.36 (do zatwierdzenia)
 
+- Refaktor Fluttera: widoki map pięter i karta piętra w `lib/widgets/floor_map_views.dart` — `room_main_screen.dart` z 1145 do 978 linii.
 - Refaktor Fluttera: menu „Widok” w `lib/widgets/view_menu_bar.dart` — `room_main_screen.dart` z 1267 do 1145 linii.
 - Dokumentacja: aktualizacja statusu po wydzieleniu listy sal i panelu „Moja sala”.
 - Refaktor Fluttera: panel „Moja sala” w `lib/widgets/my_room_panel.dart` — `room_main_screen.dart` z 1412 do 1220 linii.

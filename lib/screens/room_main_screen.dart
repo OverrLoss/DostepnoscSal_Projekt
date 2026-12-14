@@ -7,9 +7,7 @@ import '../app_config.dart';
 import '../models/room_model.dart';
 import '../services/room_database_helper.dart';
 import '../services/room_sync_service.dart';
-import '../widgets/interactive_floor_map.dart';
 import '../widgets/single_room_panel.dart';
-import '../widgets/room_detail_sheet.dart';
 import '../widgets/esp_devices_dialog.dart';
 import '../services/app_update_service.dart';
 import 'add_edit_room_screen.dart';
@@ -18,6 +16,7 @@ import 'guide_screen.dart';
 import 'tv_dashboard_screen.dart';
 import '../theme/app_theme.dart';
 import '../widgets/auth_dialog.dart';
+import '../widgets/floor_map_views.dart';
 import '../widgets/guide_events_dialog.dart';
 import '../widgets/my_room_panel.dart';
 import '../widgets/room_app_bar.dart';
@@ -924,186 +923,20 @@ class _RoomMainScreenState extends State<RoomMainScreen> {
     );
   }
 
-  Widget _buildAllFloorsMapView() {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final isWide = constraints.maxWidth >= 820;
-
-        if (isWide) {
-          // Side-by-side for desktop browser / TV / wide monitors
-          return Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Expanded(
-                  child: _buildFloorCard('Parter', 'POZIOM 0 (PARTER)', AppColors.cyan),
-                ),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: _buildFloorCard('Piętro', 'POZIOM +1 (I PIĘTRO)', AppColors.primary, controlsBottomOffset: 80),
-                ),
-              ],
-            ),
-          );
-        } else {
-          // Stacked scrollable for narrow/mobile screens
-          return SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(12, 8, 12, 88),
-            child: Column(
-              children: [
-                _buildFloorCard('Parter', 'POZIOM 0 (PARTER)', AppColors.cyan, fixedHeight: 760),
-                const SizedBox(height: 16),
-                _buildFloorCard('Piętro', 'POZIOM +1 (I PIĘTRO)', AppColors.primary, fixedHeight: 760, controlsBottomOffset: 80),
-              ],
-            ),
-          );
-        }
-      },
-    );
-  }
-
-  Widget _buildFloorCard(String floor, String title, Color accentColor, {double? fixedHeight, double controlsBottomOffset = 12}) {
-    final floorRooms = _rooms.where((r) => r.floor == floor || (floor == 'Parter' && r.floor == 'Garaż podziemny')).toList();
-    final free = floorRooms.where((r) => r.isAvailable).length;
-
-    final cardContent = Column(
-      children: [
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-          decoration: BoxDecoration(
-            color: AppColors.glassHi,
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(8)),
-          ),
-          child: Row(
-            children: [
-              Container(width: 8, height: 8, decoration: BoxDecoration(shape: BoxShape.circle, color: accentColor)),
-              const SizedBox(width: 8),
-              Text(
-                title,
-                style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 13, letterSpacing: 0.8),
-              ),
-              const Spacer(),
-              Text(
-                'Wolne: $free / ${floorRooms.length}',
-                style: TextStyle(color: free > 0 ? AppColors.success : AppColors.danger, fontSize: 12, fontWeight: FontWeight.bold),
-              ),
-            ],
-          ),
-        ),
-        Expanded(
-          child: InteractiveFloorMap(
-            floor: floor,
-            rooms: _rooms,
-            isEditMode: _isEditMode,
-            showEditToolbar: false,
-            controlsBottomOffset: controlsBottomOffset,
-            onRoomTap: (room) {
-              showRoomDetailSheet(
-                context: context,
-                room: room,
-                onToggleAvailability: _toggleAvailability,
-                onToggleBreak: _toggleBreak,
-                onLocksChanged: () => _loadRooms(showLoading: false),
-                onEdit: () => _navigateToEditRoom(room),
-                onDelete: () => _deleteRoom(room),
-                onLimitChanged: (updatedRoom, newLimit) async {
-                  await _loadRooms(showLoading: false);
-                },
-              );
-            },
-            onRoomQuickToggle: (room) => _toggleAvailability(room),
-            onRoomPositionChanged: (room, newX, newY) async {
-              final saved = await RoomDatabaseHelper.instance.updateRoomPosition(room, newX, newY);
-              if (!saved) _showLayoutSaveError();
-              return saved;
-            },
-            onRoomLayoutChanged: (room, scale, angle) async {
-              final saved = await RoomDatabaseHelper.instance.updateRoomLayout(room, scale, angle);
-              if (!saved) _showLayoutSaveError();
-              return saved;
-            },
-            onRoomPathChanged: (room, path) async {
-              final saved = await RoomDatabaseHelper.instance.updateRoomPath(room, path);
-              if (!saved) _showLayoutSaveError();
-              return saved;
-            },
-            onResetPositions: (fl) async {
-              await RoomDatabaseHelper.instance.resetRoomPositions(floor: fl);
-              await _loadRooms();
-            },
-          ),
-        ),
-      ],
-    );
-
-    if (fixedHeight != null) {
-      return Container(
-        height: fixedHeight,
-        decoration: BoxDecoration(
-          color: AppColors.glass,
-          borderRadius: BorderRadius.circular(AppColors.radiusCard),
-          border: Border.all(color: AppColors.glassStroke),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: cardContent,
+  FloorMapActions get _floorActions => FloorMapActions(
+        rooms: _rooms,
+        isEditMode: _isEditMode,
+        onToggleAvailability: _toggleAvailability,
+        onToggleBreak: _toggleBreak,
+        onEdit: _navigateToEditRoom,
+        onDelete: _deleteRoom,
+        onRoomsChanged: () => _loadRooms(showLoading: false),
+        onLayoutSaveError: _showLayoutSaveError,
       );
-    }
 
-    return Container(
-      decoration: BoxDecoration(
-        color: AppColors.glass,
-        borderRadius: BorderRadius.circular(AppColors.radiusCard),
-        border: Border.all(color: AppColors.glassStroke),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: cardContent,
-    );
-  }
+  Widget _buildAllFloorsMapView() => AllFloorsMapView(actions: _floorActions);
 
-  Widget _buildSingleFloorMapView(String floor) {
-    return InteractiveFloorMap(
-      floor: floor,
-      rooms: _rooms,
-      isEditMode: _isEditMode,
-      showEditToolbar: false,
-      controlsBottomOffset: 80,
-      onRoomTap: (room) {
-        showRoomDetailSheet(
-          context: context,
-          room: room,
-          onToggleAvailability: _toggleAvailability,
-          onToggleBreak: _toggleBreak,
-          onLocksChanged: () => _loadRooms(showLoading: false),
-          onEdit: () => _navigateToEditRoom(room),
-          onDelete: () => _deleteRoom(room),
-          onLimitChanged: (updatedRoom, newLimit) async {
-            await _loadRooms(showLoading: false);
-          },
-        );
-      },
-      onRoomQuickToggle: (room) => _toggleAvailability(room),
-      onRoomPositionChanged: (room, newX, newY) async {
-        final saved = await RoomDatabaseHelper.instance.updateRoomPosition(room, newX, newY);
-        if (!saved) _showLayoutSaveError();
-        return saved;
-      },
-      onRoomLayoutChanged: (room, scale, angle) async {
-        final saved = await RoomDatabaseHelper.instance.updateRoomLayout(room, scale, angle);
-        if (!saved) _showLayoutSaveError();
-        return saved;
-      },
-      onRoomPathChanged: (room, path) async {
-        final saved = await RoomDatabaseHelper.instance.updateRoomPath(room, path);
-        if (!saved) _showLayoutSaveError();
-        return saved;
-      },
-      onResetPositions: (fl) async {
-        await RoomDatabaseHelper.instance.resetRoomPositions(floor: fl);
-        await _loadRooms();
-      },
-    );
-  }
+  Widget _buildSingleFloorMapView(String floor) => FloorMapView(floor: floor, actions: _floorActions);
 
   Widget _buildListView() {
     return RoomsListView(
