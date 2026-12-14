@@ -21,7 +21,6 @@ import 'tv_dashboard_screen.dart';
 import '../theme/app_theme.dart';
 import '../widgets/auth_dialog.dart';
 import '../widgets/guide_events_dialog.dart';
-import '../widgets/tabbed_auth_dialog.dart';
 import '../widgets/room_card.dart';
 import '../widgets/map_legend.dart';
 import '../widgets/stats_banner.dart';
@@ -1286,19 +1285,6 @@ class _RoomMainScreenState extends State<RoomMainScreen> {
         ),
       );
     }
-  }
-
-  Future<void> _showTabbedAuthDialog({
-    required Map<String, dynamic> config,
-    String? preselectedRoom,
-  }) async {
-    await showTabbedAuthDialog(
-      context,
-      config: config,
-      rooms: _rooms,
-      preselectedRoom: preselectedRoom,
-      onLoggedIn: () => _loadRooms(),
-    );
   }
 
   Future<void> _showAuthDialog({String? preselectedRoom}) async {

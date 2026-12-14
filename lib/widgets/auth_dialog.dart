@@ -15,6 +15,7 @@ Future<void> showAuthDialog(
   final sync = RoomSyncService.instance;
   final dialogContext = context;
   final config = await sync.fetchLoginConfig();
+  if (!context.mounted) return;
   if (config?['login_mode'] == 'tabbed') {
     await showTabbedAuthDialog(context, config: config!, rooms: rooms, preselectedRoom: preselectedRoom, onLoggedIn: onAuthChanged);
     return;
