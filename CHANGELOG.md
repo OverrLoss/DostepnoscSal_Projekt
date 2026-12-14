@@ -4,6 +4,7 @@ Wpisy w sekcji bieżącej wersji opisują zmiany wprowadzone bez podnoszenia num
 
 ## 1.3.36 (do zatwierdzenia)
 
+- Dokumentacja: aktualny zestaw poleceń weryfikacji przed wydaniem w `DEVELOPER_GUIDE.md` (ruff, `check_versions.py`, `e2e_smoke.py`, kopia bazy, CI).
 - Bezpieczeństwo: limity długości pól logowania (`username` ≤64, `password` ≤128) chronią przed kosztownym hashowaniem; wygasłe tokeny sesji są usuwane przy starcie; testy w `test_rate_limit_contract.py` i `test_auth_tokens_contract.py`.
 - Dostępność: skalowanie tekstu ograniczone do 0,9–1,3 (duże czcionki systemowe nie rozbijają mapy), wyższy kontrast tekstów podpowiedzi.
 - Aplikacja: adres serwera i APK w jednym miejscu (`lib/app_config.dart`) zamiast powtórzeń w czterech plikach.

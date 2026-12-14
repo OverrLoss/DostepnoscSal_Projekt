@@ -168,9 +168,25 @@ Wersje firmware: CYD **1.3.9**, ESP8266 **1.3.11**. Po zmianie firmware zbuduj b
 ## 8. Weryfikacja przed wydaniem
 
 ```bash
+python -m pip install -r requirements.txt ruff==0.17.7
+ruff check .
+python -m compileall -q server build_and_deploy.py
+python scripts/check_versions.py
+python -m unittest discover -s server/tests -p "test_*.py"
+python server/e2e_smoke.py          # to samo co CI, na tymczasowej bazie
 flutter analyze
 flutter test
-python -m py_compile server/sync_server.py server/core/*.py server/db/*.py server/routes/*.py build_and_deploy.py
+bash -n server/deploy_from_github.sh
 ```
 
-Testy kontraktu API (`python -m unittest server.tests.test_contract` i pozostałe moduły `server/tests/`) wymagają zależności z `requirements.txt`. Używają `DB_PATH`, więc przed ich uruchomieniem odizoluj bazę. Testy akceptacyjne wykonuje się manualnie według [`TEST_PLAN.md`](TEST_PLAN.md).
+Testy kontraktu API wymagają zależności z `requirements.txt` i używają `DB_PATH`; `e2e_smoke.py` sam tworzy tymczasową bazę. Testy akceptacyjne wykonuje się manualnie według [`TEST_PLAN.md`](TEST_PLAN.md).
+
+Przed wydaniem warto dodatkowo:
+
+```bash
+python server/backup_db.py --keep 7   # kopia bazy z integrity_check
+git status                            # brak niezacommitowanych plików
+git log --oneline $(git describe --tags --abbrev=0)..HEAD   # wpisy do CHANGELOG
+```
+
+CI (`.github/workflows/ci.yml`) uruchamia lint, kompilację, kontrolę wersji, testy backendu oraz `flutter analyze`/`flutter test`; czerwony run blokuje wydanie.
