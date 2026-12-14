@@ -84,7 +84,7 @@ Pozostałe:
 - [ ] **P3-7 (reszta)** pełne i18n treści ekranów.
 - [x] **P3-9** bramka limitu długości plików w CI (`scripts/check_file_lengths.py`, baseline maleje przy refaktorach).
 - [ ] **P3-13** rozmiar APK (`--split-per-abi`, R8).
-- [~] **Wydanie 1.3.36** — wersja podniesiona (1.3.36+41, commit `ef77841`), tag `v1.3.36` utworzony i wypchnięty. Release istnieje jako **draft z adnotacją „APK BRAK — do zbudowania”**: brakuje APK (versionCode 41) i `web_1.3.36.zip`; do publikacji potrzebny build na maszynie z Flutterem/Android SDK. Produkcja pozostaje na 1.3.35 (autodeploy ignoruje drafty).
+- [~] **Wydanie 1.3.36** — wersja podniesiona (1.3.36+41, commit `ef77841`), tag `v1.3.36` utworzony i wypchnięty. **Release nie został utworzony** (draft usunięty): oczekuje na APK (versionCode 41) oraz `web_1.3.36.zip` z builda na maszynie z Flutterem/Android SDK. Produkcja pozostaje na 1.3.35 — brak Release nie uruchamia autodeployu.
 
 ---
 
