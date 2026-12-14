@@ -4,6 +4,7 @@ Wpisy w sekcji bieżącej wersji opisują zmiany wprowadzone bez podnoszenia num
 
 ## 1.3.36 (do zatwierdzenia)
 
+- Testy: kontrakt publicznego widoku sal — brak pól wewnętrznych, filtry pięter (Parter z garażem), szczegóły, aktywna sesja w podglądzie, widoczność sal dla ról (`test_public_rooms_contract.py`).
 - Testy: limit aktywnej sesji (admin, walidacja, 403 dla operatora, nieaktywna sesja) i heartbeat urządzenia (aktualizacja `last_seen_at`, wymagany token) — `test_sessions_heartbeat_contract.py`.
 - Testy: kontrakt publicznej rejestracji wyświetlaczy — idempotentny claim, walidacja, kod publiczny po rotacji, rozwiązywanie kodu, ponowny claim po usunięciu (`test_public_devices_contract.py`).
 - Testy: walidacja danych wejściowych — limity sal, urządzeń, wydarzeń, przydziału oprowadzających, kolejności sal i haseł ustawień (`test_validation_contract.py`).

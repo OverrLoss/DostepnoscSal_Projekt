@@ -13,7 +13,7 @@ Dokument jest propozycją, nie zobowiązaniem: kolejność i zakres do zatwierdz
 
 ## Status wdrożenia (aktualizacja 2026-12-14)
 
-Zrealizowane na `main` (każda zmiana w osobnym commicie, CI zielone, testy backendu 153/153, testy Flutter w CI):
+Zrealizowane na `main` (każda zmiana w osobnym commicie, CI zielone, testy backendu 158/158, testy Flutter w CI):
 
 - [x] **P0-1** path traversal w fallbacku SPA + JSON 404 dla `/api/*` (`test_security_contract.py`).
 - [x] **P0-2** usunięte demo-tokeny urządzeń z seeda i firmware; hasło admina z `SERVER_ADMIN_PASSWORD` (`test_seed_credentials_contract.py`).
@@ -48,7 +48,7 @@ Zrealizowane na `main` (każda zmiana w osobnym commicie, CI zielone, testy back
 - [x] **P2-15 (część)** testy Flutter: model sal i kolory, odmiana liczebników, parser SVG, backoff WebSocket, helpery HTTP.
 - [x] **Testy backendu (dodatkowo)** kontrakty wydarzeń, użytkowników, sal, urządzeń ESP i firmware (`test_events_contract.py`, `test_users_admin_contract.py`, `test_rooms_admin_contract.py`, `test_devices_admin_contract.py`, `test_firmware_contract.py`).
 - [x] **Naprawa** spójne rozpoznawanie układu ESP8266 (`chip=wemos`) na endpointach firmware — wykryte testem kontraktowym.
-- [x] **Testy backendu (dodatkowo)** kontrakty walidacji, publicznej rejestracji wyświetlaczy, limitu sesji i heartbeat (`test_validation_contract.py`, `test_public_devices_contract.py`, `test_sessions_heartbeat_contract.py`).
+- [x] **Testy backendu (dodatkowo)** kontrakty walidacji, publicznej rejestracji wyświetlaczy, limitu sesji, heartbeat i publicznego widoku sal (`test_validation_contract.py`, `test_public_devices_contract.py`, `test_sessions_heartbeat_contract.py`, `test_public_rooms_contract.py`).
 - [x] **P3-1 (start Flutter)** wydzielone `lib/utils/plural_pl.dart` i `lib/utils/svg_path.dart` z testami.
 - [x] **P3-1 (start backend)** wydzielone endpointy limitów i ustawień do `server/routes/settings.py`; `rooms.py` 512 → 339 linii (poniżej limitu).
 - [x] **P3-1 (Flutter, krok 2)** wydzielone `RoomCard`, `StatsBanner`/`ViewWithSideStats` i `MapLegend`; `room_main_screen.dart` 3335 → 2918 linii.
