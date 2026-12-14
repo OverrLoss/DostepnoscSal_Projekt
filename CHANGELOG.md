@@ -4,6 +4,7 @@ Wpisy w sekcji bieżącej wersji opisują zmiany wprowadzone bez podnoszenia num
 
 ## 1.3.36 (do zatwierdzenia)
 
+- Refaktor Fluttera: pasek statystyk i układ „statystyki obok widoku” w `lib/widgets/stats_banner.dart` — `room_main_screen.dart` z 3096 do 2988 linii.
 - CI: `scripts/check_file_lengths.py` pilnuje twardego limitu 500 linii — nowe pliki muszą się mieścić, a istniejący dług może tylko maleć (baseline w skrypcie).
 - Refaktor Fluttera: karta sali wydzielona do `lib/widgets/room_card.dart` (widget bez stanu, callbacki) — `room_main_screen.dart` zmniejszony z 3335 do 3096 linii.
 - Dokumentacja: aktualizacja statusu wdrożenia (podział backendu, rotacja haseł, 104 testy).

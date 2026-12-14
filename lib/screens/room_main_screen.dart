@@ -20,7 +20,7 @@ import 'guide_screen.dart';
 import 'tv_dashboard_screen.dart';
 import '../theme/app_theme.dart';
 import '../widgets/room_card.dart';
-import '../utils/plural_pl.dart';
+import '../widgets/stats_banner.dart';
 import '../services/occupant_nick.dart';
 
 class RoomMainScreen extends StatefulWidget {
@@ -2344,8 +2344,11 @@ class _RoomMainScreenState extends State<RoomMainScreen> {
 
             // View Content (statystyki po lewej na szerokich ekranach)
             Expanded(
-              child: _buildViewWithSideStats(
-                _isLoading
+              child: ViewWithSideStats(
+                total: _rooms.length,
+                free: _freeCount,
+                occupied: _occupiedCount,
+                view: _isLoading
                     ? const Center(child: CircularProgressIndicator(color: AppColors.primary))
                     : _currentViewIndex == 0
                         ? _buildMapView()
@@ -2525,117 +2528,6 @@ class _RoomMainScreenState extends State<RoomMainScreen> {
       const SnackBar(
         content: Text('Nie zapisano zmiany sali. Sprawdź połączenie z serwerem i czy jesteś zalogowany jako admin.'),
         backgroundColor: AppColors.danger,
-      ),
-    );
-  }
-
-  /// Polska odmiana liczebnika: 1 sala, 2–4 sale, 5+ sal (z wyjątkiem 12–14).
-  /// Na szerokich ekranach pasek wolnych/zajętych sal idzie na lewą stronę,
-  /// żeby mapa zajmowała więcej miejsca i nie było pustych pasów nad/pod nią.
-  Widget _buildViewWithSideStats(Widget view) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        if (constraints.maxWidth < 700) {
-          return Column(
-            children: [
-              _buildStatsBanner(),
-              Expanded(child: view),
-            ],
-          );
-        }
-        return Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            SizedBox(
-              width: 210,
-              child: SingleChildScrollView(
-                child: Padding(
-                  padding: const EdgeInsets.only(top: 8),
-                  child: _buildStatsBanner(),
-                ),
-              ),
-            ),
-            const SizedBox(width: 8),
-            Expanded(child: view),
-          ],
-        );
-      },
-    );
-  }
-
-  Widget _buildStatsBanner() {
-    final total = _rooms.length;
-    final free = _freeCount;
-    final occupied = _occupiedCount;
-
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 10, 16, 4),
-      child: Glass(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
-        child: Column(
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.baseline,
-            textBaseline: TextBaseline.alphabetic,
-            children: [
-              Text(
-                '$free',
-                style: const TextStyle(
-                  color: AppColors.success,
-                  fontSize: 22,
-                  fontWeight: FontWeight.w700,
-                  height: 1,
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  '${pluralPl(free, 'wolna sala', 'wolne sale', 'wolnych sal')} z $total',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(color: AppColors.textSecondary, fontSize: 14),
-                ),
-              ),
-              Flexible(
-                child: Text(
-                  '$occupied ${pluralPl(occupied, 'zajęta', 'zajęte', 'zajętych')}',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: AppColors.danger,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          // Pasek obłożenia: zielone = wolne, czerwone = zajęte
-          ClipRRect(
-            borderRadius: BorderRadius.circular(AppColors.radiusPill),
-            child: SizedBox(
-              height: 6,
-              child: Row(
-                children: [
-                  if (free > 0)
-                    Expanded(
-                      flex: free,
-                      child: Container(color: AppColors.success),
-                    ),
-                  if (occupied > 0)
-                    Expanded(
-                      flex: occupied,
-                      child: Container(color: AppColors.danger),
-                    ),
-                  if (total == 0)
-                    Expanded(child: Container(color: AppColors.glassHi)),
-                ],
-              ),
-            ),
-          ),
-        ],
-      ),
       ),
     );
   }
