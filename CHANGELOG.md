@@ -4,6 +4,7 @@ Wpisy w sekcji bieżącej wersji opisują zmiany wprowadzone bez podnoszenia num
 
 ## 1.3.36 (do zatwierdzenia)
 
+- Refaktor Fluttera: lista sal z wyszukiwarką i filtrami w `lib/widgets/rooms_list_view.dart` — `room_main_screen.dart` z 1555 do 1412 linii.
 - Dokumentacja: aktualizacja statusu po testach sal i wydzieleniu górnego paska (125 testów backendu).
 - Refaktor Fluttera: górny pasek ekranu w `lib/widgets/room_app_bar.dart` — `room_main_screen.dart` z 1879 do 1555 linii.
 - Testy: kontrakt zarządzania salami przez administratora — tworzenie/duplikat, edycja, blokady vs operator, pozycja/układ/ścieżka, kolejność, reset pozycji, usuwanie, 403 dla nie-admina (`test_rooms_admin_contract.py`).

@@ -20,7 +20,7 @@ import '../theme/app_theme.dart';
 import '../widgets/auth_dialog.dart';
 import '../widgets/guide_events_dialog.dart';
 import '../widgets/room_app_bar.dart';
-import '../widgets/room_card.dart';
+import '../widgets/rooms_list_view.dart';
 import '../widgets/sync_settings_dialog.dart';
 import '../widgets/map_legend.dart';
 import '../widgets/stats_banner.dart';
@@ -1372,182 +1372,40 @@ class _RoomMainScreenState extends State<RoomMainScreen> {
   }
 
   Widget _buildListView() {
-    return Column(
-      children: [
-        // Search & Filter Bar
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 10, 16, 6),
-          child: Container(
-            decoration: BoxDecoration(
-              color: AppColors.glass,
-              borderRadius: BorderRadius.circular(AppColors.radiusControl),
-              border: Border.all(color: AppColors.glassStroke),
-            ),
-            child: TextField(
-              controller: _searchController,
-              style: const TextStyle(color: Colors.white),
-              onChanged: (_) => _onSearchChanged(),
-              decoration: InputDecoration(
-                hintText: 'Szukaj po numerze, nazwie lub temacie...',
-                hintStyle: TextStyle(color: Colors.white.withValues(alpha: 0.4), fontSize: 13),
-                prefixIcon: const Icon(Icons.search, color: AppColors.primary),
-                suffixIcon: _searchController.text.isNotEmpty
-                    ? IconButton(
-                        icon: const Icon(Icons.clear, color: Colors.white60),
-                        onPressed: () {
-                          _searchDebounce?.cancel();
-                          _searchController.clear();
-                          _loadRooms();
-                        },
-                      )
-                    : null,
-                border: InputBorder.none,
-                contentPadding: const EdgeInsets.symmetric(vertical: 12),
-              ),
-            ),
-          ),
-        ),
-
-        // Quick Status Filter (Wszystkie, Wolne, Zajęte) + Reorder Toggle
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-          child: Row(
-            children: [
-              _buildStatusFilterChip('Wszystkie'),
-              const SizedBox(width: 8),
-              _buildStatusFilterChip('Wolne'),
-              const SizedBox(width: 8),
-              _buildStatusFilterChip('Zajęte'),
-              const Spacer(),
-              InkWell(
-                onTap: () {
-                  setState(() => _isReorderMode = !_isReorderMode);
-                },
-                borderRadius: BorderRadius.circular(AppColors.radiusPill),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                  decoration: BoxDecoration(
-                    color: _isReorderMode
-                        ? AppColors.primary.withValues(alpha: 0.2)
-                        : AppColors.glass,
-                    borderRadius: BorderRadius.circular(AppColors.radiusPill),
-                    border: Border.all(
-                      color: _isReorderMode ? AppColors.primary : AppColors.glassStroke,
-                    ),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        _isReorderMode ? Icons.check : Icons.swap_vert_rounded,
-                        size: 16,
-                        color: _isReorderMode ? AppColors.primary : Colors.white70,
-                      ),
-                      const SizedBox(width: 4),
-                      Text(
-                        _isReorderMode ? 'Zapisz' : 'Kolejność',
-                        style: TextStyle(
-                          color: _isReorderMode ? AppColors.primary : Colors.white70,
-                          fontSize: 11,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-
-        // Rooms List
-        Expanded(
-          child: _rooms.isEmpty
-              ? const Center(
-                  child: Text(
-                    'Brak sal spełniających kryteria',
-                    style: TextStyle(color: Colors.white54),
-                  ),
-                )
-              : _isReorderMode
-                  ? ReorderableListView.builder(
-                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 80),
-                      itemCount: _rooms.length,
-                      // ignore: deprecated_member_use
-                      onReorder: (oldIndex, newIndex) async {
-                        setState(() {
-                          if (oldIndex < newIndex) {
-                            newIndex -= 1;
-                          }
-                          final item = _rooms.removeAt(oldIndex);
-                          _rooms.insert(newIndex, item);
-                        });
-                        final roomIds = _rooms.where((r) => r.id != null).map((r) => r.id!).toList();
-                        await RoomDatabaseHelper.instance.updateRoomSortOrder(roomIds);
-                      },
-                      itemBuilder: (context, index) {
-                        final room = _rooms[index];
-                        return Container(
-                          key: ValueKey(room.id ?? index),
-                          margin: const EdgeInsets.only(bottom: 10),
-                          child: _buildRoomCard(room, isReordering: true),
-                        );
-                      },
-                    )
-                  : ListView.builder(
-                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 80),
-                      itemCount: _rooms.length,
-                      itemBuilder: (context, index) {
-                        final room = _rooms[index];
-                        return _buildRoomCard(room);
-                      },
-                    ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildStatusFilterChip(String label) {
-    final isSelected = _statusFilter == label;
-    Color activeColor = AppColors.primary;
-    if (label == 'Wolne') activeColor = AppColors.success;
-    if (label == 'Zajęte') activeColor = AppColors.danger;
-
-    return ChoiceChip(
-      label: Text(label),
-      selected: isSelected,
-      selectedColor: activeColor.withValues(alpha: 0.16),
-      backgroundColor: AppColors.glass,
-      labelStyle: TextStyle(
-        color: isSelected ? activeColor : AppColors.textSecondary,
-        fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-        fontSize: 11,
-      ),
-      showCheckmark: false,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AppColors.radiusPill),
-        side: BorderSide(color: isSelected ? activeColor : AppColors.glassStroke),
-      ),
-      onSelected: (_) {
+    return RoomsListView(
+      rooms: _rooms,
+      isReorderMode: _isReorderMode,
+      statusFilter: _statusFilter,
+      searchController: _searchController,
+      onSearchChanged: _onSearchChanged,
+      onClearSearch: () {
+        _searchDebounce?.cancel();
+        _searchController.clear();
+        _loadRooms();
+      },
+      onStatusFilterSelected: (label) {
         setState(() => _statusFilter = label);
         _saveCurrentState();
         _loadRooms();
       },
-    );
-  }
-
-  Widget _buildRoomCard(Room room, {bool isReordering = false}) {
-    return RoomCard(
-      room: room,
-      isReordering: isReordering,
+      onToggleReorderMode: () => setState(() => _isReorderMode = !_isReorderMode),
+      onReorder: _reorderRooms,
       onToggleAvailability: _toggleAvailability,
       onToggleBreak: _toggleBreak,
       onLocksChanged: () => _loadRooms(showLoading: false),
-      onEdit: () => _navigateToEditRoom(room),
-      onDelete: () => _deleteRoom(room),
-      onLimitChanged: (updatedRoom, newLimit) async {
-        await _loadRooms(showLoading: false);
-      },
+      onEdit: _navigateToEditRoom,
+      onDelete: _deleteRoom,
+      onLimitChanged: (updatedRoom, newLimit) => _loadRooms(showLoading: false),
     );
+  }
+
+  Future<void> _reorderRooms(int oldIndex, int newIndex) async {
+    setState(() {
+      if (oldIndex < newIndex) newIndex -= 1;
+      final item = _rooms.removeAt(oldIndex);
+      _rooms.insert(newIndex, item);
+    });
+    final roomIds = _rooms.where((r) => r.id != null).map((r) => r.id!).toList();
+    await RoomDatabaseHelper.instance.updateRoomSortOrder(roomIds);
   }
 }
