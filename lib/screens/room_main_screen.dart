@@ -17,6 +17,7 @@ import '../widgets/auth_dialog.dart';
 import '../widgets/floor_map_views.dart';
 import '../widgets/guide_events_dialog.dart';
 import '../widgets/my_room_panel.dart';
+import '../widgets/nick_dialog.dart';
 import '../widgets/room_app_bar.dart';
 import '../widgets/rooms_list_view.dart';
 import '../widgets/view_menu_bar.dart';
@@ -487,79 +488,15 @@ class _RoomMainScreenState extends State<RoomMainScreen> {
 
   /// Ustawianie / zmiana Twojej nazwy. Sale, które zajmujesz pod starą
   /// nazwą, od razu dostają nową.
-  Future<void> _editMyNick() async {
-    final controller = TextEditingController(text: _myNick);
-    final result = await showDialog<String>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: AppColors.surface,
-        title: const Text(
-          'Twoja nazwa',
-          style: TextStyle(color: AppColors.textPrimary, fontSize: 17, fontWeight: FontWeight.w600),
-        ),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text(
-              'Będzie widoczna przy salach, które zajmujesz.',
-              style: TextStyle(color: AppColors.textSecondary, fontSize: 13),
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: controller,
-              autofocus: true,
-              maxLength: 40,
-              textCapitalization: TextCapitalization.words,
-              textInputAction: TextInputAction.done,
-              style: const TextStyle(color: AppColors.textPrimary),
-              decoration: const InputDecoration(hintText: 'Nick lub imię'),
-              onSubmitted: (v) => Navigator.of(ctx).pop(v.trim()),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('Anuluj', style: TextStyle(color: AppColors.textSecondary)),
-          ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.primary,
-              foregroundColor: AppColors.onPrimary,
-              elevation: 0,
-            ),
-            onPressed: () => Navigator.of(ctx).pop(controller.text.trim()),
-            child: const Text('Zapisz'),
-          ),
-        ],
-      ),
-    );
-    if (result == null || result == _myNick) return;
-
-    final oldNick = _myNick;
-    await OccupantNick.save(result);
-    if (!mounted) return;
-    setState(() => _myNick = result);
-
-    // Sale zajęte pod starą nazwą dostają nową
-    if (oldNick.isNotEmpty) {
-      final mine = _rooms.where((r) => r.occupantName == oldNick).toList();
-      for (final r in mine) {
-        await RoomSyncService.instance.changeRoomOccupant(r.number, result.isEmpty ? null : result);
-      }
-      if (mine.isNotEmpty) await _loadRooms(showLoading: false);
-    }
-
-    if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(result.isEmpty ? 'Usunięto Twoją nazwę' : 'Twoja nazwa: $result'),
-          duration: const Duration(seconds: 2),
-        ),
+  Future<void> _editMyNick() => editMyNick(
+        context,
+        myNick: _myNick,
+        rooms: _rooms,
+        onNickChanged: (nick) {
+          if (mounted) setState(() => _myNick = nick);
+        },
+        onRoomsChanged: () => _loadRooms(showLoading: false),
       );
-    }
-  }
 
   Future<void> _setAllFloorAvailability(bool isAvailable) async {
     final sync = RoomSyncService.instance;

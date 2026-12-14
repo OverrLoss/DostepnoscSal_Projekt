@@ -4,6 +4,7 @@ Wpisy w sekcji bieżącej wersji opisują zmiany wprowadzone bez podnoszenia num
 
 ## 1.3.36 (do zatwierdzenia)
 
+- Refaktor Fluttera: dialog zmiany nazwy użytkownika w `lib/widgets/nick_dialog.dart` — `room_main_screen.dart` z 940 do 877 linii.
 - Dokumentacja: aktualizacja statusu wdrożenia po rozszerzeniu testów autodeployu.
 - CI: test autodeployu sprawdza także rollback kodu, gdy health nie odpowiada po restarcie (marker i poprzedni kod zachowane) — `scripts/test_deploy_harness.sh`.
 - Naprawa: dezaktywacja użytkownika (`is_active: false`) odpina go od sali — czyści `users.room_id` i `rooms.operator_id`, więc nieaktywny operator nie blokuje przypisania.
