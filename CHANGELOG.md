@@ -4,6 +4,7 @@ Wpisy w sekcji bieżącej wersji opisują zmiany wprowadzone bez podnoszenia num
 
 ## 1.3.36 (do zatwierdzenia)
 
+- Refaktor Fluttera: dialogi wymuszonego odświeżenia i kodu urządzenia w `lib/widgets/device_actions.dart` — `room_main_screen.dart` z 877 do 792 linii.
 - Dokumentacja: aktualizacja statusu wdrożenia po wydzieleniu dialogu nazwy.
 - Refaktor Fluttera: dialog zmiany nazwy użytkownika w `lib/widgets/nick_dialog.dart` — `room_main_screen.dart` z 940 do 877 linii.
 - Dokumentacja: aktualizacja statusu wdrożenia po rozszerzeniu testów autodeployu.
