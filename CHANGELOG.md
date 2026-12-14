@@ -4,6 +4,7 @@ Wpisy w sekcji bieżącej wersji opisują zmiany wprowadzone bez podnoszenia num
 
 ## 1.3.36 (do zatwierdzenia)
 
+- Refaktor Fluttera: paintery i clipper mapy w `lib/widgets/map_painters.dart` — `interactive_floor_map.dart` z 1573 do 1483 linii.
 - Dokumentacja: aktualizacja statusu po refaktorach Fluttera i bramce limitu długości plików.
 - Refaktor Fluttera: legenda mapy w `lib/widgets/map_legend.dart` — `room_main_screen.dart` z 2988 do 2918 linii; zaktualizowany baseline limitu długości.
 - Refaktor Fluttera: pasek statystyk i układ „statystyki obok widoku” w `lib/widgets/stats_banner.dart` — `room_main_screen.dart` z 3096 do 2988 linii.

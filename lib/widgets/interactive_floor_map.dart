@@ -8,6 +8,7 @@ import '../utils/room_colors.dart';
 import '../utils/svg_path.dart';
 import 'floor0_plan.dart';
 import 'floor1_plan.dart';
+import 'map_painters.dart';
 
 /// Pokoje z SVG zajęte na stałe przez układ w kodzie (_buildPietroRooms/_buildParterRooms).
 const _fixedSvgIds = {
@@ -631,7 +632,7 @@ class _InteractiveFloorMapState extends State<InteractiveFloorMap> {
                             // Building background path painter
                             CustomPaint(
                               size: const Size(_canvasWidth, _canvasHeight),
-                              painter: _BuildingOutlinePainter(floor: widget.floor),
+                              painter: BuildingOutlinePainter(floor: widget.floor),
                             ),
 
                             // Floor Title Watermark
@@ -850,7 +851,7 @@ class _InteractiveFloorMapState extends State<InteractiveFloorMap> {
       child: Stack(
         children: [
           ClipPath(
-            clipper: _PathClipper(path),
+            clipper: PathClipper(path),
             child: GestureDetector(
               onTap: () {
                 if (_isEditMode) {
@@ -885,7 +886,7 @@ class _InteractiveFloorMapState extends State<InteractiveFloorMap> {
           ),
           if (editing) ...[
             Positioned.fill(
-              child: IgnorePointer(child: CustomPaint(painter: _PathStrokePainter(editPath))),
+              child: IgnorePointer(child: CustomPaint(painter: PathStrokePainter(editPath))),
             ),
             for (var si = 0; si < subs.length; si++)
               for (var vi = 0; vi < subs[si].length; vi++)
@@ -936,7 +937,7 @@ class _InteractiveFloorMapState extends State<InteractiveFloorMap> {
           children: [
             Positioned.fill(
               child: ClipPath(
-                clipper: _PathClipper(path),
+                clipper: PathClipper(path),
                 child: ColoredBox(color: Colors.white.withValues(alpha: 0.07)),
               ),
             ),
@@ -1479,95 +1480,4 @@ class _InteractiveFloorMapState extends State<InteractiveFloorMap> {
       ),
     );
   }
-}
-
-class _BuildingOutlinePainter extends CustomPainter {
-  final String floor;
-
-  _BuildingOutlinePainter({required this.floor});
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    // Siatka punktów jak na rysunku technicznym
-    final dotPaint = Paint()..color = Colors.white.withValues(alpha: 0.06);
-    for (double x = 10; x < size.width; x += 20) {
-      for (double y = 10; y < size.height; y += 20) {
-        canvas.drawRect(Rect.fromLTWH(x, y, 1, 1), dotPaint);
-      }
-    }
-
-    final wallPaint = Paint()
-      ..color = Colors.white.withValues(alpha: 0.32)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.5
-      ..strokeJoin = StrokeJoin.miter;
-
-    if (floor == 'Piętro') {
-      final roomPaint = Paint()
-        ..color = Colors.white.withValues(alpha: 0.22)
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 0.8;
-      for (final d in floor1Rooms.values) {
-        canvas.drawPath(floor1Path(d), roomPaint);
-      }
-      canvas.drawPath(floor1Path(floor1Outline), wallPaint);
-    } else if (floor == 'Parter') {
-      final roomPaint = Paint()
-        ..color = Colors.white.withValues(alpha: 0.22)
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 0.8;
-      for (final d in floor0Rooms.values) {
-        canvas.drawPath(floor1Path(d), roomPaint);
-      }
-      canvas.drawPath(floor1Path(floor0Outline), wallPaint);
-    } else {
-      // Underground garage grid outline
-      canvas.drawRect(Rect.fromLTWH(30, 110, 300, 300), wallPaint);
-
-      final gridPaint = Paint()
-        ..color = Colors.white10
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.0;
-
-      for (double y = 140; y < 400; y += 40) {
-        canvas.drawLine(Offset(30, y), Offset(330, y), gridPaint);
-      }
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant _BuildingOutlinePainter oldDelegate) {
-    return oldDelegate.floor != floor;
-  }
-}
-
-class _PathStrokePainter extends CustomPainter {
-  final Path path;
-
-  _PathStrokePainter(this.path);
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    canvas.drawPath(
-      path,
-      Paint()
-        ..color = const Color(0xFFFF3B30)
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 2.5,
-    );
-  }
-
-  @override
-  bool shouldRepaint(covariant _PathStrokePainter old) => old.path != path;
-}
-
-class _PathClipper extends CustomClipper<Path> {
-  final Path path;
-  _PathClipper(this.path);
-
-  @override
-  Path getClip(Size size) => path;
-
-  @override
-  bool shouldReclip(covariant _PathClipper old) => false;
 }
