@@ -4,6 +4,7 @@ Wpisy w sekcji bieżącej wersji opisują zmiany wprowadzone bez podnoszenia num
 
 ## 1.3.36 (do zatwierdzenia)
 
+- Refaktor Fluttera: dialog logowania w zakładkach w `lib/widgets/tabbed_auth_dialog.dart` — `room_main_screen.dart` z 2761 do 2584 linii.
 - Refaktor Fluttera: dialog wydarzeń oprowadzających w `lib/widgets/guide_events_dialog.dart` — `room_main_screen.dart` z 2918 do 2761 linii.
 - Dokumentacja: aktualizacja statusu po wydzieleniu WebSocketa i helperów HTTP.
 - Refaktor Fluttera: budowa URL-i i nagłówków API w `lib/services/sync_http.dart` z testami — `room_sync_service.dart` z 1454 do 1419 linii.
