@@ -55,6 +55,7 @@ Zrealizowane na `main` (każda zmiana w osobnym commicie, CI zielone, testy back
 - [x] **P3-1 (Flutter, krok 5)** wydzielone dialogi: wydarzenia oprowadzających i logowanie w zakładkach; `room_main_screen.dart` 2918 → 2584 linii.
 - [x] **P3-1 (Flutter, krok 6)** wydzielone dialogi logowania klasycznego i ustawień systemowych; `room_main_screen.dart` 2584 → 1879 linii.
 - [x] **P3-1 (Flutter, krok 7)** wydzielony górny pasek ekranu (`room_app_bar.dart`, wraz z przeniesieniem kontroli wersji w `check_versions.py`); `room_main_screen.dart` 1879 → 1555 linii.
+- [x] **P3-1 (Flutter, krok 8)** wydzielone: lista sal z filtrami (`rooms_list_view.dart`) i panel „Moja sala” (`my_room_panel.dart`); `room_main_screen.dart` 1555 → 1267 linii.
 - [x] **P3-1 (reszta)** podział `room_main_screen.dart`/`interactive_floor_map.dart`/`room_sync_service.dart` — otwarte.
 - [x] **P3-5** wspólna konfiguracja adresów serwera (`lib/app_config.dart`).
 - [x] **P3-3 (reszta)** anulowanie subskrypcji WS i `dispose` w kluczowych ekranach.

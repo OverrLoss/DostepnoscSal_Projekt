@@ -4,6 +4,7 @@ Wpisy w sekcji bieżącej wersji opisują zmiany wprowadzone bez podnoszenia num
 
 ## 1.3.36 (do zatwierdzenia)
 
+- Dokumentacja: aktualizacja statusu po wydzieleniu listy sal i panelu „Moja sala”.
 - Refaktor Fluttera: panel „Moja sala” w `lib/widgets/my_room_panel.dart` — `room_main_screen.dart` z 1412 do 1220 linii.
 - Refaktor Fluttera: lista sal z wyszukiwarką i filtrami w `lib/widgets/rooms_list_view.dart` — `room_main_screen.dart` z 1555 do 1412 linii.
 - Dokumentacja: aktualizacja statusu po testach sal i wydzieleniu górnego paska (125 testów backendu).
