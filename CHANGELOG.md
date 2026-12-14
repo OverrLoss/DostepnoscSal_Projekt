@@ -4,6 +4,7 @@ Wpisy w sekcji bieżącej wersji opisują zmiany wprowadzone bez podnoszenia num
 
 ## 1.3.36 (do zatwierdzenia)
 
+- Dokumentacja: aktualizacja statusu po dialogach, lokalizacji i podziale ekranu głównego.
 - Refaktor Fluttera: dialog ustawień systemowych w `lib/widgets/sync_settings_dialog.dart` — `room_main_screen.dart` z 2279 do 1879 linii.
 - Refaktor Fluttera: dialog logowania klasycznego w `lib/widgets/auth_dialog.dart` — `room_main_screen.dart` z 2584 do 2279 linii.
 - Dokumentacja: aktualizacja statusu po wydzieleniu dialogów i testach autodeployu.

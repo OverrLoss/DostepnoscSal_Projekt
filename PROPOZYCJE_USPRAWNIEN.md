@@ -52,6 +52,7 @@ Zrealizowane na `main` (każda zmiana w osobnym commicie, CI zielone, testy back
 - [x] **P3-1 (Flutter, krok 3)** wydzielone paintery mapy, zawartość sali i kafelek dodatkowej sali; `interactive_floor_map.dart` 1573 → 1314 linii.
 - [x] **P3-1 (Flutter, krok 4)** wydzielone `RealtimeWebSocket` (backoff z testem) i helpery HTTP (URL/nagłówki z testami); `room_sync_service.dart` 1546 → 1419 linii.
 - [x] **P3-1 (Flutter, krok 5)** wydzielone dialogi: wydarzenia oprowadzających i logowanie w zakładkach; `room_main_screen.dart` 2918 → 2584 linii.
+- [x] **P3-1 (Flutter, krok 6)** wydzielone dialogi logowania klasycznego i ustawień systemowych; `room_main_screen.dart` 2584 → 1879 linii.
 - [x] **P3-1 (reszta)** podział `room_main_screen.dart`/`interactive_floor_map.dart`/`room_sync_service.dart` — otwarte.
 - [x] **P3-5** wspólna konfiguracja adresów serwera (`lib/app_config.dart`).
 - [x] **P3-3 (reszta)** anulowanie subskrypcji WS i `dispose` w kluczowych ekranach.
@@ -64,7 +65,8 @@ Pozostałe:
 - [ ] **P2-8–P2-11** firmware: digest/rollback OTA, TLS pinning, tryb parowania, watchdog (wymaga kompilacji Arduino).
 - [ ] **P2-14 (reszta)** kontrast, `textScaler`, rozmiary dotykowe mapy.
 - [ ] **P3-1** podział `room_main_screen.dart` (3309 l.), `interactive_floor_map.dart`, `room_sync_service.dart`.
-- [ ] **P3-7** pełne i18n.
+- [x] **P3-7 (start)** `flutter_localizations` + locale `pl` — datowniki i etykiety wbudowanych widgetów po polsku; pełna ekstrakcja literałów otwarta.
+- [ ] **P3-7 (reszta)** pełne i18n treści ekranów.
 - [x] **P3-9** bramka limitu długości plików w CI (`scripts/check_file_lengths.py`, baseline maleje przy refaktorach).
 - [ ] **P3-13** rozmiar APK (`--split-per-abi`, R8).
 - [ ] **Wydanie 1.3.36** — bump wersji, tag, Release (wymaga zgody człowieka).
