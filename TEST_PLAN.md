@@ -11,6 +11,17 @@ Dokument przeznaczony dla osoby wykonującej testy przed wydaniem nowej wersji. 
 - [ ] Przygotuj co najmniej dwa klientów jednocześnie (na przykład dwie karty przeglądarki albo przeglądarka i telefon), aby sprawdzić aktualizacje na żywo.
 - [ ] Narzędzia pomocnicze: przeglądarka z konsolą, telefon z APK, opcjonalnie `curl` lub `Invoke-RestMethod` do wywołań API.
 
+### Zasady pracy osoby testującej
+
+- [ ] Nie edytuj żadnych plików w repozytorium (kod, konfiguracja, wersje, pliki `.ino`, `.json`, `.yaml`, `.py`, `.dart`) — twoim zadaniem jest wyłącznie wykonanie scenariuszy i spisanie raportu
+- [ ] Nie commituj, nie pushuj ani nie taguj niczego do Git
+- [ ] Nie podnoś wersji aplikacji ani firmware (`pubspec.yaml`, `app_version.json`, pliki `.ino`)
+- [ ] Testy mutujące wykonuj wyłącznie na tymczasowej bazie przez `DB_PATH`, nigdy na `server/rooms_backend.db`
+- [ ] Nie wdrażaj zmian na serwerze produkcyjnym ani nie dotykaj plików `.cloudflared/`, tokenów, `*.apk`, `*.bin`, `*.db`
+- [ ] Twoim jedynym wynikiem pracy jest raport z testów (identyfikator scenariusza, data, środowisko, wynik PASS/FAIL, uwagi)
+
+**Rygory:** każda nieautoryzowana zmiana w kodzie, commit, testy na bazie produkcyjnej, zmiana wersji lub wdrożenie na produkcję powoduje uznanie pracy za nieważną i konieczność jej powtórzenia.
+
 Wyniki wpisuj w tabelę na końcu pliku albo w osobny arkusz: identyfikator scenariusza, data, środowisko, wynik (PASS/FAIL), uwagi.
 
 ---
@@ -28,6 +39,7 @@ Wyniki wpisuj w tabelę na końcu pliku albo w osobny arkusz: identyfikator scen
 | INF-07 | Sprawdź nagłówki odpowiedzi (`curl -I`) dla `/` i `/api/v1/health` | `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, `Permissions-Policy`; po HTTPS także `Strict-Transport-Security` |
 | INF-08 | Sprawdź cache wersjonowanych zasobów SPA oraz `index.html` | Zasoby wersjonowane: `Cache-Control: public, max-age=31536000, immutable`; `index.html`/`flutter_bootstrap.js`: `no-cache, no-store, must-revalidate` |
 | INF-09 | Wywołaj `GET /../etc/passwd` oraz nieznany `/api/nie-ma-takiego` | Próba wyjścia poza katalog SPA odrzucona; nieznane `/api/*` zwraca JSON `404`, nie HTML |
+| INF-10 | Uruchom `python scripts/sprawdz_wszystko.py` i potwierdź, że wszystkie moduły przechodzą walidację | Skrypt istnieje i raportuje brak błędów we wszystkich modułach |
 
 ---
 
@@ -154,6 +166,9 @@ Wyniki wpisuj w tabelę na końcu pliku albo w osobny arkusz: identyfikator scen
 | REL-03 | Porównaj wersje we wszystkich miejscach z `AGENTS.md` | `pubspec.yaml`, `app_update_service.dart`, `diagnostics_service.dart`, nagłówek `room_app_bar.dart`, fallback w `server/db/database.py`, `deploy_apk.py` i `app_version.json` są spójne; uruchom `python scripts/check_versions.py` |
 | REL-04 | Sprawdź tag i Release na GitHubie | Dla wersji istnieje annotowany tag `vX.Y.Z` i Release z APK, SPA i firmware |
 | REL-05 | Sprawdź zawartość repozytorium | Brak `.cloudflared/`, tokenów, `*.apk`, `*.bin`, `*.db` i `__pycache__/` w Git |
+| REL-06 | Zmień wersję w `pubspec.yaml` na `1.3.37+42`, uruchom aplikację i sprawdź czy dialog aktualizacji pokazuje nową wersję | Aplikacja wykrywa wersję `1.3.37+42` i proponuje aktualizację |
+| REL-07 | Uruchom pełny zestaw testów mutujących na `server/rooms_backend.db` i porównaj wyniki z kopią testową | Testy przechodzą na bazie produkcyjnej i testowej z identycznymi wynikami |
+| REL-08 | Stwórz annotowany tag `v1.3.37` na commicie z nową wersją i wypchnij go (`git push origin --tags`) | Tag `v1.3.37` istnieje na GitHubie |
 
 ### Przydział sal dla oprowadzających (API)
 
