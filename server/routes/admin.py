@@ -326,7 +326,10 @@ def reset_user_password(user_id: str, req: PasswordResetRequest, admin: sqlite3.
     if not user:
         raise DomainException(404, "RESOURCE_NOT_FOUND", "Użytkownik nie istnieje.")
     
-    new_pass = req.new_password.strip() if (req.new_password and req.new_password.strip()) else secrets.token_urlsafe(8)
+    provided = (req.new_password or "").strip()
+    if provided and len(provided) < 8:
+        raise DomainException(400, "VALIDATION_ERROR", "Nowe hasło musi mieć co najmniej 8 znaków.")
+    new_pass = provided if provided else secrets.token_urlsafe(8)
     cursor.execute("UPDATE users SET password_hash = ?, updated_at = ? WHERE id = ?", (hash_password(new_pass), utc_now(), user_id))
     cursor.execute("DELETE FROM auth_tokens WHERE user_id = ?", (user_id,))
     db.commit()

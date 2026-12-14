@@ -4,6 +4,7 @@ Wpisy w sekcji bieżącej wersji opisują zmiany wprowadzone bez podnoszenia num
 
 ## 1.3.36 (do zatwierdzenia)
 
+- Bezpieczeństwo: walidacja pól użytkownika (login, hasło ≥8 znaków, rola, długości) i minimalna długość nowego hasła przy resecie; testy kontraktowe zarządzania użytkownikami (`test_users_admin_contract.py`).
 - Testy: kontrakt wydarzeń oprowadzających — uprawnienia, tworzenie/listowanie, walidacja dat i sal, usuwanie, filtr wydarzeń przeszłych (`test_events_contract.py`).
 - Dokumentacja: aktualizacja statusu po dialogach, lokalizacji i podziale ekranu głównego.
 - Refaktor Fluttera: dialog ustawień systemowych w `lib/widgets/sync_settings_dialog.dart` — `room_main_screen.dart` z 2279 do 1879 linii.

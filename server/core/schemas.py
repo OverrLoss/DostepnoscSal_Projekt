@@ -100,21 +100,21 @@ class ReorderRoomsRequest(BaseModel):
     roomIds: list[str]
 
 class CreateUserRequest(BaseModel):
-    username: str
-    password: str
-    display_name: str
+    username: str = Field(..., min_length=3, max_length=64, pattern=r"^[A-Za-z0-9_.-]+$")
+    password: str = Field(..., min_length=8, max_length=128)
+    display_name: str = Field(..., min_length=1, max_length=80)
     role: str = Field(..., pattern="^(admin|operator|guide)$")
-    room_id: str | None = None
+    room_id: str | None = Field(None, max_length=64)
 
 class UpdateUserRequest(BaseModel):
-    display_name: str | None = None
-    role: str | None = None
-    room_id: str | None = None
+    display_name: str | None = Field(None, max_length=80)
+    role: str | None = Field(None, pattern="^(admin|operator|guide)$")
+    room_id: str | None = Field(None, max_length=64)
     is_active: bool | None = None
-    password: str | None = None
+    password: str | None = Field(None, min_length=8, max_length=128)
 
 class PasswordResetRequest(BaseModel):
-    new_password: str | None = None
+    new_password: str | None = Field(None, max_length=128)
 
 class RegisterDeviceRequest(BaseModel):
     name: str
