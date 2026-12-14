@@ -4,6 +4,7 @@ Wpisy w sekcji bieżącej wersji opisują zmiany wprowadzone bez podnoszenia num
 
 ## 1.3.36 (do zatwierdzenia)
 
+- Dokumentacja: aktualizacja statusu wdrożenia po testach modelu/pluralizacji/SVG i migracji haseł.
 - Refaktor: parser ścieżek SVG w `lib/utils/svg_path.dart` z testami (mniejszy `interactive_floor_map.dart`, fundament pod edycję geometrii).
 - Refaktor: odmiana polskich rzeczowników w `lib/utils/plural_pl.dart` z testami jednostkowymi (mniejszy `room_main_screen.dart`).
 - Bezpieczeństwo: hasła w formacie `pbkdf2_sha256$600000$...` (OWASP); starsze hashe (100 000 iteracji) nadal działają i są automatycznie migrowane przy logowaniu; testy `test_password_hash_contract.py`.

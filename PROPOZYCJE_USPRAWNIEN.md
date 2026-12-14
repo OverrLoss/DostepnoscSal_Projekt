@@ -13,7 +13,7 @@ Dokument jest propozycją, nie zobowiązaniem: kolejność i zakres do zatwierdz
 
 ## Status wdrożenia (aktualizacja 2026-12-14)
 
-Zrealizowane na `main` (każda zmiana w osobnym commicie, CI zielone, testy backendu 95/95, testy Flutter w CI):
+Zrealizowane na `main` (każda zmiana w osobnym commicie, CI zielone, testy backendu 101/101, testy Flutter w CI):
 
 - [x] **P0-1** path traversal w fallbacku SPA + JSON 404 dla `/api/*` (`test_security_contract.py`).
 - [x] **P0-2** usunięte demo-tokeny urządzeń z seeda i firmware; hasło admina z `SERVER_ADMIN_PASSWORD` (`test_seed_credentials_contract.py`).
@@ -44,7 +44,8 @@ Zrealizowane na `main` (każda zmiana w osobnym commicie, CI zielone, testy back
 - [x] **P3-12** Dependabot dla pip/pub/github-actions.
 - [x] **P2-1 (część)** single-flight ładowania i debounce wyszukiwania.
 - [x] **P2-14 (część)** etykiety semantyczne kart sal, ograniczone skalowanie tekstu (0,9–1,3), wyższy kontrast podpowiedzi.
-- [x] **P2-15 (część)** testy Flutter modelu sal i priorytetu kolorów (`test/room_model_test.dart`).
+- [x] **P2-15 (część)** testy Flutter: model sal i kolory (`test/room_model_test.dart`), odmiana liczebników (`test/plural_pl_test.dart`), parser SVG (`test/svg_path_test.dart`).
+- [x] **P3-1 (start)** wydzielone `lib/utils/plural_pl.dart` i `lib/utils/svg_path.dart` z testami; dalszy podział monolitu pozostaje otwarty.
 - [x] **P3-5** wspólna konfiguracja adresów serwera (`lib/app_config.dart`).
 - [x] **P3-3 (reszta)** anulowanie subskrypcji WS i `dispose` w kluczowych ekranach.
 - [x] Dodatkowo: limity długości pól logowania, czyszczenie wygasłych tokenów, kontrola wersji przed `build_and_deploy.py`, Dependabot.
