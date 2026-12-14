@@ -186,17 +186,24 @@ def update_system_settings(req: SystemSettingsUpdateRequest, admin: sqlite3.Row 
     if req.login_mode is not None:
         cursor.execute("UPDATE system_settings SET value = ? WHERE key = 'login_mode'", (req.login_mode,))
     if req.guide_password:
-        cursor.execute(
-            "UPDATE system_settings SET value = ? WHERE key = 'guide_shared_password_hash'",
-            (hash_password(req.guide_password),),
-        )
+        _rotate_shared_password(cursor, "guide", "guide_shared_password_hash", req.guide_password)
     if req.operator_password:
-        cursor.execute(
-            "UPDATE system_settings SET value = ? WHERE key = 'operator_shared_password_hash'",
-            (hash_password(req.operator_password),),
-        )
+        _rotate_shared_password(cursor, "operator", "operator_shared_password_hash", req.operator_password)
     db.commit()
     safe_details = req.model_dump(exclude_none=True, exclude={"guide_password", "operator_password"})
     log_audit(db, "user", admin["id"], "system_settings_updated", "system", "settings", safe_details)
     return {"status": "success", "settings": safe_details}
 
+
+
+def _rotate_shared_password(cursor: sqlite3.Cursor, role: str, setting_key: str, new_password: str) -> None:
+    """Zmienia wspólne hasło roli i unieważnia stare hasło w kontach utworzonych na jego podstawie."""
+    old_row = cursor.execute("SELECT value FROM system_settings WHERE key = ?", (setting_key,)).fetchone()
+    old_hash = old_row["value"] if old_row else None
+    new_hash = hash_password(new_password)
+    cursor.execute("UPDATE system_settings SET value = ? WHERE key = ?", (new_hash, setting_key))
+    if old_hash:
+        cursor.execute(
+            "UPDATE users SET password_hash = ? WHERE role = ? AND password_hash = ?",
+            (new_hash, role, old_hash),
+        )
