@@ -13,7 +13,7 @@ Dokument jest propozycją, nie zobowiązaniem: kolejność i zakres do zatwierdz
 
 ## Status wdrożenia (aktualizacja 2026-12-14)
 
-Zrealizowane na `main` (każda zmiana w osobnym commicie, CI zielone, testy backendu 162/162, testy Flutter w CI):
+Zrealizowane na `main` (każda zmiana w osobnym commicie, CI zielone, testy backendu 166/166, testy Flutter w CI):
 
 - [x] **P0-1** path traversal w fallbacku SPA + JSON 404 dla `/api/*` (`test_security_contract.py`).
 - [x] **P0-2** usunięte demo-tokeny urządzeń z seeda i firmware; hasło admina z `SERVER_ADMIN_PASSWORD` (`test_seed_credentials_contract.py`).
@@ -49,7 +49,7 @@ Zrealizowane na `main` (każda zmiana w osobnym commicie, CI zielone, testy back
 - [x] **Testy backendu (dodatkowo)** kontrakty wydarzeń, użytkowników, sal, urządzeń ESP i firmware (`test_events_contract.py`, `test_users_admin_contract.py`, `test_rooms_admin_contract.py`, `test_devices_admin_contract.py`, `test_firmware_contract.py`).
 - [x] **Naprawa** spójne rozpoznawanie układu ESP8266 (`chip=wemos`) na endpointach firmware — wykryte testem kontraktowym.
 - [x] **Testy backendu (dodatkowo)** kontrakty walidacji, wyświetlaczy, limitu sesji, heartbeat, publicznego widoku sal i przypisania operatora (`test_validation_contract.py`, `test_public_devices_contract.py`, `test_sessions_heartbeat_contract.py`, `test_public_rooms_contract.py`, `test_operator_assignment_contract.py`).
-- [x] **Naprawa** synchronizacja `users.room_id` przy zmianie operatora sali przez API admina.
+- [x] **Naprawa** synchronizacja `users.room_id` przy zmianie operatora sali, walidacja sali przy tworzeniu operatora, czyszczenie sesji/urządzeń przy usuwaniu sali — testy `test_admin_consistency_contract.py`.
 - [x] **P3-1 (start Flutter)** wydzielone `lib/utils/plural_pl.dart` i `lib/utils/svg_path.dart` z testami.
 - [x] **P3-1 (start backend)** wydzielone endpointy limitów i ustawień do `server/routes/settings.py`; `rooms.py` 512 → 339 linii (poniżej limitu).
 - [x] **P3-1 (Flutter, krok 2)** wydzielone `RoomCard`, `StatsBanner`/`ViewWithSideStats` i `MapLegend`; `room_main_screen.dart` 3335 → 2918 linii.

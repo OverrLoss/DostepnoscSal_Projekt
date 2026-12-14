@@ -4,6 +4,7 @@ Wpisy w sekcji bieżącej wersji opisują zmiany wprowadzone bez podnoszenia num
 
 ## 1.3.36 (do zatwierdzenia)
 
+- Testy: spójność administracyjna — odrzucanie operatora z nieistniejącą salą, przejmowanie sali przez nowego operatora, przenoszenie przypisania, czyszczenie sesji/urządzeń/operatora przy usuwaniu sali (`test_admin_consistency_contract.py`).
 - Naprawa: korekta przypisania nowego operatora — walidacja sali przed zapisem użytkownika, nowy operator zachowuje przypisanie (poprzedni commit czyścił je omyłkowo).
 - Naprawa: spójność przypisań operatorów — tworzenie operatora dla nieistniejącej sali odrzucane (400), nowy operator odpina poprzedniego z tej samej sali, edycja użytkownika nie zostawia dwóch operatorów na jednej sali.
 - Naprawa: usuwanie sali kończy aktywne sesje i odłącza operatorów oraz urządzenia (brak osieroconych rekordów).
