@@ -73,6 +73,16 @@ class TestRateLimitContract(unittest.TestCase):
         )
         self.assertEqual(blocked.status_code, 429, blocked.text)
 
+    def test_05_login_payload_is_length_limited(self):
+        long_password = self.client.post(
+            "/api/v1/auth/login", json={"username": "admin", "password": "x" * 500}
+        )
+        self.assertEqual(long_password.status_code, 422, long_password.text)
+        long_username = self.client.post(
+            "/api/v1/auth/login", json={"username": "u" * 100, "password": "x"}
+        )
+        self.assertEqual(long_username.status_code, 422, long_username.text)
+
     def test_04_login_limit_does_not_block_other_actions(self):
         for _ in range(10):
             self._failed_login()

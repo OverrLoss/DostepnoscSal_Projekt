@@ -370,7 +370,8 @@ def _looks_hashed(value: str) -> bool:
 
 
 def migrate_auth_tokens_to_hashes(cursor: sqlite3.Cursor, conn: sqlite3.Connection) -> int:
-    """Zamienia jawne tokeny sesji na SHA-256, zachowując aktywne zalogowania."""
+    """Zamienia jawne tokeny sesji na SHA-256 i usuwa wygasłe wpisy."""
+    expired = cursor.execute("DELETE FROM auth_tokens WHERE expires_at <= ?", (utc_now(),)).rowcount
     rows = cursor.execute("SELECT token FROM auth_tokens").fetchall()
     updated = 0
     for row in rows:
@@ -379,7 +380,10 @@ def migrate_auth_tokens_to_hashes(cursor: sqlite3.Cursor, conn: sqlite3.Connecti
             continue
         cursor.execute("UPDATE auth_tokens SET token = ? WHERE token = ?", (hash_token(value), value))
         updated += 1
-    if updated:
+    if updated or expired:
         conn.commit()
-        print(f"[DB] Zahashowano {updated} tokenów sesji.")
+        if updated:
+            print(f"[DB] Zahashowano {updated} tokenów sesji.")
+        if expired:
+            print(f"[DB] Usunięto {expired} wygasłych tokenów sesji.")
     return updated

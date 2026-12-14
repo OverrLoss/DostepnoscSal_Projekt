@@ -96,5 +96,31 @@ class TestAuthTokensContract(unittest.TestCase):
         self.assertEqual(self._me(raw).status_code, 200)
 
 
+    def test_05_expired_tokens_are_purged_on_startup(self):
+        raw = "wygasly-token-do-usuniecia"
+        expired = (datetime.now(UTC) - timedelta(days=1)).strftime("%Y-%m-%dT%H:%M:%SZ")
+        conn = get_db_direct()
+        try:
+            user_id = conn.execute("SELECT id FROM users WHERE username = 'admin'").fetchone()[0]
+            conn.execute(
+                "INSERT INTO auth_tokens (token, user_id, created_at, expires_at) VALUES (?, ?, ?, ?)",
+                (raw, user_id, datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"), expired),
+            )
+            conn.commit()
+        finally:
+            conn.close()
+
+        init_db()
+
+        conn = get_db_direct()
+        try:
+            count = conn.execute(
+                "SELECT COUNT(*) FROM auth_tokens WHERE token IN (?, ?)", (raw, hash_token(raw))
+            ).fetchone()[0]
+        finally:
+            conn.close()
+        self.assertEqual(count, 0)
+
+
 if __name__ == "__main__":
     unittest.main()

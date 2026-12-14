@@ -10,14 +10,14 @@ class DeviceClaimRequest(BaseModel):
     device_type: str | None = "kiosk"
 
 class LoginRequest(BaseModel):
-    username: str
-    password: str
+    username: str = Field(..., min_length=1, max_length=64)
+    password: str = Field(..., min_length=1, max_length=128)
 
 class RoleLoginRequest(BaseModel):
     mode: str = Field(..., pattern="^(guide|operator)$")
-    password: str
-    room_id: str | None = None
-    user_id: str | None = None
+    password: str = Field(..., min_length=1, max_length=128)
+    room_id: str | None = Field(None, max_length=64)
+    user_id: str | None = Field(None, max_length=64)
 
 class StatusChangeRequest(BaseModel):
     status: str = Field(..., pattern="^(free|occupied)$")
