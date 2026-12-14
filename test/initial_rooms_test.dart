@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:dostepnosc_sal/data/initial_rooms.dart';
-import 'package:dostepnosc_sal/utils/last_seen_format.dart';
+import 'package:pw180088/data/initial_rooms.dart';
+import 'package:pw180088/utils/last_seen_format.dart';
 
 void main() {
   group('initialRooms', () {
