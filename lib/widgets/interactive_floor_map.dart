@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import '../models/room_model.dart';
 import '../theme/app_theme.dart';
 import '../utils/room_colors.dart';
+import '../utils/svg_path.dart';
 import 'floor0_plan.dart';
 import 'floor1_plan.dart';
 
@@ -135,33 +136,6 @@ class _InteractiveFloorMapState extends State<InteractiveFloorMap> {
     return v;
   }
 
-  static final RegExp _numRe = RegExp(r'-?\d+(?:\.\d+)?');
-
-  /// Wierzchołki pogrupowane według podścieżek (M...Z), żeby edycja nie scalała dziur.
-  List<List<Offset>> _svgSubpaths(String d) {
-    return d.split('M').where((s) => s.trim().isNotEmpty).map((sub) {
-      final nums = _numRe.allMatches(sub).map((m) => double.parse(m.group(0)!)).toList();
-      final pts = <Offset>[];
-      for (var i = 0; i + 1 < nums.length; i += 2) {
-        pts.add(Offset(nums[i], nums[i + 1]));
-      }
-      return pts;
-    }).toList();
-  }
-
-  String _subpathsToPath(List<List<Offset>> subs) {
-    final b = StringBuffer();
-    for (final pts in subs) {
-      if (pts.isEmpty) continue;
-      b.write('M');
-      for (final p in pts) {
-        b.write('${p.dx.toStringAsFixed(1)} ${p.dy.toStringAsFixed(1)}L');
-      }
-      b.write('Z');
-    }
-    return b.toString().replaceAll('LZ', 'Z');
-  }
-
   Offset _canvasToSvg(Offset p) => Offset(
         p.dx / floor1Scale + floor1ViewX,
         (p.dy - floor1OffsetY) / floor1Scale + floor1ViewY,
@@ -172,11 +146,11 @@ class _InteractiveFloorMapState extends State<InteractiveFloorMap> {
     final pts = <Offset>[];
     for (final entry in svgPolygonsFor(widget.floor).entries) {
       if (entry.key == skipSvgId) continue;
-      for (final sub in _svgSubpaths(entry.value)) {
+      for (final sub in svgSubpaths(entry.value)) {
         pts.addAll(sub);
       }
     }
-    for (final sub in _svgSubpaths(widget.floor == 'Piętro' ? floor1Outline : floor0Outline)) {
+    for (final sub in svgSubpaths(widget.floor == 'Piętro' ? floor1Outline : floor0Outline)) {
       pts.addAll(sub);
     }
     return pts;
@@ -184,7 +158,7 @@ class _InteractiveFloorMapState extends State<InteractiveFloorMap> {
 
   void _onVertexPanUpdate(Room room, String basePath, int sub, int index, DragUpdateDetails details) {
     final key = _roomKey(room);
-    final subs = _draftPaths[key] ??= _svgSubpaths(basePath);
+    final subs = _draftPaths[key] ??= svgSubpaths(basePath);
     if (sub >= subs.length || index >= subs[sub].length) return;
     final verts = subs[sub];
     final fit = _activeFitScale <= 0 ? 1.0 : _activeFitScale;
@@ -219,7 +193,7 @@ class _InteractiveFloorMapState extends State<InteractiveFloorMap> {
         _dragOrigins.clear();
       });
     }
-    final saved = await save(room, _subpathsToPath(verts));
+    final saved = await save(room, subpathsToPath(verts));
     if (!saved && mounted) setState(() => _draftPaths.remove(key));
   }
 
@@ -870,8 +844,8 @@ class _InteractiveFloorMapState extends State<InteractiveFloorMap> {
     final color = roomStatusColor(room);
     final duration = room.isAvailable ? '' : room.durationFormatted;
     final editing = _isEditMode && _selectedKey == key && widget.onRoomPathChanged != null;
-    final subs = editing ? (_draftPaths[key] ??= _svgSubpaths(pathD)) : <List<Offset>>[];
-    final editPath = editing ? floor1Path(_subpathsToPath(subs)) : path;
+    final subs = editing ? (_draftPaths[key] ??= svgSubpaths(pathD)) : <List<Offset>>[];
+    final editPath = editing ? floor1Path(subpathsToPath(subs)) : path;
     return Positioned.fill(
       child: Stack(
         children: [
