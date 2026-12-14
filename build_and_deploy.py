@@ -211,13 +211,32 @@ def package_web(version_name, version_code):
     print(f"[build] SPA asset: {dest}")
 
 
+def check_versions_consistency() -> bool:
+    """Uruchamia scripts/check_versions.py; wydanie przy rozjeździe wersji jest blokowane."""
+    script = os.path.join(PROJECT_ROOT, "scripts", "check_versions.py")
+    if not os.path.exists(script):
+        print("[build] OSTRZEŻENIE: brak scripts/check_versions.py — pomijam kontrolę wersji")
+        return True
+    result = subprocess.run([sys.executable, script], cwd=PROJECT_ROOT, check=False)
+    if result.returncode != 0:
+        print("[build] BŁĄD: niespójne wersje w repozytorium — popraw je przed wydaniem.")
+        return False
+    return True
+
+
 def main():
     parser = argparse.ArgumentParser(description="Build & Deploy Dostępność Sal")
     parser.add_argument("--web-only",    action="store_true", help="Tylko Flutter Web")
     parser.add_argument("--apk-only",    action="store_true", help="Tylko APK Android")
     parser.add_argument("--skip-build",  action="store_true", help="Pomiń flutter build (tylko deploy)")
     parser.add_argument("--release-notes", default=None, help="Notatki do aktualizacji")
+    parser.add_argument("--check-versions-only", action="store_true", help="Tylko kontrola spójności wersji")
     args = parser.parse_args()
+
+    if args.check_versions_only:
+        sys.exit(0 if check_versions_consistency() else 1)
+    if not check_versions_consistency():
+        sys.exit(1)
 
     build_web = not args.apk_only
     build_apk = not args.web_only
