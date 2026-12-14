@@ -10,6 +10,7 @@ import 'discovery/network_discovery.dart';
 import 'app_reload.dart';
 import 'realtime_ws.dart';
 import 'admin_api.dart';
+import 'devices_api.dart';
 import 'rooms_api.dart';
 import 'guide_api.dart';
 import 'sync_http.dart';
@@ -335,6 +336,14 @@ class RoomSyncService {
     touchSync: () => _lastSyncTime = DateTime.now(),
     isAdmin: () => isAdmin,
     isLoggedIn: () => isLoggedIn,
+  );
+
+  late final DevicesApi _devicesApi = DevicesApi(
+    buildUri: buildUri,
+    headers: _headers,
+    setError: (message) => _lastErrorMessage = message,
+    isAdmin: () => isAdmin,
+    pairCodePattern: pairCodePattern,
   );
 
   void _updateStatus(SyncConnectionState state) {
@@ -773,39 +782,10 @@ class RoomSyncService {
 
   Future<bool> deleteRemoteRoom(String roomId) => _roomsApi.deleteRemoteRoom(roomId);
 
-  Future<List<Map<String, dynamic>>> getDevices() async {
-    if (!isAdmin) return [];
-    try {
-      final uri = _buildUri('/api/v1/admin/devices');
-      final res = await http.get(uri, headers: _headers()).timeout(const Duration(seconds: 4));
-      if (res.statusCode == 200) {
-        final list = json.decode(utf8.decode(res.bodyBytes)) as List<dynamic>;
-        return list.map((e) => Map<String, dynamic>.from(e as Map)).toList();
-      }
-    } catch (e) {
-      debugPrint('[SyncService] getDevices error: $e');
-    }
-    return [];
-  }
+  Future<List<Map<String, dynamic>>> getDevices() => _devicesApi.getDevices();
 
-  Future<Map<String, dynamic>?> registerDevice(String name, String roomId, {String deviceType = 'controller'}) async {
-    if (!isAdmin) return null;
-    try {
-      final uri = _buildUri('/api/v1/admin/devices');
-      final res = await http
-          .post(
-            uri,
-            headers: _headers(),
-            body: json.encode({'name': name, 'room_id': roomId, 'device_type': deviceType}),
-          )
-          .timeout(const Duration(seconds: 5));
-
-      if (res.statusCode == 201 || res.statusCode == 200) {
-        return json.decode(utf8.decode(res.bodyBytes)) as Map<String, dynamic>;
-      }
-    } catch (_) {}
-    return null;
-  }
+  Future<Map<String, dynamic>?> registerDevice(String name, String roomId, {String deviceType = 'controller'}) =>
+      _devicesApi.registerDevice(name, roomId, deviceType: deviceType);
 
   Future<Map<String, dynamic>?> updateDevice(
     String deviceId, {
@@ -813,169 +793,35 @@ class RoomSyncService {
     String? roomId,
     bool? isActive,
     String? deviceType,
-  }) async {
-    if (!isAdmin) return null;
-    try {
-      final uri = _buildUri('/api/v1/admin/devices/$deviceId');
-      final body = <String, dynamic>{};
-      if (name != null) body['name'] = name;
-      if (roomId != null) body['room_id'] = roomId;
-      if (isActive != null) body['is_active'] = isActive;
-      if (deviceType != null) body['device_type'] = deviceType;
+  }) =>
+      _devicesApi.updateDevice(
+        deviceId,
+        name: name,
+        roomId: roomId,
+        isActive: isActive,
+        deviceType: deviceType,
+      );
 
-      final res = await http
-          .patch(
-            uri,
-            headers: _headers(),
-            body: json.encode(body),
-          )
-          .timeout(const Duration(seconds: 5));
+  Future<bool> deleteDevice(String deviceId) => _devicesApi.deleteDevice(deviceId);
 
-      if (res.statusCode == 200) {
-        return json.decode(utf8.decode(res.bodyBytes)) as Map<String, dynamic>;
-      }
-    } catch (_) {}
-    return null;
-  }
+  Future<Map<String, dynamic>?> resolveDevice(String code) => _devicesApi.resolveDevice(code);
 
-  Future<bool> deleteDevice(String deviceId) async {
-    if (!isAdmin) return false;
-    try {
-      final uri = _buildUri('/api/v1/admin/devices/$deviceId');
-      final res = await http.delete(uri, headers: _headers()).timeout(const Duration(seconds: 5));
-      return res.statusCode == 200;
-    } catch (_) {}
-    return false;
-  }
+  Future<Map<String, dynamic>?> getDevice(String deviceId) => _devicesApi.getDevice(deviceId);
 
-  /// Identyfikuje urządzenie po krótkim kodzie (tylko administrator).
-  Future<Map<String, dynamic>?> resolveDevice(String code) async {
-    if (!isAdmin) return null;
-    final normalized = code.trim().toUpperCase();
-    if (!pairCodePattern.hasMatch(normalized)) {
-      _lastErrorMessage = 'Kod musi mieć 6 znaków (cyfry 2-9 i litery bez I/O).';
-      return null;
-    }
-    try {
-      final uri = _buildUri('/api/v1/admin/devices/resolve');
-      final res = await http
-          .post(uri, headers: _headers(), body: json.encode({'code': normalized}))
-          .timeout(const Duration(seconds: 5));
-      if (res.statusCode == 200) {
-        return json.decode(utf8.decode(res.bodyBytes)) as Map<String, dynamic>;
-      }
-      final err = json.decode(utf8.decode(res.bodyBytes));
-      _lastErrorMessage = err['error']?['message'] ?? 'Nie znaleziono urządzenia (${res.statusCode})';
-    } catch (e) {
-      _lastErrorMessage = 'Błąd połączenia: $e';
-    }
-    return null;
-  }
+  Future<List<Map<String, dynamic>>> getDeviceAudit(String deviceId) => _devicesApi.getDeviceAudit(deviceId);
 
-  Future<Map<String, dynamic>?> getDevice(String deviceId) async {
-    if (!isAdmin) return null;
-    try {
-      final uri = _buildUri('/api/v1/admin/devices/$deviceId');
-      final res = await http.get(uri, headers: _headers()).timeout(const Duration(seconds: 5));
-      if (res.statusCode == 200) {
-        return json.decode(utf8.decode(res.bodyBytes)) as Map<String, dynamic>;
-      }
-    } catch (_) {}
-    return null;
-  }
+  Future<String?> rotateDeviceToken(String deviceId) => _devicesApi.rotateDeviceToken(deviceId);
 
-  Future<List<Map<String, dynamic>>> getDeviceAudit(String deviceId) async {
-    if (!isAdmin) return [];
-    try {
-      final uri = _buildUri('/api/v1/admin/devices/$deviceId/audit');
-      final res = await http.get(uri, headers: _headers()).timeout(const Duration(seconds: 5));
-      if (res.statusCode == 200) {
-        final list = json.decode(utf8.decode(res.bodyBytes)) as List<dynamic>;
-        return list.map((e) => Map<String, dynamic>.from(e as Map)).toList();
-      }
-    } catch (_) {}
-    return [];
-  }
+  Future<String?> rotateDevicePairCode(String deviceId) => _devicesApi.rotateDevicePairCode(deviceId);
 
-  /// Zwraca nowy token urządzenia — tylko raz, do wpisania w firmware.
-  Future<String?> rotateDeviceToken(String deviceId) async {
-    if (!isAdmin) return null;
-    try {
-      final uri = _buildUri('/api/v1/admin/devices/$deviceId/rotate-token');
-      final res = await http.post(uri, headers: _headers()).timeout(const Duration(seconds: 5));
-      if (res.statusCode == 200) {
-        final data = json.decode(utf8.decode(res.bodyBytes)) as Map<String, dynamic>;
-        return data['token']?.toString();
-      }
-    } catch (_) {}
-    return null;
-  }
+  Future<List<Map<String, dynamic>>> getPairingDevices() => _devicesApi.getPairingDevices();
 
-  /// Zwraca nowy krótki kod urządzenia — tylko raz.
-  Future<String?> rotateDevicePairCode(String deviceId) async {
-    if (!isAdmin) return null;
-    try {
-      final uri = _buildUri('/api/v1/admin/devices/$deviceId/rotate-pair-code');
-      final res = await http.post(uri, headers: _headers()).timeout(const Duration(seconds: 5));
-      if (res.statusCode == 200) {
-        final data = json.decode(utf8.decode(res.bodyBytes)) as Map<String, dynamic>;
-        return data['pair_code']?.toString();
-      }
-    } catch (_) {}
-    return null;
-  }
+  Future<bool> assignDeviceToRoom(String deviceId, {int? roomId, String? roomNumber}) =>
+      _devicesApi.assignDeviceToRoom(deviceId, roomId: roomId, roomNumber: roomNumber);
 
-  // Compatibility helpers
-  Future<List<Map<String, dynamic>>> getPairingDevices() async {
-    final devices = await getDevices();
-    // Automatycznie zarejestrowane TV/kioski nie są sterownikami czekającymi
-    // na przypisanie sali — nie mogą pojawiać się jako „ESP w trybie parowania".
-    return devices.where((d) {
-      final type = d['device_type']?.toString() ?? 'controller';
-      final roomId = d['room_id']?.toString() ?? '';
-      return type == 'controller' && roomId.isEmpty;
-    }).toList();
-  }
+  Future<Room?> updateRemoteRoom(Room room) => _devicesApi.updateRemoteRoom(room);
 
-  Future<bool> assignDeviceToRoom(String deviceId, {int? roomId, String? roomNumber}) async {
-    final targetRoom = roomNumber ?? roomId?.toString() ?? '';
-    // If device exists, update its room assignment
-    final updated = await updateDevice(deviceId, roomId: targetRoom);
-    if (updated != null) return true;
-    final dev = await registerDevice(deviceId, targetRoom);
-    return dev != null;
-  }
-
-  Future<bool> resetRemoteRooms() async {
-    return true;
-  }
-
-  Future<Room?> updateRemoteRoom(Room room) async {
-    if (!isAdmin) return room;
-    try {
-      final uri = _buildUri('/api/v1/admin/rooms/${room.number}');
-      final res = await http
-          .patch(
-            uri,
-            headers: _headers(),
-            body: json.encode({
-              'name': room.name,
-              'floor': room.floor,
-              'category': room.category,
-              'description': room.description,
-              'capacity': room.capacity,
-              'svg_id': room.svgId ?? '',
-            }),
-          )
-          .timeout(const Duration(seconds: 5));
-      if (res.statusCode == 200) return room;
-    } catch (_) {}
-    return null;
-  }
-
-  Future<bool> setRemoteFloorAvailability(String floor, bool isAvailable) async {
-    return true;
-  }
+  Future<bool> resetRemoteRooms() => _devicesApi.resetRemoteRooms();
 
   // --- LIVE POLLING ---
 
