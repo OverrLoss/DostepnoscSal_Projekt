@@ -4,6 +4,7 @@ Wpisy w sekcji bieżącej wersji opisują zmiany wprowadzone bez podnoszenia num
 
 ## 1.3.36 (do zatwierdzenia)
 
+- Testy: spójność przypisania operatora sali — synchronizacja `users.room_id`, odbieranie uprawnień poprzedniemu operatorowi, czyszczenie przypisania, odrzucanie nieistniejącej roli (`test_operator_assignment_contract.py`).
 - Naprawa: zmiana operatora sali przez `PATCH /api/v1/admin/rooms/{id}` synchronizuje `users.room_id` — poprzedni operator traci przypisanie i uprawnienia, nowy je otrzymuje; nieistniejący/wrong-role operator jest odrzucany.
 - Dokumentacja: aktualizacja `AGENTS.md` (nagłówek wersji w `room_app_bar.dart`, uprawnienia operatora, skrypty kontrolne) i `DEVELOPER_GUIDE.md` (pełny zakres CI).
 - Testy: kontrakt publicznego widoku sal — brak pól wewnętrznych, filtry pięter (Parter z garażem), szczegóły, aktywna sesja w podglądzie, widoczność sal dla ról (`test_public_rooms_contract.py`).
