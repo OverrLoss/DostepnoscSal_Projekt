@@ -13,6 +13,7 @@ import 'admin_device_dashboard_screen.dart';
 import 'guide_screen.dart';
 import 'tv_dashboard_screen.dart';
 import '../theme/app_theme.dart';
+import '../utils/apk_download.dart';
 import '../widgets/auth_dialog.dart';
 import '../widgets/floor_map_views.dart';
 import '../widgets/guide_events_dialog.dart';
