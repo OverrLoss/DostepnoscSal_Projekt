@@ -39,12 +39,20 @@ Uri buildApiUri({
   String? currentScheme,
   String fallbackUrl = '',
 }) {
+  // Uri.base.origin rzuca wyjątkiem poza http(s) (np. w testach na file://),
+  // więc sięgamy po niego tylko na Webie i tylko gdy nie podano wartości.
+  var origin = currentOrigin ?? '';
+  var scheme = currentScheme ?? '';
+  if (isWeb) {
+    origin = currentOrigin ?? Uri.base.origin;
+    scheme = currentScheme ?? Uri.base.scheme;
+  }
   final resolvedBase = resolveApiBaseUrl(
     configuredUrl: baseUrl,
     fallbackUrl: fallbackUrl,
     isWeb: isWeb,
-    currentOrigin: currentOrigin ?? Uri.base.origin,
-    currentScheme: currentScheme ?? Uri.base.scheme,
+    currentOrigin: origin,
+    currentScheme: scheme,
   );
   final cleanPath = path.startsWith('/') ? path : '/$path';
   final parsed = Uri.parse('$resolvedBase$cleanPath');
