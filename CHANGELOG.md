@@ -4,6 +4,7 @@ Wpisy w sekcji bieżącej wersji opisują zmiany wprowadzone bez podnoszenia num
 
 ## 1.3.36 (do zatwierdzenia)
 
+- Refaktor Fluttera: kafelek sterownika ESP w `lib/widgets/esp_device_tile.dart` — `esp_devices_dialog.dart` z 704 do 509 linii.
 - Refaktor Fluttera: dane początkowe sal w `lib/data/initial_rooms.dart` — `room_database_helper.dart` z 904 do 747 linii.
 - Dokumentacja: aktualizacja statusu po wydzieleniu dialogów sterowników ESP.
 - Refaktor Fluttera: dialogi rejestracji sterownika i tokenu w `lib/widgets/esp_device_dialogs.dart` — `esp_devices_dialog.dart` z 920 do 704 linii.
