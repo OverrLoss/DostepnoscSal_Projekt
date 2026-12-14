@@ -4,6 +4,7 @@ Wpisy w sekcji bieżącej wersji opisują zmiany wprowadzone bez podnoszenia num
 
 ## 1.3.36 (do zatwierdzenia)
 
+- Dokumentacja: `TEST_PLAN.md` — health 200/503, nagłówki bezpieczeństwa i cache, ochrona ścieżek SPA, limity żądań i walidacja użytkowników; aktualne polecenia testów i kontroli CI.
 - Dokumentacja: `API_REFERENCE.md` — health 200/503 `degraded`, walidacja użytkowników, limity żądań (`429 RATE_LIMITED`), nagłówki bezpieczeństwa i polityka cache SPA.
 - Dokumentacja: aktualizacja statusu po testach urządzeń ESP (131 testów backendu).
 - Testy: kontrakt zarządzania urządzeniami ESP — rejestracja, lista, rozwiązywanie kodu parowania, audyt, rotacja tokenu/kodu, edycja i usuwanie, 403 dla operatora (`test_devices_admin_contract.py`).

@@ -7,7 +7,7 @@ Dokument przeznaczony dla osoby wykonującej testy przed wydaniem nowej wersji. 
 - [ ] Odnotuj wersję aplikacji z ekranu głównego i z `pubspec.yaml` (`1.3.35+40`), wersje firmware (CYD `1.3.9`, ESP8266 `1.3.11`) oraz numer tagu Git.
 - [ ] Uruchom backend poleceniem `python server/sync_server.py` i potwierdź dostęp do `http://localhost:8081/docs` oraz `http://localhost:8081/`.
 - [ ] Przygotuj konta: `admin`, operator z przypisaną salą i dostęp do widoku gościa (przeglądarka bez tokenu).
-- [ ] Zrób kopię bazy przed testami mutującymi. `python -m unittest server.tests.test_contract` sam używa tymczasowej bazy; nie uruchamiaj testów mutujących na bazie produkcyjnej.
+- [ ] Zrób kopię bazy przed testami mutującymi. Pełny zestaw testów uruchamia się przez `DB_PATH=/tmp/test.db python -m unittest discover -s server/tests -p "test_*.py"` na tymczasowej bazie; nie uruchamiaj testów mutujących na bazie produkcyjnej.
 - [ ] Przygotuj co najmniej dwa klientów jednocześnie (na przykład dwie karty przeglądarki albo przeglądarka i telefon), aby sprawdzić aktualizacje na żywo.
 - [ ] Narzędzia pomocnicze: przeglądarka z konsolą, telefon z APK, opcjonalnie `curl` lub `Invoke-RestMethod` do wywołań API.
 
@@ -19,12 +19,15 @@ Wyniki wpisuj w tabelę na końcu pliku albo w osobny arkusz: identyfikator scen
 
 | ID | Scenariusz | Oczekiwany wynik |
 |---|---|---|
-| INF-01 | `GET /api/v1/health`, `/api/health`, `/api/server-info`, `/api/service-info` | Status `ok`, poprawny `lanUrl`, `contract_version: 0.1`, czas pracy i rozmiar bazy. Pamiętaj, że `traffic_metrics` są wartościami stałymi |
+| INF-01 | `GET /api/v1/health`, `/api/health`, `/api/server-info`, `/api/service-info` | `200` ze `status: ok` i `database: {ok: true}`, poprawny `lanUrl`, `contract_version: 0.1`, czas pracy i rozmiar bazy. `traffic_metrics` to rzeczywiste liczniki (rosną wraz z ruchem). Przy niedostępnej bazie health zwraca `503` i `status: degraded` |
 | INF-02 | Otwórz `/docs` i `/api/v1/openapi.json` | Swagger i schemat zawierają grupy Public, Auth, Rooms, Limits, Admin, Devices, System, Firmware |
 | INF-03 | Otwórz adres główny serwera | Ładuje się SPA z `build/web/`. Jeśli katalogu brak, widoczny jest komunikat informacyjny zamiast strony |
 | INF-04 | Wyślij `DISCOVER_ROOM_SERVER` na `255.255.255.255:8082` z innego urządzenia w LAN | Odpowiedź `ROOM_SERVER_ANNOUNCEMENT` z poprawnym `lanUrl`. Upewnij się, że serwer został uruchomiony jako skrypt, nie tylko zaimportowany |
 | INF-05 | Otwórz `https://sale.pwojtaszek.5g.in` | Aplikacja działa przez tunel Cloudflare, bez błędów mixed content i certyfikatu |
 | INF-06 | Zrestartuj serwer w trakcie otwartej aplikacji | Klient WS łączy się ponownie z opóźnieniem 3 s do 60 s, dane wracają bez odświeżania strony |
+| INF-07 | Sprawdź nagłówki odpowiedzi (`curl -I`) dla `/` i `/api/v1/health` | `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, `Permissions-Policy`; po HTTPS także `Strict-Transport-Security` |
+| INF-08 | Sprawdź cache wersjonowanych zasobów SPA oraz `index.html` | Zasoby wersjonowane: `Cache-Control: public, max-age=31536000, immutable`; `index.html`/`flutter_bootstrap.js`: `no-cache, no-store, must-revalidate` |
+| INF-09 | Wywołaj `GET /../etc/passwd` oraz nieznany `/api/nie-ma-takiego` | Próba wyjścia poza katalog SPA odrzucona; nieznane `/api/*` zwraca JSON `404`, nie HTML |
 
 ---
 
@@ -40,6 +43,8 @@ Wyniki wpisuj w tabelę na końcu pliku albo w osobny arkusz: identyfikator scen
 | AUTH-06 | Gość próbuje zmienić status sali | `403 FORBIDDEN` z kodem błędu w envelope `error` |
 | AUTH-07 | Operator próbuje zmienić status innej sali | `403 FORBIDDEN` |
 | AUTH-08 | Operator zmienia status swojej sali | Zmiana zapisana, widoczna u admina i gościa |
+| AUTH-09 | Wykonaj 11 nieudanych logowań `POST /api/v1/auth/login` z jednego IP | Po 10. próbie `429 RATE_LIMITED` z `details.retry_after_seconds`; udane logowanie zeruje licznik |
+| AUTH-10 | Jako admin utwórz użytkownika z hasłem krótszym niż 8 znaków (`POST /api/v1/admin/users`) | `422` walidacji; poprawny login 3–64 znaki, rola tylko `admin`/`operator`/`guide` |
 
 ---
 
@@ -197,7 +202,7 @@ Kod to 6 znaków (cyfry `2-9` i litery `A-Z` bez `I`/`O`), stabilny do momentu r
 | QR-11 | W zakładce Przypisanie zmień salę i typ urządzenia (`controller`/`kiosk`/`display`) | Przypisanie i typ zapisane, dashboard odświeżony |
 | QR-12 | W zakładce Token i operator wygeneruj nowy token i nowy kod | Wartości pokazane jednorazowo; stare przestają działać; audyt zawiera rotacje |
 | QR-13 | W zakładce Audyt sprawdź historię urządzenia | Wpisy `device_registered`, `device_resolved`, `device_updated`, rotacje — bez surowych tokenów i kodów |
-| QR-14 | Uruchom `python -m py_compile server/sync_server.py server/core/*.py server/db/*.py server/routes/*.py build_and_deploy.py` oraz `python -m unittest server.tests.*` na tymczasowej bazie przez `DB_PATH` | Brak błędów składni; testy nie modyfikują `server/rooms_backend.db` |
+| QR-14 | Uruchom `python -m py_compile server/sync_server.py server/core/*.py server/db/*.py server/routes/*.py build_and_deploy.py`, `python -m unittest discover -s server/tests -p "test_*.py"` na tymczasowej bazie przez `DB_PATH` oraz `python scripts/check_versions.py` i `python scripts/check_file_lengths.py` | Brak błędów składni, 131 testów na zielono; testy nie modyfikują `server/rooms_backend.db` |
 | QR-15 | Wywołaj `POST /api/v1/public/devices/claim` dwukrotnie z tym samym `client_id`, a potem rotuj kod w terminalu i odczytaj `GET /public/devices/{client_id}/code` | Ponowny claim zwraca ten sam kod; po rotacji endpoint zwraca nowy kod, a TV odświeża go w ciągu 30 s |
 
 ---
