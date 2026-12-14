@@ -42,3 +42,33 @@ Future<void> downloadApkFile(BuildContext context) async {
     ),
   );
 }
+
+/// Otwiera pobranie buildu iOS (symulatora) z najnowszego Release.
+Future<void> downloadIosFile(BuildContext context) async {
+  const iosUrl = AppConfig.iosUrl;
+  try {
+    final launched = await launchUrl(Uri.parse(iosUrl), mode: LaunchMode.externalApplication);
+    if (!launched) debugPrint('iOS download launch returned false');
+  } catch (e) {
+    debugPrint('Error launching iOS download: $e');
+  }
+  if (!context.mounted) return;
+  ScaffoldMessenger.of(context).showSnackBar(
+    const SnackBar(
+      content: Row(
+        children: [
+          Icon(Icons.download_done, color: AppColors.success, size: 20),
+          SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              'Pobrano build symulatora iOS. Jest przeznaczony do Xcode, nie do instalacji na telefonie.',
+              style: TextStyle(fontWeight: FontWeight.bold),
+            ),
+          ),
+        ],
+      ),
+      backgroundColor: Color(0xFF141414),
+      duration: Duration(seconds: 4),
+    ),
+  );
+}

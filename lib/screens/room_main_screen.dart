@@ -569,6 +569,7 @@ class _RoomMainScreenState extends State<RoomMainScreen> {
       );
 
   Future<void> _downloadApk() => downloadApkFile(context);
+  Future<void> _downloadIos() => downloadIosFile(context);
 
   Future<void> _showAuthDialog({String? preselectedRoom}) async {
     await showAuthDialog(
@@ -597,6 +598,7 @@ class _RoomMainScreenState extends State<RoomMainScreen> {
         onShowSyncSettings: _showSyncSettingsDialog,
         onShowGuideEvents: _showGuideEventsDialog,
         onDownloadApk: _downloadApk,
+        onDownloadIos: _downloadIos,
         onResetDefaultRooms: _resetDefaultRooms,
         onSetAllFloorAvailability: _setAllFloorAvailability,
         onOpenTv: _openTvDashboard,

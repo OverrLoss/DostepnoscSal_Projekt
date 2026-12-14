@@ -87,6 +87,7 @@ def main() -> int:
         search(r'versionCode \(np\. [0-9]+\): "\).strip\(\) or "([0-9]+)"', "server/deploy_apk.py"),
         str(version_code),
     )
+    expect("lib/app_config.dart wersja assetu iOS", search(r'DostepnoscSal_iOS_Simulator_v([0-9.]+)\.zip', "lib/app_config.dart"), version_name)
 
     cyd_version = search(r'CYD_FIRMWARE_VERSION\s*=\s*"([^"]+)"', "esp32_cyd/esp32_cyd.ino")
     esp_version = search(r'ESP8266_FIRMWARE_VERSION\s*=\s*"([^"]+)"', "esp8266_d1mini/esp8266_d1mini.ino")

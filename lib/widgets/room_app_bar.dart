@@ -18,6 +18,7 @@ class RoomAppBar extends StatelessWidget implements PreferredSizeWidget {
     required this.onShowSyncSettings,
     required this.onShowGuideEvents,
     required this.onDownloadApk,
+    required this.onDownloadIos,
     required this.onResetDefaultRooms,
     required this.onSetAllFloorAvailability,
     required this.onOpenTv,
@@ -31,6 +32,7 @@ class RoomAppBar extends StatelessWidget implements PreferredSizeWidget {
   final VoidCallback onShowSyncSettings;
   final VoidCallback onShowGuideEvents;
   final VoidCallback onDownloadApk;
+  final VoidCallback onDownloadIos;
   final VoidCallback onResetDefaultRooms;
   final void Function(bool isAvailable) onSetAllFloorAvailability;
   final VoidCallback onOpenTv;
@@ -203,6 +205,8 @@ class RoomAppBar extends StatelessWidget implements PreferredSizeWidget {
               AppUpdateService.instance.checkForUpdate(context, showUpToDate: true);
             } else if (val == 'download') {
               onDownloadApk();
+            } else if (val == 'download_ios') {
+              onDownloadIos();
             } else if (val == 'diagnostics') {
               DiagnosticsDialog.show(context);
             } else if (val == 'guide_events') {
@@ -289,6 +293,17 @@ class RoomAppBar extends StatelessWidget implements PreferredSizeWidget {
                     Icon(Icons.android, color: AppColors.success, size: 18),
                     SizedBox(width: 10),
                     Text('Pobierz aplikację na Androida (.apk)', style: TextStyle(color: Colors.white)),
+                  ],
+                ),
+              ),
+            if (kIsWeb)
+              const PopupMenuItem(
+                value: 'download_ios',
+                child: Row(
+                  children: [
+                    Icon(Icons.apple, color: AppColors.success, size: 18),
+                    SizedBox(width: 10),
+                    Text('Pobierz aplikację na iOS', style: TextStyle(color: Colors.white)),
                   ],
                 ),
               ),
