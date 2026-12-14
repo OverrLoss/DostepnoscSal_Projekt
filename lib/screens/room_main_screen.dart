@@ -19,6 +19,7 @@ import 'admin_device_dashboard_screen.dart';
 import 'guide_screen.dart';
 import 'tv_dashboard_screen.dart';
 import '../theme/app_theme.dart';
+import '../utils/plural_pl.dart';
 import '../utils/room_colors.dart';
 import '../services/occupant_nick.dart';
 
@@ -2529,14 +2530,6 @@ class _RoomMainScreenState extends State<RoomMainScreen> {
   }
 
   /// Polska odmiana liczebnika: 1 sala, 2–4 sale, 5+ sal (z wyjątkiem 12–14).
-  String _plural(int n, String one, String few, String many) {
-    if (n == 1) return one;
-    final m10 = n % 10;
-    final m100 = n % 100;
-    if (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) return few;
-    return many;
-  }
-
   /// Na szerokich ekranach pasek wolnych/zajętych sal idzie na lewą stronę,
   /// żeby mapa zajmowała więcej miejsca i nie było pustych pasów nad/pod nią.
   Widget _buildViewWithSideStats(Widget view) {
@@ -2597,7 +2590,7 @@ class _RoomMainScreenState extends State<RoomMainScreen> {
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  '${_plural(free, 'wolna sala', 'wolne sale', 'wolnych sal')} z $total',
+                  '${pluralPl(free, 'wolna sala', 'wolne sale', 'wolnych sal')} z $total',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(color: AppColors.textSecondary, fontSize: 14),
@@ -2605,7 +2598,7 @@ class _RoomMainScreenState extends State<RoomMainScreen> {
               ),
               Flexible(
                 child: Text(
-                  '$occupied ${_plural(occupied, 'zajęta', 'zajęte', 'zajętych')}',
+                  '$occupied ${pluralPl(occupied, 'zajęta', 'zajęte', 'zajętych')}',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
