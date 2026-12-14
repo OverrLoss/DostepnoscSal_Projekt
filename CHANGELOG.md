@@ -4,6 +4,7 @@ Wpisy w sekcji bieżącej wersji opisują zmiany wprowadzone bez podnoszenia num
 
 ## 1.3.36 (do zatwierdzenia)
 
+- Testy: kontrakt publicznej rejestracji wyświetlaczy — idempotentny claim, walidacja, kod publiczny po rotacji, rozwiązywanie kodu, ponowny claim po usunięciu (`test_public_devices_contract.py`).
 - Testy: walidacja danych wejściowych — limity sal, urządzeń, wydarzeń, przydziału oprowadzających, kolejności sal i haseł ustawień (`test_validation_contract.py`).
 - Bezpieczeństwo: limity długości i zakresów pól we wszystkich żądaniach administracyjnych — sale (nazwa/opis/pojemność/pozycja), urządzenia, wydarzenia, przydział oprowadzających, kolejność sal, hasła ustawień.
 - Dokumentacja: aktualizacja statusu po naprawie i testach firmware (136 testów backendu).
