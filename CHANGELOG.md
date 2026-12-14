@@ -4,6 +4,7 @@ Wpisy w sekcji bieżącej wersji opisują zmiany wprowadzone bez podnoszenia num
 
 ## 1.3.36 (do zatwierdzenia)
 
+- Testy: walidacja danych wejściowych — limity sal, urządzeń, wydarzeń, przydziału oprowadzających, kolejności sal i haseł ustawień (`test_validation_contract.py`).
 - Bezpieczeństwo: limity długości i zakresów pól we wszystkich żądaniach administracyjnych — sale (nazwa/opis/pojemność/pozycja), urządzenia, wydarzenia, przydział oprowadzających, kolejność sal, hasła ustawień.
 - Dokumentacja: aktualizacja statusu po naprawie i testach firmware (136 testów backendu).
 - Testy: kontrakt firmware — wersje ESP32/ESP8266 i aliasy, `firmware_url`, cache-control, 404 przy braku binarki, pobranie pliku z licznikiem metryk (`test_firmware_contract.py`).
