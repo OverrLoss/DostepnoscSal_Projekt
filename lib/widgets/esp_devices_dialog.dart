@@ -6,6 +6,7 @@ import '../services/room_sync_service.dart';
 import '../theme/app_theme.dart';
 import 'esp_device_dialogs.dart';
 import 'esp_device_tile.dart';
+import 'esp_guide_card.dart';
 
 class EspDevicesDialog extends StatefulWidget {
   const EspDevicesDialog({super.key});
@@ -29,7 +30,6 @@ class _EspDevicesDialogState extends State<EspDevicesDialog> {
   Timer? _refreshTimer;
 
   String _filterType = 'all'; // 'all', 'esp32', 'esp8266'
-  int _guideTabIndex = 0; // 0 = ESP32 CYD, 1 = ESP8266 Wemos
 
   // Selected room for pairing
   final Map<String, String> _selectedRoomForDevice = {};
@@ -429,70 +429,7 @@ class _EspDevicesDialogState extends State<EspDevicesDialog> {
 
                         const SizedBox(height: 16),
 
-                        // Hardware Guide Card with Tabs (ESP32 CYD & ESP8266)
-                        Container(
-                          padding: const EdgeInsets.all(14),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFF000000),
-                            borderRadius: BorderRadius.circular(6),
-                            border: Border.all(color: Colors.white10),
-                          ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                children: [
-                                  ChoiceChip(
-                                    avatar: const Icon(Icons.smart_display, size: 14, color: AppColors.cyan),
-                                    label: const Text('Instrukcja ESP32 CYD', style: TextStyle(fontSize: 11)),
-                                    selected: _guideTabIndex == 0,
-                                    selectedColor: Colors.cyan.withValues(alpha: 0.25),
-                                    onSelected: (s) => setState(() => _guideTabIndex = 0),
-                                  ),
-                                  const SizedBox(width: 8),
-                                  ChoiceChip(
-                                    avatar: const Icon(Icons.developer_board, size: 14, color: AppColors.warning),
-                                    label: const Text('Instrukcja ESP8266 Wemos', style: TextStyle(fontSize: 11)),
-                                    selected: _guideTabIndex == 1,
-                                    selectedColor: Colors.orange.withValues(alpha: 0.25),
-                                    onSelected: (s) => setState(() => _guideTabIndex = 1),
-                                  ),
-                                ],
-                              ),
-                              const SizedBox(height: 10),
-                              if (_guideTabIndex == 0) ...[
-                                const Text(
-                                  '📱 ESP32 CYD (Cheap Yellow Display 2.8" TFT Touch):',
-                                  style: TextStyle(color: AppColors.cyan, fontWeight: FontWeight.bold, fontSize: 12),
-                                ),
-                                const SizedBox(height: 4),
-                                const Text(
-                                  '• Firmware: v1.3.8 z zegarem serwerowym, Auto-OTA i odświeżaniem minutowym (bez migotania ekranu)\n'
-                                  '• Wyświetlacz: SPI TFT LCD 320x240 + Dotyk XPT2046 + Dioda RGB (RGB LED)\n'
-                                  '• Pamięć: NVS + MicroSD (zapisywane sieci Wi-Fi i konfiguracja sal)\n'
-                                  '• Zmiana statusu: 1 dotknięcie dużego przycisku ZAJMIJ / ZWOLNIJ\n'
-                                  '• Wybór limitu: dotknięcie kafelka 15m / 30m / 45m / 60m\n'
-                                  '• Domyślny token sprzętowy: "dev_token_sala104" (lub wygenerowany powyżej)',
-                                  style: TextStyle(color: Colors.white70, fontSize: 11, height: 1.45),
-                                ),
-                              ] else ...[
-                                const Text(
-                                  '🔌 ESP8266 (Wemos D1 mini + Przyciski & Diody):',
-                                  style: TextStyle(color: AppColors.warning, fontWeight: FontWeight.bold, fontSize: 12),
-                                ),
-                                const SizedBox(height: 4),
-                                const Text(
-                                  '• D1 (GPIO 5) -> Dioda LED Zielona (Wolna)\n'
-                                  '• D2 (GPIO 4) -> Dioda LED Czerwona (Zajęta)\n'
-                                  '• D5 (GPIO 14) -> Przycisk 1 (WOLNA)\n'
-                                  '• D6 (GPIO 12) -> Przycisk 2 (ZAJĘTA)\n'
-                                  '• Tryb parowania: Przytrzymaj oba przyciski (D5+D6) > 1.5s -> sieć "Wemos-Sala-Setup"',
-                                  style: TextStyle(color: Colors.white70, fontSize: 11, height: 1.45),
-                                ),
-                              ],
-                            ],
-                          ),
-                        ),
+                        const EspGuideCard(),
                       ],
                     ),
             ),
