@@ -28,8 +28,17 @@ class TestAlertLimitsContract(unittest.TestCase):
 
     @classmethod
     def tearDownClass(cls):
+        # Przywróć stan współdzielonej bazy testowej (kolejne moduły liczą na domyślne limity).
         conn = get_db_direct()
-        conn.close()
+        try:
+            conn.execute("UPDATE rooms SET default_alert_limit_seconds = NULL")
+            conn.execute("UPDATE rooms SET status = 'free', is_break = 0")
+            conn.execute("UPDATE system_settings SET value = '7200' WHERE key = 'max_alert_limit_seconds'")
+            conn.execute("UPDATE system_settings SET value = '900' WHERE key = 'default_alert_limit_seconds'")
+            conn.execute("UPDATE occupancy_sessions SET ended_at = '2026-01-01T00:00:00Z' WHERE ended_at IS NULL")
+            conn.commit()
+        finally:
+            conn.close()
         try:
             os.unlink(_tmp_db.name)
         except OSError:

@@ -1,7 +1,6 @@
 """Testy rotacji wspólnych haseł ról: stare hasło przestaje działać."""
 
 import os
-import sqlite3
 import sys
 import tempfile
 import unittest
@@ -32,6 +31,15 @@ class TestSharedPasswordRotation(unittest.TestCase):
         res = cls.client.post("/api/v1/auth/login", json={"username": "admin", "password": "admin123"})
         assert res.status_code == 200, res.text
         cls.admin = {"Authorization": f"Bearer {res.json()['access_token']}"}
+        # Testy dzielą jedną bazę — przywróć sensowne limity po wcześniejszych modułach.
+        conn = get_db_direct()
+        try:
+            conn.execute("UPDATE rooms SET default_alert_limit_seconds = NULL")
+            conn.execute("UPDATE system_settings SET value = '7200' WHERE key = 'max_alert_limit_seconds'")
+            conn.execute("UPDATE system_settings SET value = '900' WHERE key = 'default_alert_limit_seconds'")
+            conn.commit()
+        finally:
+            conn.close()
 
     @classmethod
     def tearDownClass(cls):

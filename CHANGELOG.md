@@ -4,6 +4,7 @@ Wpisy w sekcji bieżącej wersji opisują zmiany wprowadzone bez podnoszenia num
 
 ## 1.3.36 (do zatwierdzenia)
 
+- Testy: izolacja stanu współdzielonej bazy testowej (limity i sesje przywracane po modułach), poprawny import w testach rotacji haseł.
 - Bezpieczeństwo: rotacja wspólnego hasła oprowadzających/operatorów unieważnia stare hasło w kontach utworzonych na jego podstawie; testy `test_password_rotation_contract.py`.
 - Refaktor: endpointy limitów i ustawień systemowych przeniesione do `server/routes/settings.py`; `rooms.py` zmniejszony z 512 do 339 linii (poniżej limitu z AGENTS.md), kontrakt API bez zmian.
 - Dokumentacja: aktualizacja statusu wdrożenia po testach modelu/pluralizacji/SVG i migracji haseł.
