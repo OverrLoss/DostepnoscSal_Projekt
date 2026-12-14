@@ -129,6 +129,16 @@ def update_room_admin(room_id: str, req: UpdateRoomRequest, admin: sqlite3.Row =
         values.append(room_id)
         cursor.execute(f"UPDATE rooms SET {', '.join(fields)} WHERE id = ?", values)
         db.commit()
+        if "operator_id" in req.model_dump(exclude_unset=True):
+            new_operator = req.operator_id
+            if new_operator:
+                operator = cursor.execute("SELECT role FROM users WHERE id = ?", (new_operator,)).fetchone()
+                if not operator or operator["role"] != "operator":
+                    raise DomainException(400, "VALIDATION_ERROR", "Wybrany operator nie istnieje lub nie ma roli operator.")
+            cursor.execute("UPDATE users SET room_id = NULL WHERE room_id = ? AND role = 'operator'", (room_id,))
+            if new_operator:
+                cursor.execute("UPDATE users SET room_id = ? WHERE id = ?", (room_id, new_operator))
+            db.commit()
         log_audit(db, "user", admin["id"], "room_updated", "room", room_id, req.model_dump(exclude_unset=True))
     
     return {"status": "success", "room_id": room_id}
