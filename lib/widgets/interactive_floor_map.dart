@@ -1304,53 +1304,11 @@ class _InteractiveFloorMapState extends State<InteractiveFloorMap> {
   }
 
   Widget _buildExtraRoomChip(Room room) {
-    final color = roomStatusColor(room);
-
-    return InkWell(
-      onTap: () {
-        if (!_isEditMode) widget.onRoomQuickToggle(room);
-      },
-      onLongPress: () {
-        if (!_isEditMode) widget.onRoomTap(room);
-      },
-      borderRadius: BorderRadius.circular(3),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-        decoration: BoxDecoration(
-          color: color.withValues(alpha: 0.14),
-          borderRadius: BorderRadius.circular(3),
-          border: Border.all(color: color, width: 1),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 8,
-              height: 8,
-              decoration: BoxDecoration(shape: BoxShape.circle, color: color),
-            ),
-            const SizedBox(width: 6),
-            Text(
-              room.number,
-              style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 13),
-            ),
-            const SizedBox(width: 6),
-            Text(
-              room.name,
-              style: const TextStyle(color: Colors.white70, fontSize: 11),
-            ),
-            if (room.occupantName != null) ...[
-              const SizedBox(width: 8),
-              const Icon(Icons.person_rounded, size: 12, color: Colors.white70),
-              const SizedBox(width: 2),
-              Text(
-                room.occupantName!,
-                style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w600),
-              ),
-            ],
-          ],
-        ),
-      ),
+    return ExtraRoomChip(
+      room: room,
+      isEditMode: _isEditMode,
+      onToggle: () => widget.onRoomQuickToggle(room),
+      onTap: () => widget.onRoomTap(room),
     );
   }
 }
