@@ -9,6 +9,7 @@ import '../models/room_model.dart';
 import 'discovery/network_discovery.dart';
 import 'app_reload.dart';
 import 'realtime_ws.dart';
+import 'guide_api.dart';
 import 'sync_http.dart';
 
 enum SyncConnectionState {
@@ -309,6 +310,13 @@ class RoomSyncService {
 
   Map<String, String> _headers([Map<String, String>? additional]) =>
       buildApiHeaders(token: _authToken, additional: additional);
+
+  late final GuideApi _guideApi = GuideApi(
+    buildUri: buildUri,
+    headers: _headers,
+    isAdmin: () => isAdmin,
+    setError: (message) => _lastErrorMessage = message,
+  );
 
   void _updateStatus(SyncConnectionState state) {
     _connectionState = state;
@@ -669,142 +677,32 @@ class RoomSyncService {
     }
   }
 
-  Future<Map<String, dynamic>?> _guideRequest(
-    String path, {
-    String method = 'GET',
-    Map<String, dynamic>? body,
-  }) async {
-    try {
-      final uri = buildUri(path);
-      final res = method == 'POST'
-          ? await http.post(uri, headers: _headers(), body: json.encode(body ?? {})).timeout(const Duration(seconds: 6))
-          : await http.get(uri, headers: _headers()).timeout(const Duration(seconds: 6));
-      final data = json.decode(utf8.decode(res.bodyBytes));
-      final map = data is Map<String, dynamic> ? data : Map<String, dynamic>.from(data as Map);
-      if (res.statusCode == 200) return map;
-      _lastErrorMessage = map['error']?['message'] ?? 'Błąd przydziału sali (${res.statusCode})';
-      return null;
-    } catch (e) {
-      _lastErrorMessage = 'Nie można połączyć z serwerem przydziału: $e';
-      return null;
-    }
-  }
+  Future<Map<String, dynamic>?> fetchMyAssignment() => _guideApi.fetchMyAssignment();
 
-  Future<Map<String, dynamic>?> fetchDeviceDisplay() async {
-    if (_clientId.isEmpty) return null;
-    try {
-      final res = await http.get(buildUri('/api/v1/public/devices/$_clientId/display')).timeout(const Duration(seconds: 4));
-      if (res.statusCode == 200) {
-        final data = json.decode(utf8.decode(res.bodyBytes));
-        return data is Map<String, dynamic> ? data : Map<String, dynamic>.from(data as Map);
-      }
-    } catch (e) {
-      debugPrint('[SyncService] device display error: $e');
-    }
-    return null;
-  }
+  Future<Map<String, dynamic>?> assignGuideRoom({int groupSize = 1}) => _guideApi.assignGuideRoom(groupSize: groupSize);
 
-  Future<bool> setDeviceDisplay(
-    String deviceId, {
-    required String mode,
-    String? message,
-    int durationSeconds = 60,
-  }) async {
-    if (!isAdmin) return false;
-    try {
-      final res = await http.post(
-        buildUri('/api/v1/admin/devices/$deviceId/display'),
-        headers: _headers(),
-        body: json.encode({
-          'mode': mode,
-          'message': message,
-          'duration_seconds': durationSeconds,
-        }),
-      ).timeout(const Duration(seconds: 6));
-      return res.statusCode == 200;
-    } catch (_) {
-      return false;
-    }
-  }
+  Future<Map<String, dynamic>?> nextGuideRoom({int groupSize = 1}) => _guideApi.nextGuideRoom(groupSize: groupSize);
 
-  Future<bool> releaseDeviceDisplay(String deviceId) async {
-    if (!isAdmin) return false;
-    try {
-      final res = await http.delete(
-        buildUri('/api/v1/admin/devices/$deviceId/display'),
-        headers: _headers(),
-      ).timeout(const Duration(seconds: 6));
-      return res.statusCode == 200;
-    } catch (_) {
-      return false;
-    }
-  }
+  Future<Map<String, dynamic>?> releaseGuideRoom() => _guideApi.releaseGuideRoom();
 
-  Future<Map<String, dynamic>?> fetchMyAssignment() => _guideRequest('/api/v1/guide/me');
-  Future<Map<String, dynamic>?> assignGuideRoom({int groupSize = 1}) =>
-      _guideRequest('/api/v1/guide/assign', method: 'POST', body: {'group_size': groupSize});
-  Future<Map<String, dynamic>?> nextGuideRoom({int groupSize = 1}) =>
-      _guideRequest('/api/v1/guide/next', method: 'POST', body: {'group_size': groupSize});
-  Future<Map<String, dynamic>?> releaseGuideRoom() => _guideRequest('/api/v1/guide/release', method: 'POST');
+  Future<List<Map<String, dynamic>>> fetchPublicEvents() => _guideApi.fetchPublicEvents();
 
-  Future<List<Map<String, dynamic>>> fetchPublicEvents() async {
-    try {
-      final res = await http.get(buildUri('/api/v1/public/events')).timeout(const Duration(seconds: 5));
-      if (res.statusCode == 200) {
-        final list = json.decode(utf8.decode(res.bodyBytes)) as List<dynamic>;
-        return list.map((e) => Map<String, dynamic>.from(e as Map)).toList();
-      }
-    } catch (e) {
-      debugPrint('[SyncService] public events error: $e');
-    }
-    return [];
-  }
-
-  Future<List<Map<String, dynamic>>> fetchAdminEvents() async {
-    if (!isAdmin) return [];
-    try {
-      final res = await http.get(buildUri('/api/v1/admin/events'), headers: _headers()).timeout(const Duration(seconds: 5));
-      if (res.statusCode == 200) {
-        final list = json.decode(utf8.decode(res.bodyBytes)) as List<dynamic>;
-        return list.map((e) => Map<String, dynamic>.from(e as Map)).toList();
-      }
-    } catch (e) {
-      debugPrint('[SyncService] admin events error: $e');
-    }
-    return [];
-  }
+  Future<List<Map<String, dynamic>>> fetchAdminEvents() => _guideApi.fetchAdminEvents();
 
   Future<bool> createGuideEvent({
     required String roomId,
     required String title,
     required DateTime startsAt,
     int durationMinutes = 15,
-  }) async {
-    try {
-      final res = await http.post(
-        buildUri('/api/v1/admin/events'),
-        headers: _headers(),
-        body: json.encode({
-          'room_id': roomId,
-          'title': title,
-          'starts_at': startsAt.toUtc().toIso8601String(),
-          'duration_minutes': durationMinutes,
-        }),
-      ).timeout(const Duration(seconds: 6));
-      return res.statusCode == 200;
-    } catch (_) {
-      return false;
-    }
-  }
+  }) =>
+      _guideApi.createGuideEvent(
+        roomId: roomId,
+        title: title,
+        startsAt: startsAt,
+        durationMinutes: durationMinutes,
+      );
 
-  Future<bool> deleteGuideEvent(String id) async {
-    try {
-      final res = await http.delete(buildUri('/api/v1/admin/events/$id'), headers: _headers()).timeout(const Duration(seconds: 5));
-      return res.statusCode == 200;
-    } catch (_) {
-      return false;
-    }
-  }
+  Future<bool> deleteGuideEvent(String id) => _guideApi.deleteGuideEvent(id);
 
   Future<void> logout() async {
     if (_authToken != null) {
