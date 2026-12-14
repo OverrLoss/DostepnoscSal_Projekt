@@ -4,6 +4,7 @@ Wpisy w sekcji bieżącej wersji opisują zmiany wprowadzone bez podnoszenia num
 
 ## 1.3.36 (do zatwierdzenia)
 
+- Dokumentacja: aktualizacja statusu po testach urządzeń ESP (131 testów backendu).
 - Testy: kontrakt zarządzania urządzeniami ESP — rejestracja, lista, rozwiązywanie kodu parowania, audyt, rotacja tokenu/kodu, edycja i usuwanie, 403 dla operatora (`test_devices_admin_contract.py`).
 - Dokumentacja: aktualizacja statusu po karcie instrukcji ESP i testach danych sal.
 - Testy Flutter: unikalność numerów i pięter danych początkowych sal oraz formatowanie znacznika aktywności (`test/initial_rooms_test.dart`).
