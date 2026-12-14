@@ -4,6 +4,7 @@ Wpisy w sekcji bieżącej wersji opisują zmiany wprowadzone bez podnoszenia num
 
 ## 1.3.36 (do zatwierdzenia)
 
+- Refaktor Fluttera: górny pasek ekranu w `lib/widgets/room_app_bar.dart` — `room_main_screen.dart` z 1879 do 1555 linii.
 - Testy: kontrakt zarządzania salami przez administratora — tworzenie/duplikat, edycja, blokady vs operator, pozycja/układ/ścieżka, kolejność, reset pozycji, usuwanie, 403 dla nie-admina (`test_rooms_admin_contract.py`).
 - Dokumentacja: aktualizacja statusu po testach wydarzeń i walidacji użytkowników (118 testów backendu).
 - Bezpieczeństwo: walidacja pól użytkownika (login, hasło ≥8 znaków, rola, długości) i minimalna długość nowego hasła przy resecie; testy kontraktowe zarządzania użytkownikami (`test_users_admin_contract.py`).
