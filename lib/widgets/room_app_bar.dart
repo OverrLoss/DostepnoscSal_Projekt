@@ -60,7 +60,7 @@ class RoomAppBar extends StatelessWidget implements PreferredSizeWidget {
             ),
           ),
           const Text(
-            'Politechnika Rzeszowska, wersja 1.3.35',
+            'Politechnika Rzeszowska, wersja 1.3.36',
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(color: AppColors.textSecondary, fontSize: 11),

@@ -2,7 +2,7 @@
 
 Wpisy w sekcji bieżącej wersji opisują zmiany wprowadzone bez podnoszenia numeru wersji. Dopisuj nowe pozycje, nigdy nie usuwaj ani nie nadpisuj istniejących. Przed commitem i przed wydaniem sprawdź `git log <ostatni tag>..HEAD` i uzupełnij brakujące wpisy — także zmiany innych kontrybutorów. Notatki Release powstają z tej sekcji.
 
-## 1.3.36 (do zatwierdzenia)
+## 1.3.36 (2026-12-14)
 
 - CI: Dependabot ograniczony do miesięcznych aktualizacji patch/minor (major bumpy ignorowane); zamknięte PR-y major dla `actions/checkout`, `actions/setup-python` i `cupertino_icons`.
 - Dokumentacja: aktualizacja statusu wdrożenia po wydzieleniu akcji urządzenia.
