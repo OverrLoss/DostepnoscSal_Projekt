@@ -4,6 +4,7 @@ Wpisy w sekcji bieżącej wersji opisują zmiany wprowadzone bez podnoszenia num
 
 ## 1.3.36 (do zatwierdzenia)
 
+- Dokumentacja: aktualizacja statusu po karcie instrukcji ESP i testach danych sal.
 - Testy Flutter: unikalność numerów i pięter danych początkowych sal oraz formatowanie znacznika aktywności (`test/initial_rooms_test.dart`).
 - Refaktor Fluttera: karta instrukcji sprzętowej w `lib/widgets/esp_guide_card.dart` — `esp_devices_dialog.dart` z 504 do 442 linii.
 - Dokumentacja: aktualizacja statusu po wydzieleniu danych sal i kafelka sterownika.

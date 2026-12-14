@@ -61,6 +61,7 @@ Zrealizowane na `main` (każda zmiana w osobnym commicie, CI zielone, testy back
 - [x] **P3-1 (Flutter, krok 11)** wydzielone API sal i urządzeń (`rooms_api.dart`, `devices_api.dart`); `room_sync_service.dart` 1292 → 851 linii.
 - [x] **P3-1 (Flutter, krok 12)** wydzielone dialogi rejestracji sterownika i tokenu (`esp_device_dialogs.dart`); `esp_devices_dialog.dart` 920 → 704 linii.
 - [x] **P3-1 (Flutter, krok 13)** wydzielone dane początkowe sal (`data/initial_rooms.dart`) i kafelek sterownika (`esp_device_tile.dart`); `room_database_helper.dart` 904 → 747, `esp_devices_dialog.dart` 704 → 503 linii.
+- [x] **P3-1 (Flutter, krok 14)** wydzielona karta instrukcji sprzętowej (`esp_guide_card.dart`); `esp_devices_dialog.dart` 503 → 442 linie. Dodane testy danych początkowych sal i formatowania aktywności.
 - [x] **P3-1 (reszta)** podział `room_main_screen.dart`/`interactive_floor_map.dart`/`room_sync_service.dart` — otwarte.
 - [x] **P3-5** wspólna konfiguracja adresów serwera (`lib/app_config.dart`).
 - [x] **P3-3 (reszta)** anulowanie subskrypcji WS i `dispose` w kluczowych ekranach.
