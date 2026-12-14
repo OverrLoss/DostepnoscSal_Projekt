@@ -42,7 +42,7 @@ Zrealizowane na `main` (każda zmiana w osobnym commicie, CI zielone, testy back
 - [x] **P3-3 (część)** anulowanie subskrypcji w `dispose` (`guide_screen`, `room_sync_service`).
 - [x] **P3-10** `e2e_smoke.py` uruchamia te same testy co CI.
 - [x] **P3-12** Dependabot dla pip/pub/github-actions.
-- [x] **CI (dodatkowo)** `scripts/test_deploy_harness.sh` testuje autodeploy na atrapach w każdym runie (marker, brak APK, zły sha256, rollback).
+- [x] **CI (dodatkowo)** `scripts/test_deploy_harness.sh` testuje autodeploy na atrapach w każdym runie (marker, brak APK, zły sha256, rollback kodu przy błędzie health).
 - [x] **P2-1 (część)** single-flight ładowania i debounce wyszukiwania.
 - [x] **P2-14 (część)** etykiety semantyczne kart sal, ograniczone skalowanie tekstu (0,9–1,3), wyższy kontrast podpowiedzi.
 - [x] **P2-15 (część)** testy Flutter: model sal i kolory, odmiana liczebników, parser SVG, backoff WebSocket, helpery HTTP.
