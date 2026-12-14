@@ -188,6 +188,8 @@ Przydział to aktywna sesja w `occupancy_sessions` z wypełnionym `guide_id`; un
 | `PATCH /api/v1/admin/users/{user_id}` | `UpdateUserRequest` | `{"status":"success","user_id"}`, audyt |
 | `POST /api/v1/admin/users/{user_id}/password-reset` | `PasswordResetRequest` | `{"status":"success","user_id","new_password"}`; usuwa wszystkie tokeny użytkownika, audyt |
 
+Walidacja danych użytkownika: login 3–64 znaki (`A-Z`, `a-z`, `0-9`, `_`, `.`, `-`), hasło 8–128 znaków, rola z listy `admin`/`operator`/`guide`, pola tekstowe o ograniczonej długości. Nowe hasło w resecie ma minimum 8 znaków; brak wartości oznacza wygenerowanie losowego hasła.
+
 Wszystkie endpointy w tej grupie wymagają roli `admin`.
 
 ### 4.6. Urządzenia IoT
@@ -218,7 +220,7 @@ Wartości `capabilities` są egzekwowane przez serwer: endpointy `/api/v1/device
 
 | Metoda i ścieżka | Odpowiedź |
 |---|---|
-| `GET /api/v1/health`, `GET /api/health`, `GET /api/server-info` | Trzy aliasy tej samej funkcji: `status: "ok"`, `service: "DostepnoscSal-FastAPI"`, `contract_version: "0.1"`, `time`, `lanIp`, `lanUrl` |
+| `GET /api/v1/health`, `GET /api/health`, `GET /api/server-info` | Trzy aliasy tej samej funkcji. `200` z `status: "ok"` i `database: {ok: true}`; przy niedostępnej bazie `503` z `status: "degraded"`. Pozostałe pola: `service`, `contract_version: "0.1"`, `time`, `lanIp`, `lanUrl` |
 | `GET /api/service-info` | `status`, `service`, `contract_version`, `uptime_human`, `uptime_seconds`, `server_os`, `python_version`, `sqlite_version`, `database{file, size_formatted, total_rooms, free_rooms, occupied_rooms}`, `traffic_metrics{total_requests, requests_2xx, requests_3xx, requests_4xx, requests_5xx, avg_response_ms, max_response_ms, file_downloads, apk_downloads, firmware_downloads, uptime_seconds, active_websockets}` |
 | `GET /api/app-version`, `GET /api/v1/app-version` | `versionCode`, `versionName`, `apkUrl`, `apkSize`, `releaseNotes`; dane z `server/app_version.json`, fallback `1.3.35` / 40 |
 | `GET /DostepnoscSal.apk`, `GET /dostepnoscsal.apk` | plik APK, typ `application/vnd.android.package-archive` |
@@ -227,9 +229,25 @@ Wartości `capabilities` są egzekwowane przez serwer: endpointy `/api/v1/device
 | `GET /api/v1/cyd-version` | jw. dla `esp32`, wersja `1.3.9` |
 | `GET /api/v1/esp8266-version` | jw. dla `esp8266`, wersja `1.3.11` |
 | `GET /api/v1/firmware/download?chip=...`, `GET /api/v1/cyd-firmware.bin`, `GET /api/v1/esp8266-firmware.bin` | plik binarny, `application/octet-stream` |
-| `GET /{full_path:path}` | plik z `build/web/`, fallback `index.html`, ostatecznie komunikat informacyjny |
+| `GET /{full_path:path}` | plik z `build/web/`, fallback `index.html`, ostatecznie komunikat informacyjny. Ścieżki spoza katalogu SPA są odrzucane, a nieznane `/api/*` zwracają JSON `404` |
 
 Wersje firmware w kodzie źródłowym: `CYD_FIRMWARE_VERSION = "1.3.9"` w `esp32_cyd/esp32_cyd.ino` oraz stała `ESP8266_FIRMWARE_VERSION = "1.3.11"` w `esp8266_d1mini/esp8266_d1mini.ino`.
+
+### 4.8. Limity żądań, nagłówki odpowiedzi i cache
+
+Limity działają w pamięci procesu i są liczone na adres IP (za Cloudflare używany jest `cf-connecting-ip`):
+
+| Akcja | Endpoint | Limit / okno |
+|---|---|---|
+| logowanie klasyczne | `POST /api/v1/auth/login` | 10 / 300 s |
+| logowanie rolami | `POST /api/v1/auth/role-login` | 20 / 300 s |
+| parowanie urządzenia | `POST /api/v1/device/claim` | 30 / 300 s |
+
+Po przekroczeniu zwracany jest `429 RATE_LIMITED` z `details.retry_after_seconds`; udane logowanie zeruje licznik dla danego IP.
+
+Każda odpowiedź zawiera nagłówki bezpieczeństwa: `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, `Permissions-Policy: geolocation=(), camera=(), microphone=()`; po HTTPS także `Strict-Transport-Security: max-age=31536000; includeSubDomains`.
+
+Zasoby SPA w wersjonowanych ścieżkach dostają `Cache-Control: public, max-age=31536000, immutable`, a `index.html` i `flutter_bootstrap.js` — `no-cache, no-store, must-revalidate`.
 
 ---
 
