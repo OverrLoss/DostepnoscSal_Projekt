@@ -8,6 +8,7 @@ Wpisy w sekcji bieżącej wersji opisują zmiany wprowadzone bez podnoszenia num
 - iOS/macOS: pliki `PrivacyInfo.xcprivacy` podpięte do targetu `Runner` w `project.pbxproj`.
 - macOS: `PRODUCT_NAME` zmieniony na `DostepnoscSal` (plik `DostepnoscSal.app`) — z polskimi znakami w nazwie pliku build Xcode 27 kończył się błędem CodeSign `code object is not signed at all`; nazwa widoczna dla użytkownika (`CFBundleName`, `CFBundleDisplayName`) pozostaje „Dostępność Sal”.
 - iOS: opcjonalny `ios/Flutter/Local.xcconfig` (ignorowany przez git, wzór w `Local.xcconfig.example`) pozwala podpisać build własnym Team ID na iPhonie.
+- Wydanie: Release `v1.3.36` uzupełniony assetami (APK 59,3 MB / sha256, `web_v1.3.36.zip`, firmware) i wdrożony na produkcję — `/api/app-version` 1.3.36 (41), SPA `v=41`, health `ok`.
 - Wydanie: opublikowany GitHub Release `v1.3.36` (wersja 1.3.36+41) bez assetów; APK i SPA dołączone po zbudowaniu, autodeploy pomija niekompletny Release.
 - Bezpieczeństwo: limity pól żądań i walidacja użytkownika; hasła `pbkdf2_sha256$600000` z migracją, tokeny sesji SHA-256 z migracją, rate-limiting logowania i parowania, rotacja wspólnego hasła unieważnia stare, usunięcie demo-tokenów oraz wsparcie `SERVER_ADMIN_PASSWORD`.
 - Naprawy: spójność operatorów i sal — edycja sali synchronizuje przypisanie, usuwanie sprząta sesje i urządzenia, dezaktywacja odpina salę; ESP8266 poprawnie zwraca `chip: esp8266` i `firmware_url` dla aliasu `chip=wemos`; naprawa podwójnego kodowania polskich znaków w bazie.

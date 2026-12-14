@@ -84,7 +84,7 @@ Pozostałe:
 - [ ] **P3-7 (reszta)** pełne i18n treści ekranów.
 - [x] **P3-9** bramka limitu długości plików w CI (`scripts/check_file_lengths.py`, baseline maleje przy refaktorach).
 - [ ] **P3-13** rozmiar APK (`--split-per-abi`, R8).
-- [ ] **Wydanie 1.3.36** — wersja podniesiona (1.3.36+41, commit `ef77841`), tag `v1.3.36` wypchnięty, **Release `v1.3.36` opublikowany bez assetów**. Brakuje APK (versionCode 41) i `web_1.3.36.zip` — po zbudowaniu dołącz je do istniejącego Release (`gh release upload v1.3.36 ... --clobber`). Autodeploy pomija niekompletny Release, więc produkcja pozostaje na 1.3.35 do czasu uzupełnienia assetów.
+- [x] **Wydanie 1.3.36** — wersja 1.3.36+41, tag `v1.3.36` (`ef77841`), Release uzupełniony assetami (APK 41, `web_v1.3.36.zip`, firmware) i **wdrożony na produkcję**: `/api/app-version` = 1.3.36 (41), SPA `v=41`, health `ok`.
 
 ---
 
