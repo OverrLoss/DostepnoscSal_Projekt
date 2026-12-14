@@ -1,9 +1,9 @@
 {
   "versionCode": 41,
   "versionName": "1.3.36",
-  "apkSize": 56910518,
+  "apkSize": 59335374,
   "apkUrl": "https://sale.pwojtaszek.5g.in/DostepnoscSal.apk?v=41",
   "releaseNotes": "Wydanie 1.3.36: bezpieczeństwo (PBKDF2 600k, hash tokenów, limity żądań, walidacja), naprawy spójności danych oraz podział monolitycznego kodu i rozbudowa testów (167 testów backendu).",
-  "builtAt": "2026-12-02T11:55:09Z",
+  "builtAt": "2026-12-14T07:21:26Z",
   "build": ""
 }
