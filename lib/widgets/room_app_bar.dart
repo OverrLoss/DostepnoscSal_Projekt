@@ -7,6 +7,7 @@ import '../theme/app_theme.dart';
 import 'diagnostics_dialog.dart';
 import 'esp_devices_dialog.dart';
 import 'user_management_dialog.dart';
+import 'download_menu_items.dart';
 
 /// Górny pasek ekranu: tytuł, rola użytkownika i menu akcji administracyjnych.
 class RoomAppBar extends StatelessWidget implements PreferredSizeWidget {
@@ -19,6 +20,7 @@ class RoomAppBar extends StatelessWidget implements PreferredSizeWidget {
     required this.onShowGuideEvents,
     required this.onDownloadApk,
     required this.onDownloadIos,
+    required this.onInstallPwa,
     required this.onResetDefaultRooms,
     required this.onSetAllFloorAvailability,
     required this.onOpenTv,
@@ -33,6 +35,7 @@ class RoomAppBar extends StatelessWidget implements PreferredSizeWidget {
   final VoidCallback onShowGuideEvents;
   final VoidCallback onDownloadApk;
   final VoidCallback onDownloadIos;
+  final VoidCallback onInstallPwa;
   final VoidCallback onResetDefaultRooms;
   final void Function(bool isAvailable) onSetAllFloorAvailability;
   final VoidCallback onOpenTv;
@@ -207,6 +210,8 @@ class RoomAppBar extends StatelessWidget implements PreferredSizeWidget {
               onDownloadApk();
             } else if (val == 'download_ios') {
               onDownloadIos();
+            } else if (val == 'install_pwa') {
+              onInstallPwa();
             } else if (val == 'diagnostics') {
               DiagnosticsDialog.show(context);
             } else if (val == 'guide_events') {
@@ -285,28 +290,7 @@ class RoomAppBar extends StatelessWidget implements PreferredSizeWidget {
                 ],
               ),
             ),
-            if (kIsWeb)
-              const PopupMenuItem(
-                value: 'download',
-                child: Row(
-                  children: [
-                    Icon(Icons.android, color: AppColors.success, size: 18),
-                    SizedBox(width: 10),
-                    Text('Pobierz aplikację na Androida (.apk)', style: TextStyle(color: Colors.white)),
-                  ],
-                ),
-              ),
-            if (kIsWeb)
-              const PopupMenuItem(
-                value: 'download_ios',
-                child: Row(
-                  children: [
-                    Icon(Icons.apple, color: AppColors.success, size: 18),
-                    SizedBox(width: 10),
-                    Text('Pobierz aplikację na iOS', style: TextStyle(color: Colors.white)),
-                  ],
-                ),
-              ),
+            if (kIsWeb) ...downloadMenuItems(),
             const PopupMenuItem(
               value: 'diagnostics',
               child: Row(

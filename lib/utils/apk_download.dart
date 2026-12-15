@@ -72,3 +72,31 @@ Future<void> downloadIosFile(BuildContext context) async {
     ),
   );
 }
+
+/// Otwiera stronę PWA z instrukcją dodania aplikacji do ekranu głównego iOS.
+Future<void> openPwaInstallGuide(BuildContext context) async {
+  try {
+    await launchUrl(Uri.parse(AppConfig.defaultServerUrl), mode: LaunchMode.externalApplication);
+  } catch (e) {
+    debugPrint('Error launching PWA install guide: $e');
+  }
+  if (!context.mounted) return;
+  ScaffoldMessenger.of(context).showSnackBar(
+    const SnackBar(
+      content: Row(
+        children: [
+          Icon(Icons.install_mobile, color: AppColors.success, size: 20),
+          SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              'W Safari: Udostępnij → Dodaj do ekranu głównego.',
+              style: TextStyle(fontWeight: FontWeight.bold),
+            ),
+          ),
+        ],
+      ),
+      backgroundColor: Color(0xFF141414),
+      duration: Duration(seconds: 6),
+    ),
+  );
+}

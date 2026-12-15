@@ -18,6 +18,7 @@ Wpisy w sekcji bieżącej wersji opisują zmiany wprowadzone bez podnoszenia num
 - CI: `unittest discover`, ruff, `check_versions.py`, `check_file_lengths.py`, testy autodeployu i rollbacku; Dependabot ograniczony do aktualizacji patch/minor.
 - Dokumentacja: zbiorcza aktualizacja README, przewodnika, API, planu testów, roadmapy i statusów wdrożenia.
 - UI: w menu web dodano „Pobierz aplikację na iOS” — otwiera build symulatora iOS z najnowszego Release (przeznaczony do Xcode, nie do instalacji na telefonie).
+- UI: w menu web dodano „Zainstaluj na iOS (PWA)” — otwiera stronę z instrukcją „Udostępnij → Dodaj do ekranu głównego” w Safari (darmowa aplikacja bez konta Apple Developer).
 
 ## 1.3.35
 
