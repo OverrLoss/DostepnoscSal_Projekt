@@ -67,7 +67,7 @@ try {
 
 # 2. Upload assetow. APK i SPA sa obowiazkowe, firmware opcjonalny (ostrzezenie).
 $up = $r.upload_url -replace '\{.*$', ''
-$assets = @(Invoke-RestMethod -Uri $r.assets_url -Headers $h -TimeoutSec 30)
+$assets = Invoke-RestMethod -Uri $r.assets_url -Headers $h -TimeoutSec 30
 foreach ($file in @($apk, $web) + $firmware) {
     if (-not (Test-Path $file)) {
         if ($file -in $firmware) { Write-Output ("POMINIETO-FIRMWARE " + (Split-Path $file -Leaf)); continue }
@@ -77,7 +77,8 @@ foreach ($file in @($apk, $web) + $firmware) {
     $expectedSize = (Get-Item $file).Length
     $existingAsset = $assets | Where-Object { $_.name -eq $name } | Select-Object -First 1
     if ($existingAsset) {
-        if (-not $Force) { Write-Output ("SKIP " + $name); continue }
+        if (-not $Force -and $existingAsset.size -eq $expectedSize) { Write-Output ("SKIP " + $name); continue }
+        if (-not $Force) { throw "Asset $name istnieje z innym rozmiarem - uruchom ponownie z -Force." }
         Invoke-RestMethod -Method Delete -Uri $existingAsset.url -Headers $h -TimeoutSec 30 | Out-Null
         Write-Output ("REPLACE " + $name)
     }
