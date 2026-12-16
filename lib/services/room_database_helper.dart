@@ -196,7 +196,7 @@ try { await db.execute('ALTER TABLE $tableName ADD COLUMN custom_path TEXT'); } 
           );
         }
       }
-      return success;
+      return success != null;
     }
 
     final db = await database;
@@ -209,13 +209,13 @@ try { await db.execute('ALTER TABLE $tableName ADD COLUMN custom_path TEXT'); } 
       where: 'id = ?',
       whereArgs: [id],
     );
-    return success;
+    return success != null;
   }
 
   /// Przerwa: sala pozostaje niedostępna (status occupied), ale bez sesji,
   /// więc bez timera i alertu.
-  Future<bool> setBreakStatus(int id, String roomNumber, bool isBreak) async {
-    final success = await RoomSyncService.instance.changeRoomStatus(
+  Future<Room?> setBreakStatus(int id, String roomNumber, bool isBreak) async {
+    final result = await RoomSyncService.instance.changeRoomStatus(
       roomNumber,
       isBreak ? 'occupied' : 'free',
       isBreak: isBreak,
@@ -233,7 +233,7 @@ try { await db.execute('ALTER TABLE $tableName ADD COLUMN custom_path TEXT'); } 
           );
         }
       }
-      return success;
+      return result;
     }
 
     final db = await database;
@@ -247,7 +247,7 @@ try { await db.execute('ALTER TABLE $tableName ADD COLUMN custom_path TEXT'); } 
       where: 'number = ?',
       whereArgs: [roomNumber],
     );
-    return success;
+    return result;
   }
 
   Future<Room?> setRoomLocks(String roomNumber, {

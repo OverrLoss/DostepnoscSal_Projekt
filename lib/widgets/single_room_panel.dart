@@ -42,9 +42,9 @@ class _SingleRoomPanelState extends State<SingleRoomPanel> {
     });
   }
 
-  Future<void> _apply(Future<bool> Function() action, String message) async {
+  Future<void> _apply(Future<Room?> Function() action, String message) async {
     final messenger = ScaffoldMessenger.of(context);
-    final ok = await action();
+    final ok = await action() != null;
     if (!mounted) return;
     await _load();
     widget.onChanged();
@@ -196,7 +196,7 @@ class _SingleRoomPanelState extends State<SingleRoomPanel> {
                     : (v) async {
                         if (v == null) return;
                         setState(() => _minutes = v);
-                        final ok = await RoomSyncService.instance.setRoomAlertLimit(room.number, v * 60);
+                        final ok = await RoomSyncService.instance.setRoomAlertLimit(room.number, v * 60) != null;
                         if (mounted) {
                           // ignore: use_build_context_synchronously
                           ScaffoldMessenger.of(context).showSnackBar(

@@ -1,4 +1,4 @@
-/// Wspólna konfiguracja aplikacji (jedno źródło adresów i ścieżek).
+/// Wspólna konfiguracja aplikacji (jedno źródło adresów, ścieżek i wersji).
 class AppConfig {
   const AppConfig._();
 
@@ -7,4 +7,8 @@ class AppConfig {
 
   /// Publiczny adres najnowszego APK.
   static const String apkUrl = '$defaultServerUrl/DostepnoscSal.apk';
+
+  /// Wersja aplikacji — musi być spójna z pubspec.yaml i server/app_version.json.
+  static const String appVersion = '1.3.36';
+  static const int appVersionCode = 41;
 }
