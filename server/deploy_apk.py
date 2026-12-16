@@ -2,9 +2,9 @@
 """
 deploy_apk.py
 -------------
-Skrypt dystrybucji APK uruchamiany po każdym flutter build apk --release.
+Skrypt dystrybucji APK uruchamiany po każdym flutter build apk --release --flavor direct.
 
-Kopiuje plik app-release.apk do wszystkich miejsc serwujących go przez backend,
+Kopiuje plik app-direct-release.apk do wszystkich miejsc serwujących go przez backend,
 i automatycznie AKTUALIZUJE server/app_version.json o nowy versionCode + versionName
 odczytując je bezpośrednio z pliku APK poprzez AndroidManifest.xml (aapt/aapt2).
 
@@ -26,7 +26,7 @@ from datetime import UTC, datetime
 PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SERVER_DIR    = os.path.join(PROJECT_ROOT, "server")
 WEB_DIR       = os.path.join(PROJECT_ROOT, "build", "web")
-SRC_APK       = os.path.join(PROJECT_ROOT, "build", "app", "outputs", "flutter-apk", "app-release.apk")
+SRC_APK       = os.path.join(PROJECT_ROOT, "build", "app", "outputs", "flutter-apk", "app-direct-release.apk")
 VERSION_FILE  = os.path.join(SERVER_DIR, "app_version.json")
 
 ANDROID_SDK = os.environ.get(
@@ -161,8 +161,8 @@ def main():
             print(f"[deploy] Wersja z app_version.json: {version_name} (versionCode={version_code})")
         else:
             print("[deploy] Nie można ustalić wersji. Podaj ręcznie:")
-            version_name = input("  versionName (np. 1.4.0): ").strip() or "1.3.37"
-            version_code = int(input("  versionCode (np. 42): ").strip() or "42")
+            version_name = input("  versionName (np. 1.4.0): ").strip() or "1.3.38"
+            version_code = int(input("  versionCode (np. 43): ").strip() or "43")
 
     # Distribute APK
     copy_apk(SRC_APK, version_name, version_code)

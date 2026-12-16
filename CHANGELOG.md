@@ -2,6 +2,12 @@
 
 Wpisy w sekcji bieżącej wersji opisują zmiany wprowadzone bez podnoszenia numeru wersji. Dopisuj nowe pozycje, nigdy nie usuwaj ani nie nadpisuj istniejących. Przed commitem i przed wydaniem sprawdź `git log <ostatni tag>..HEAD` i uzupełnij brakujące wpisy — także zmiany innych kontrybutorów. Notatki Release powstają z tej sekcji.
 
+## 1.3.38 (2026-12-16)
+
+- Android/Google Play: dodano warianty produktu `play` i `direct`; wariant `play` usuwa z manifestu `REQUEST_INSTALL_PACKAGES`, bo Google Play nie dopuszcza samoaktualizacji APK, a wariant `direct` zachowuje ją dla instalacji z serwera.
+- Wydanie: nowy AAB dla Google Play (1.3.38/43) bez uprawnienia do instalowania pakietów; APK `app-direct-release.apk` pozostaje kanałem sideload z samoaktualizacją.
+- Wersja: podniesiono do 1.3.38 (43).
+
 ## 1.3.37 (2026-12-16)
 
 - UI: w menu web dodano pobieranie buildu iOS (symulator) oraz opcję „Zainstaluj na iOS (PWA)” z instrukcją „Udostępnij → Dodaj do ekranu głównego”; PWA nie wymaga konta Apple Developer i nie ma trybu offline.

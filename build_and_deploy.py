@@ -12,7 +12,7 @@ Użycie:
 
 Co robi:
   1. flutter build web --release
-  2. flutter build apk --release
+  2. flutter build apk --release --flavor direct
   3. Kopiuje APK do wszystkich lokalizacji serwera (server/, build/web/, PROJECT_ROOT/)
   4. Aktualizuje server/app_version.json z nowym versionCode, versionName i rozmiar
   5. Tworzy web_vX.Y.Z.zip — asset Release z SPA dla serwera na Proxmox
@@ -36,7 +36,7 @@ if hasattr(sys.stdout, "reconfigure"):
 PROJECT_ROOT = os.path.dirname(os.path.abspath(__file__))
 SERVER_DIR   = os.path.join(PROJECT_ROOT, "server")
 WEB_DIR      = os.path.join(PROJECT_ROOT, "build", "web")
-SRC_APK      = os.path.join(PROJECT_ROOT, "build", "app", "outputs", "flutter-apk", "app-release.apk")
+SRC_APK      = os.path.join(PROJECT_ROOT, "build", "app", "outputs", "flutter-apk", "app-direct-release.apk")
 VERSION_FILE = os.path.join(SERVER_DIR, "app_version.json")
 PUBSPEC      = os.path.join(PROJECT_ROOT, "pubspec.yaml")
 
@@ -250,7 +250,7 @@ def main():
             package_web(version_name, version_code)
 
         if build_apk:
-            run(["flutter", "build", "apk", "--release"])
+            run(["flutter", "build", "apk", "--release", "--flavor", "direct"])
 
     if build_apk and os.path.exists(SRC_APK):
         # Try to get exact version from APK binary (most reliable)

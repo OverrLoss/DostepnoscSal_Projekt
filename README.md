@@ -97,7 +97,7 @@ Skrypt `build_and_deploy.py` buduje Web i APK, kopiuje pliki do katalogów serwe
 
 ### Podpisywanie i Google Play
 
-Release jest podpisywany kluczem z `android/key.properties` i keystore trzymanym poza repozytorium. Bez `key.properties` build używa klucza debug. Keystore trzeba zbackupować — jego utrata blokuje przyszłe aktualizacje. Do Google Play buduj AAB: `flutter build appbundle --release`.
+Release jest podpisywany kluczem z `android/key.properties` i keystore trzymanym poza repozytorium. Bez `key.properties` build używa klucza debug. Keystore trzeba zbackupować — jego utrata blokuje przyszłe aktualizacje. Do Google Play buduj AAB: `flutter build appbundle --release --flavor play`; APK do serwera: `flutter build apk --release --flavor direct`.
 
 Firmware:
 
