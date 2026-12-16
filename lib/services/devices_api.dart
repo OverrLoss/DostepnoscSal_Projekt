@@ -201,7 +201,7 @@ class DevicesApi {
   Future<Room?> updateRemoteRoom(Room room) async {
     if (!isAdmin()) return room;
     try {
-      final uri = buildUri('/api/v1/admin/rooms/${room.number}');
+      final uri = buildUri('/api/v1/admin/rooms/${room.id?.toString() ?? room.number}');
       final res = await http
           .patch(
             uri,

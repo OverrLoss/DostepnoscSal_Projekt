@@ -295,11 +295,12 @@ class _RoomMainScreenState extends State<RoomMainScreen> {
       }
       return;
     }
-    final success = await RoomDatabaseHelper.instance.setBreakStatus(
+    final updated = await RoomDatabaseHelper.instance.setBreakStatus(
       room.id ?? 0,
       room.number,
       !room.isBreak,
     );
+    final success = updated != null;
     await _loadRooms(showLoading: false);
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(

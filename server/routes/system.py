@@ -14,6 +14,7 @@ try:
     from server.core.deps import (
         get_primary_lan_ip,
     )
+    from server.core.firmware import firmware_filename, firmware_version
     from server.core.metrics import metrics
     from server.core.realtime import ws_manager
     from server.core.utils import utc_now
@@ -29,6 +30,7 @@ except ImportError:
     from core.deps import (
         get_primary_lan_ip,
     )
+    from core.firmware import firmware_filename, firmware_version
     from core.metrics import metrics
     from core.realtime import ws_manager
     from core.utils import utc_now
@@ -208,10 +210,7 @@ def download_apk_versioned(version: str):
     raise HTTPException(status_code=404, detail="Plik APK nie został jeszcze zbudowany.")
 
 def _get_firmware_file(chip: str) -> str:
-    c = chip.lower()
-    if "8266" in c or "wemos" in c:
-        return os.path.join(BASE_DIR, "esp8266_firmware.bin")
-    return os.path.join(BASE_DIR, "cyd_firmware.bin")
+    return os.path.join(BASE_DIR, firmware_filename(chip))
 
 @router.get("/api/v1/firmware/version", tags=["Firmware"])
 def get_firmware_version(chip: str = "esp32"):
@@ -219,7 +218,7 @@ def get_firmware_version(chip: str = "esp32"):
     fw_size = os.path.getsize(fw_path) if os.path.exists(fw_path) else 0
     chip_lower = chip.lower()
     norm_chip = "esp8266" if ("8266" in chip_lower or "wemos" in chip_lower) else "esp32"
-    version = "1.3.11" if norm_chip == "esp8266" else "1.3.9"
+    version = firmware_version(chip)
     version_tag = version.replace(".", "")
     return JSONResponse(
         content={

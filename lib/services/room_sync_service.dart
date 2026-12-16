@@ -331,7 +331,7 @@ class RoomSyncService {
   late final RoomsApi _roomsApi = RoomsApi(
     buildUri: buildUri,
     headers: _headers,
-    setError: (message) => _lastErrorMessage = message,
+    setError: (statusCode, message, [errorBody]) => _lastErrorMessage = message,
     setStatus: (state) => _updateStatus(state),
     touchSync: () => _lastSyncTime = DateTime.now(),
     isAdmin: () => isAdmin,
@@ -753,18 +753,18 @@ class RoomSyncService {
 
   Future<Room?> fetchRemoteRoom(String roomId) => _roomsApi.fetchRemoteRoom(roomId);
 
-  Future<bool> changeRoomStatus(String roomId, String targetStatus, {String? occupantName, bool isBreak = false}) =>
+  Future<Room?> changeRoomStatus(String roomId, String targetStatus, {String? occupantName, bool isBreak = false}) =>
       _roomsApi.changeRoomStatus(roomId, targetStatus, occupantName: occupantName, isBreak: isBreak);
 
   Future<bool> changeRoomOccupant(String roomId, String? occupantName) => _roomsApi.changeRoomOccupant(roomId, occupantName);
 
-  Future<bool> toggleRemoteAvailability(String roomNumber, bool currentAvailable, {String? occupantName}) =>
+  Future<Room?> toggleRemoteAvailability(String roomNumber, bool currentAvailable, {String? occupantName}) =>
       _roomsApi.toggleRemoteAvailability(roomNumber, currentAvailable, occupantName: occupantName);
 
   Future<Room?> setRoomLocks(String roomId, {bool? lockStatus, bool? lockInfo, bool? lockLayout}) =>
       _roomsApi.setRoomLocks(roomId, lockStatus: lockStatus, lockInfo: lockInfo, lockLayout: lockLayout);
 
-  Future<bool> setRoomAlertLimit(String roomId, int limitSeconds) => _roomsApi.setRoomAlertLimit(roomId, limitSeconds);
+  Future<Room?> setRoomAlertLimit(String roomId, int limitSeconds) => _roomsApi.setRoomAlertLimit(roomId, limitSeconds);
 
   Future<Room?> updateRoomPosition(String roomId, double posX, double posY) =>
       _roomsApi.updateRoomPosition(roomId, posX, posY);

@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
+import '../app_config.dart';
 import '../services/app_update_service.dart';
 import '../services/room_sync_service.dart';
 import '../theme/app_theme.dart';
@@ -64,8 +65,8 @@ class RoomAppBar extends StatelessWidget implements PreferredSizeWidget {
               fontSize: 18,
             ),
           ),
-          const Text(
-            'Politechnika Rzeszowska, wersja 1.3.36',
+          Text(
+            'Politechnika Rzeszowska, wersja ${AppConfig.appVersion}',
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(color: AppColors.textSecondary, fontSize: 11),

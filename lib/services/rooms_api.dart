@@ -20,7 +20,7 @@ class RoomsApi {
 
   final Uri Function(String path, [Map<String, String>? queryParams]) buildUri;
   final Map<String, String> Function([Map<String, String>? additional]) headers;
-  final void Function(String message) setError;
+  final void Function(int statusCode, String message, [dynamic errorBody]) setError;
   final void Function(SyncConnectionState state) setStatus;
   final void Function() touchSync;
   final bool Function() isAdmin;
@@ -43,16 +43,13 @@ class RoomsApi {
 
       if (res.statusCode == 200) {
         final decoded = json.decode(utf8.decode(res.bodyBytes));
-        final List<dynamic> list;
-        if (decoded is List) {
-          list = decoded;
-        } else if (decoded is Map && decoded['rooms'] is List) {
-          list = decoded['rooms'] as List<dynamic>;
-        } else {
-          list = [];
+        if (decoded is! List) {
+          setStatus(SyncConnectionState.error);
+          setError(res.statusCode, 'Nieprawidłowa odpowiedź serwera', null);
+          return null;
         }
 
-        var rooms = list.map((item) {
+        var rooms = decoded.map((item) {
           final map = item is Map<String, dynamic>
               ? item
               : Map<String, dynamic>.from(item as Map);
@@ -61,7 +58,7 @@ class RoomsApi {
 
         setStatus(SyncConnectionState.connected);
         touchSync();
-        setError('');
+        setError(200, '', null);
 
         if (onlyAvailable == true) {
           rooms = rooms.where((r) => r.isAvailable).toList();
@@ -81,13 +78,13 @@ class RoomsApi {
         return rooms;
       } else {
         setStatus(SyncConnectionState.error);
-        setError('Błąd serwera (${res.statusCode})');
+        setError(res.statusCode, 'Błąd serwera (${res.statusCode})', null);
         return null;
       }
     } catch (e) {
       debugPrint('[SyncService] fetchRemoteRooms error: $e');
       setStatus(SyncConnectionState.offline);
-      setError(e.toString());
+      setError(0, e.toString(), null);
       return null;
     }
   }
@@ -116,7 +113,7 @@ class RoomsApi {
 
   // --- ROOM STATUS MUTATION ---
 
-  Future<bool> changeRoomStatus(String roomId, String targetStatus, {String? occupantName, bool isBreak = false}) async {
+  Future<Room?> changeRoomStatus(String roomId, String targetStatus, {String? occupantName, bool isBreak = false}) async {
     try {
       final uri = buildUri('/api/v1/rooms/$roomId/status');
       final res = await http
@@ -134,15 +131,15 @@ class RoomsApi {
 
       if (res.statusCode == 200) {
         touchSync();
-        return true;
+        return await fetchRemoteRoom(roomId);
       } else {
         final err = json.decode(utf8.decode(res.bodyBytes));
-        setError(err['error']?['message'] ?? 'Błąd zmiany statusu (${res.statusCode})');
-        return false;
+        setError(res.statusCode, err['error']?['message'] ?? 'Błąd zmiany statusu (${res.statusCode})', err);
+        return null;
       }
     } catch (e) {
-      setError('Błąd połączenia: $e');
-      return false;
+      setError(0, 'Błąd połączenia: $e', null);
+      return null;
     }
   }
 
@@ -163,7 +160,7 @@ class RoomsApi {
     }
   }
 
-  Future<bool> toggleRemoteAvailability(String roomNumber, bool currentAvailable, {String? occupantName}) async {
+  Future<Room?> toggleRemoteAvailability(String roomNumber, bool currentAvailable, {String? occupantName}) async {
     final nextStatus = currentAvailable ? 'occupied' : 'free';
     return await changeRoomStatus(roomNumber, nextStatus, occupantName: occupantName);
   }
@@ -195,14 +192,14 @@ class RoomsApi {
           'lock_layout': data['lock_layout'],
         });
       }
-      setError('Błąd zmiany blokad (${res.statusCode})');
+      setError(res.statusCode, 'Błąd zmiany blokad (${res.statusCode})', null);
     } catch (e) {
-      setError('Błąd połączenia: $e');
+      setError(0, 'Błąd połączenia: $e', null);
     }
     return null;
   }
 
-  Future<bool> setRoomAlertLimit(String roomId, int limitSeconds) async {
+  Future<Room?> setRoomAlertLimit(String roomId, int limitSeconds) async {
     try {
       final uri = buildUri('/api/v1/rooms/$roomId/alert-limit');
       final res = await http
@@ -215,9 +212,15 @@ class RoomsApi {
             }),
           )
           .timeout(const Duration(seconds: 5));
-      return res.statusCode == 200;
-    } catch (_) {
-      return false;
+      if (res.statusCode == 200) {
+        touchSync();
+        return await fetchRemoteRoom(roomId);
+      }
+      setError(res.statusCode, 'Błąd zmiany limitu alertu (${res.statusCode})', null);
+      return null;
+    } catch (e) {
+      setError(0, 'Błąd połączenia: $e', null);
+      return null;
     }
   }
 

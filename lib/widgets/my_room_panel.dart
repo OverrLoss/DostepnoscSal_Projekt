@@ -24,9 +24,9 @@ Future<void> openMyRoomPanel(
   int minutes = ((room.defaultAlertLimitSeconds ?? 900) / 60).round().clamp(15, 120);
   final currentRoom = room;
 
-  Future<void> apply(Future<bool> Function() action, String message) async {
+  Future<void> apply(Future<Room?> Function() action, String message) async {
     final messenger = ScaffoldMessenger.of(context);
-    final ok = await action();
+    final ok = await action() != null;
     if (!context.mounted) return;
     Navigator.of(context).pop();
     await onRoomChanged();
@@ -133,7 +133,7 @@ Future<void> openMyRoomPanel(
                         onChanged: (v) async {
                           if (v == null) return;
                           setPanelState(() => minutes = v);
-                          final ok = await RoomSyncService.instance.setRoomAlertLimit(currentRoom.number, v * 60);
+                          final ok = await RoomSyncService.instance.setRoomAlertLimit(currentRoom.number, v * 60) != null;
                           if (ctx.mounted) {
                             ScaffoldMessenger.of(ctx).showSnackBar(
                               SnackBar(

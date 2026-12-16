@@ -2,8 +2,6 @@
 from __future__ import annotations
 
 import sqlite3
-import uuid
-from datetime import timedelta
 
 from fastapi import APIRouter, Depends
 
@@ -11,20 +9,25 @@ try:
     from server.core.deps import (
         DomainException,
         effective_alert_limit_seconds,
-        end_all_active_sessions,
         ensure_room_control,
         ensure_room_unlocked,
         format_active_session,
         get_current_user_optional,
-        log_audit,
         require_current_user,
     )
     from server.core.realtime import ws_manager
+    from server.core.room_service import (
+        broadcast_room_updated,
+        end_room_sessions,
+        set_room_break,
+        set_room_free,
+        start_room_session,
+    )
     from server.core.schemas import (
         OccupantChangeRequest,
         StatusChangeRequest,
     )
-    from server.core.utils import parse_iso, utc_now
+    from server.core.utils import utc_now
     from server.db.database import (
         get_db,
     )
@@ -32,20 +35,25 @@ except ImportError:
     from core.deps import (
         DomainException,
         effective_alert_limit_seconds,
-        end_all_active_sessions,
         ensure_room_control,
         ensure_room_unlocked,
         format_active_session,
         get_current_user_optional,
-        log_audit,
         require_current_user,
     )
     from core.realtime import ws_manager
+    from core.room_service import (
+        broadcast_room_updated,
+        end_room_sessions,
+        set_room_break,
+        set_room_free,
+        start_room_session,
+    )
     from core.schemas import (
         OccupantChangeRequest,
         StatusChangeRequest,
     )
-    from core.utils import parse_iso, utc_now
+    from core.utils import utc_now
     from db.database import (
         get_db,
     )
@@ -227,9 +235,13 @@ async def change_room_status(
     target_break = req.is_break
     current_break = bool(room["is_break"]) if "is_break" in room.keys() else False  # noqa: SIM118
     now_iso = utc_now()
-    now_dt = parse_iso(now_iso)
     changed = False
 
+    actor_type = "user" if user else "guest"
+    actor_id = user["id"] if user else "guest:web"
+    actor_str = f"user:{user['id']}" if user else "guest:web"
+
+    # Sprawdzenie guide_id przy zmienianiu na free — sala przypisana do oprowadzającego.
     cursor.execute("SELECT * FROM occupancy_sessions WHERE room_id = ? AND ended_at IS NULL", (room_id,))
     active_session = cursor.fetchone()
     if active_session and active_session["guide_id"] and target_status == "free":
@@ -241,10 +253,6 @@ async def change_room_status(
         if not allowed:
             raise DomainException(403, "FORBIDDEN", "Sala jest przypisana do oprowadzającego.")
 
-    actor_type = "user" if user else "guest"
-    actor_id = user["id"] if user else "guest:web"
-    actor_str = f"user:{user['id']}" if user else "guest:web"
-
     starting_session = (
         target_status == "occupied"
         and not target_break
@@ -252,62 +260,33 @@ async def change_room_status(
     )
 
     if starting_session:
-        # Limit sesji: limit sali (albo globalny domyślny) przycięty do maksimum.
         effective_limit = effective_alert_limit_seconds(db, room["default_alert_limit_seconds"])
-        
-        due_dt = now_dt + timedelta(seconds=effective_limit)
-        due_iso = due_dt.strftime("%Y-%m-%dT%H:%M:%SZ")
-        session_id = str(uuid.uuid4())
 
-        # Kto zajmuje salę: podany nick, a dla zalogowanych ich nazwa wyświetlana
         occupant = " ".join((req.occupant_name or "").split())[:40]
         if not occupant and user:
             occupant = user["display_name"]
         occupant = occupant or None
 
-        try:
-            cursor.execute("""
-                INSERT INTO occupancy_sessions (id, room_id, started_at, ended_at, alert_limit_seconds, alert_due_at, alert_triggered_at, started_by, ended_by, occupant_name)
-                VALUES (?, ?, ?, NULL, ?, ?, NULL, ?, NULL, ?)
-            """, (session_id, room_id, now_iso, effective_limit, due_iso, actor_str, occupant))
-            cursor.execute("UPDATE rooms SET status = 'occupied', is_break = 0, updated_at = ? WHERE id = ?", (now_iso, room_id))
-            db.commit()
-        except sqlite3.IntegrityError:
-            db.rollback()
-            raise DomainException(409, "ROOM_ALREADY_OCCUPIED", "Sala została zajęta przez kogoś innego.")
+        formatted_session = start_room_session(
+            db, room_id, effective_limit, occupant, actor_str, actor_type, actor_id,
+        )
         changed = True
-
-        cursor.execute("SELECT * FROM occupancy_sessions WHERE id = ?", (session_id,))
-        active_session = cursor.fetchone()
-        log_audit(db, actor_type, actor_id, "session_started", "room", room_id, {"session_id": session_id, "limit": effective_limit, "occupant": occupant})
+        active_session = db.execute("SELECT * FROM occupancy_sessions WHERE room_id = ? AND ended_at IS NULL", (room_id,)).fetchone()
 
     elif target_status == "occupied" and target_break and (current_status != "occupied" or not current_break):
-        # Przerwa = sala niedostępna, ale bez sesji, więc bez timera i alertu.
-        ended = end_all_active_sessions(db, room_id, actor_str, now_iso)
-        cursor.execute("UPDATE rooms SET status = 'occupied', is_break = 1, updated_at = ? WHERE id = ?", (now_iso, room_id))
-        db.commit()
+        set_room_break(db, room_id, actor_str, actor_type, actor_id)
         changed = True
         active_session = None
-        log_audit(db, actor_type, actor_id, "break_started", "room", room_id)
 
     elif target_status == "free" and (current_status == "occupied" or current_break):
-        ended = end_all_active_sessions(db, room_id, actor_str, now_iso)
-
-        cursor.execute("UPDATE rooms SET status = 'free', is_break = 0, updated_at = ? WHERE id = ?", (now_iso, room_id))
-        db.commit()
+        end_room_sessions(db, room_id, actor_str, actor_type, actor_id)
+        set_room_free(db, room_id, actor_str, actor_type, actor_id)
         changed = True
-        log_audit(db, actor_type, actor_id, "session_ended", "room", room_id, {"session_ids": [r["id"] for r in ended]})
         active_session = None
 
-    # Broadcast event if changed
     formatted_session = format_active_session(active_session)
     if changed:
-        await ws_manager.broadcast("room.updated", {
-            "room_id": room_id,
-            "status": target_status,
-            "is_break": target_break,
-            "active_session": formatted_session
-        })
+        await broadcast_room_updated(room_id, target_status, target_break, formatted_session)
 
     return {
         "data": {

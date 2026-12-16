@@ -154,7 +154,7 @@ class _AdminDeviceDashboardScreenState extends State<AdminDeviceDashboardScreen>
       _show('Urządzenie nie ma przypisanej sali.');
       return;
     }
-    final ok = await _sync.changeRoomStatus(roomId, status, isBreak: isBreak);
+    final ok = await _sync.changeRoomStatus(roomId, status, isBreak: isBreak) != null;
     _show(ok ? 'Status sali zaktualizowany.' : (_sync.lastErrorMessage.isNotEmpty ? _sync.lastErrorMessage : 'Nie udało się zmienić statusu.'));
     if (ok) await _refreshAudit();
   }
@@ -174,7 +174,7 @@ class _AdminDeviceDashboardScreenState extends State<AdminDeviceDashboardScreen>
       _show('Podaj limit w sekundach (min. 60).');
       return;
     }
-    final ok = await _sync.setRoomAlertLimit(roomId, seconds);
+    final ok = await _sync.setRoomAlertLimit(roomId, seconds) != null;
     _show(ok ? 'Limit alertu zapisany.' : 'Nie udało się zapisać limitu.');
     if (ok) await _refreshAudit();
   }

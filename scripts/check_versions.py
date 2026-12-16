@@ -73,9 +73,14 @@ def main() -> int:
         f"{version_name}+{version_code}",
     )
     expect(
-        "lib/widgets/room_app_bar.dart nagłówek wersji",
-        search(r"wersja\s+([0-9]+\.[0-9]+\.[0-9]+)", "lib/widgets/room_app_bar.dart"),
+        "lib/app_config.dart appVersion",
+        search(r"appVersion\s*=\s*'([^']+)'", "lib/app_config.dart"),
         version_name,
+    )
+    expect(
+        "lib/app_config.dart appVersionCode",
+        search(r"appVersionCode\s*=\s*([0-9]+)", "lib/app_config.dart"),
+        str(version_code),
     )
     expect(
         "server/deploy_apk.py fallback versionName",
@@ -91,27 +96,21 @@ def main() -> int:
 
     cyd_version = search(r'CYD_FIRMWARE_VERSION\s*=\s*"([^"]+)"', "esp32_cyd/esp32_cyd.ino")
     esp_version = search(r'ESP8266_FIRMWARE_VERSION\s*=\s*"([^"]+)"', "esp8266_d1mini/esp8266_d1mini.ino")
-    server_esp, server_cyd = (
-        search(r'version = "([0-9.]+)" if norm_chip == "esp8266" else "([0-9.]+)"', "server/routes/system.py", 1),
-        search(r'version = "([0-9.]+)" if norm_chip == "esp8266" else "([0-9.]+)"', "server/routes/system.py", 2),
-    )
-    server_esp_dr, server_cyd_dr = (
-        search(r'fw_ver = "([0-9.]+)" if is_esp8266 else "([0-9.]+)"', "server/routes/devices_runtime.py", 1),
-        search(r'fw_ver = "([0-9.]+)" if is_esp8266 else "([0-9.]+)"', "server/routes/devices_runtime.py", 2),
-    )
+    server_esp = search(r'"esp8266":\s*"([0-9.]+)"', "server/core/firmware.py")
+    server_cyd = search(r'"esp32":\s*"([0-9.]+)"', "server/core/firmware.py")
     for label, value in (
         ("esp32_cyd/esp32_cyd.ino CYD_FIRMWARE_VERSION", cyd_version),
         ("esp8266_d1mini/esp8266_d1mini.ino ESP8266_FIRMWARE_VERSION", esp_version),
+        ("server/core/firmware.py wersja CYD (esp32)", server_cyd),
+        ("server/core/firmware.py wersja ESP8266", server_esp),
     ):
         if value:
             print(f"OK   {label}: {value}")
         else:
             errors.append(f"{label}: brak stałej wersji")
             print(f"FAIL {label}: brak stałej wersji")
-    expect("server/routes/system.py wersja ESP8266", server_esp, esp_version or "?")
-    expect("server/routes/system.py wersja CYD", server_cyd, cyd_version or "?")
-    expect("server/routes/devices_runtime.py wersja ESP8266", server_esp_dr, esp_version or "?")
-    expect("server/routes/devices_runtime.py wersja CYD", server_cyd_dr, cyd_version or "?")
+    expect("server/core/firmware.py wersja ESP8266", server_esp, esp_version or "?")
+    expect("server/core/firmware.py wersja CYD", server_cyd, cyd_version or "?")
 
     if errors:
         print("\nNiespójności wersji:")
