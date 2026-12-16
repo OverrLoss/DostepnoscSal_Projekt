@@ -2,6 +2,13 @@
 
 Wpisy w sekcji bieżącej wersji opisują zmiany wprowadzone bez podnoszenia numeru wersji. Dopisuj nowe pozycje, nigdy nie usuwaj ani nie nadpisuj istniejących. Przed commitem i przed wydaniem sprawdź `git log <ostatni tag>..HEAD` i uzupełnij brakujące wpisy — także zmiany innych kontrybutorów. Notatki Release powstają z tej sekcji.
 
+## 1.3.37 (2026-12-16)
+
+- UI: w menu web dodano pobieranie buildu iOS (symulator) oraz opcję „Zainstaluj na iOS (PWA)” z instrukcją „Udostępnij → Dodaj do ekranu głównego”; PWA nie wymaga konta Apple Developer i nie ma trybu offline.
+- Backend: scalono gałąź `feature/frontend-backend-communication` — wspólna logika statusu sali w `server/core/room_service.py`, jedno źródło wersji firmware w `server/core/firmware.py`, uproszczone trasy `rooms.py` i `devices_runtime.py`.
+- Frontend: jedno źródło wersji aplikacji w `AppConfig` (nagłówek używa `AppConfig.appVersion`), ujednolicona obsługa błędów API (`setError` z kodem statusu), `changeRoomStatus` i `setRoomAlertLimit` zwracają zaktualizowaną salę.
+- Naprawy: brakujące importy `ws_manager`, `parse_iso` i `timedelta` po refaktorze, `setBreakStatus` zwraca `Room?` wraz z wywołaniem w panelu głównym, sortowanie importów w `system.py`.
+
 ## 1.3.36 (2026-12-14)
 
 - CI: workflow `Apple builds` (macOS runner) buduje aplikację na macOS (podpis ad-hoc) i iOS dla symulatora, dołącza je do opublikowanego Release jako `DostepnoscSal_macOS_vX.Y.Z.zip` i `DostepnoscSal_iOS_Simulator_vX.Y.Z.zip`; ręczne uruchomienie przez Actions zapisuje je jako artefakty. Nie wymaga konta Apple Developer ani sekretów. Instrukcja uruchomienia w `README.md`. Przed buildem wybierany jest najnowszy stabilny Xcode z runnera (SDK iOS 27 / macOS 27).

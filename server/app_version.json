@@ -1,9 +1,9 @@
 {
-  "versionCode": 41,
-  "versionName": "1.3.36",
+  "versionCode": 42,
+  "versionName": "1.3.37",
   "apkSize": 59335374,
-  "apkUrl": "https://sale.pwojtaszek.5g.in/DostepnoscSal.apk?v=41",
-  "releaseNotes": "Wydanie 1.3.36: bezpieczeństwo (PBKDF2 600k, hash tokenów, limity żądań, walidacja), naprawy spójności danych oraz podział monolitycznego kodu i rozbudowa testów (167 testów backendu).",
+  "apkUrl": "https://sale.pwojtaszek.5g.in/DostepnoscSal.apk?v=42",
+  "releaseNotes": "Wydanie 1.3.37: menu pobierania iOS i instalacji PWA w webie, scalenie komunikacji front-backend (wspólna logika statusu sali, jedno źródło wersji aplikacji i firmware) oraz naprawy importów i typów po refaktorze.",
   "builtAt": "2026-12-14T07:21:26Z",
   "build": ""
 }

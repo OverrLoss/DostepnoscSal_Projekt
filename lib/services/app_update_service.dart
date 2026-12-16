@@ -54,7 +54,7 @@ class AppUpdateService {
 
   Future<Map<String, dynamic>> getLocalAppVersion() async {
     if (kIsWeb) {
-      return {'versionCode': 41, 'versionName': '1.3.36'};
+      return {'versionCode': 42, 'versionName': '1.3.37'};
     }
     try {
       final res = await _channel.invokeMethod<Map<dynamic, dynamic>>('getAppVersion');
