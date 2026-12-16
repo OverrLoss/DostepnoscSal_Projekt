@@ -1,9 +1,9 @@
 {
   "versionCode": 42,
   "versionName": "1.3.37",
-  "apkSize": 59335374,
+  "apkSize": 59351814,
   "apkUrl": "https://sale.pwojtaszek.5g.in/DostepnoscSal.apk?v=42",
   "releaseNotes": "Wydanie 1.3.37: menu pobierania iOS i instalacji PWA w webie, scalenie komunikacji front-backend (wspólna logika statusu sali, jedno źródło wersji aplikacji i firmware) oraz naprawy importów i typów po refaktorze.",
-  "builtAt": "2026-12-14T07:21:26Z",
+  "builtAt": "2026-12-16T06:55:26Z",
   "build": ""
 }
