@@ -95,6 +95,10 @@ python build_and_deploy.py
 
 Skrypt `build_and_deploy.py` buduje Web i APK, kopiuje pliki do katalogów serwera oraz aktualizuje `server/app_version.json`. Po wdrożeniu zrestartuj serwer.
 
+### Podpisywanie i Google Play
+
+Release jest podpisywany kluczem z `android/key.properties` i keystore trzymanym poza repozytorium. Bez `key.properties` build używa klucza debug. Keystore trzeba zbackupować — jego utrata blokuje przyszłe aktualizacje. Do Google Play buduj AAB: `flutter build appbundle --release`.
+
 Firmware:
 
 ```bash

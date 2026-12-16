@@ -1,4 +1,4 @@
-package com.example.roomavailability
+package io.github.overrloss.roomavailability
 
 import android.content.Intent
 import android.net.Uri
@@ -11,7 +11,7 @@ import io.flutter.plugin.common.MethodChannel
 import java.io.File
 
 class MainActivity : FlutterActivity() {
-    private val CHANNEL = "com.example.roomavailability/app_updater"
+    private val CHANNEL = "io.github.overrloss.roomavailability/app_updater"
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)

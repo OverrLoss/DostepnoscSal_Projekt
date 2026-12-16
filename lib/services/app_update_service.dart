@@ -44,7 +44,7 @@ class AppUpdateService {
   static final AppUpdateService instance = AppUpdateService._init();
   AppUpdateService._init();
 
-  static const MethodChannel _channel = MethodChannel('com.example.roomavailability/app_updater');
+  static const MethodChannel _channel = MethodChannel('io.github.overrloss.roomavailability/app_updater');
 
   bool _isChecking = false;
   bool _isDownloading = false;
