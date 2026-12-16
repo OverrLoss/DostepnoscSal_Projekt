@@ -8,6 +8,7 @@ Wpisy w sekcji bieżącej wersji opisują zmiany wprowadzone bez podnoszenia num
 - Backend: scalono gałąź `feature/frontend-backend-communication` — wspólna logika statusu sali w `server/core/room_service.py`, jedno źródło wersji firmware w `server/core/firmware.py`, uproszczone trasy `rooms.py` i `devices_runtime.py`.
 - Frontend: jedno źródło wersji aplikacji w `AppConfig` (nagłówek używa `AppConfig.appVersion`), ujednolicona obsługa błędów API (`setError` z kodem statusu), `changeRoomStatus` i `setRoomAlertLimit` zwracają zaktualizowaną salę.
 - Naprawy: brakujące importy `ws_manager`, `parse_iso` i `timedelta` po refaktorze, `setBreakStatus` zwraca `Room?` wraz z wywołaniem w panelu głównym, sortowanie importów w `system.py`.
+- Android/Google Play: w wersji zainstalowanej z Google Play (instalator `com.android.vending`) wykryto instalator i wyłączono samoaktualizację APK; aktualizacje dostarcza sklep, a „Sprawdź aktualizacje” pokazuje odpowiedni komunikat.
 
 ## 1.3.36 (2026-12-14)
 

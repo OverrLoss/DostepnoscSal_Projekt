@@ -52,6 +52,17 @@ class AppUpdateService {
 
   DateTime? get lastCheckTime => _lastCheckTime;
 
+  /// W wersji z Google Play samoaktualizacja APK jest wyłączona (podpis Play).
+  Future<bool> isInstalledFromPlay() async {
+    if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) return false;
+    try {
+      return await _channel.invokeMethod<bool>('isInstalledFromPlay') ?? false;
+    } catch (e) {
+      debugPrint('[AppUpdateService] Error reading installer: $e');
+      return false;
+    }
+  }
+
   Future<Map<String, dynamic>> getLocalAppVersion() async {
     if (kIsWeb) {
       return {'versionCode': 42, 'versionName': '1.3.37'};
@@ -151,6 +162,18 @@ class AppUpdateService {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text('Wersja Web jest zawsze na bieżąco z serwerem.'),
+            backgroundColor: Color(0xFF141414),
+          ),
+        );
+      }
+      return;
+    }
+
+    if (await isInstalledFromPlay()) {
+      if (showUpToDate && context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Aktualizacje instaluje Google Play.'),
             backgroundColor: Color(0xFF141414),
           ),
         );

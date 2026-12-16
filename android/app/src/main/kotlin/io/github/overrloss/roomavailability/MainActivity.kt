@@ -45,6 +45,15 @@ class MainActivity : FlutterActivity() {
                 "getCacheDir" -> {
                     result.success(cacheDir.absolutePath)
                 }
+                "isInstalledFromPlay" -> {
+                    val installer = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                        packageManager.getInstallSourceInfo(packageName).installingPackageName
+                    } else {
+                        @Suppress("DEPRECATION")
+                        packageManager.getInstallerPackageName(packageName)
+                    }
+                    result.success(installer == "com.android.vending")
+                }
                 "canInstallPackages" -> {
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                         result.success(packageManager.canRequestPackageInstalls())
