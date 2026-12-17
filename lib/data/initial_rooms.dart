@@ -2,17 +2,17 @@ import '../models/room_model.dart';
 
 /// Domyślny zestaw sal (seed) używany przy tworzeniu pustej bazy lokalnej.
 List<Room> initialRooms() {
-
   return [
     // PIĘTRO
     Room(
       id: 1,
-      number: '105',
-      name: 'Pracownia 105',
+      number: 'Aula 111',
+      name: 'Aula 111',
       floor: 'Piętro',
-      category: 'EXTRAS',
-      description: 'Pokazy tematyczne Star Wars i robotyki kosmicznej',
-      capacity: 25,
+      category: 'Wykładowa',
+      description:
+          'Wykłady i pokazy: 17:15 Rowerowe show, 17:45 Naukowcy, którzy zelektryzowali świat, 18:00 Potęga Potęgi, 18:15 Fizyka bez tajemnic, 18:30 Nowoczesna technika na co dzień, 18:45 Czemu samolot lata?, 19:00 Rozstrzygnięcie konkursu wiedzy o WMT',
+      capacity: 150,
       isAvailable: true,
     ),
     Room(
@@ -21,12 +21,32 @@ List<Room> initialRooms() {
       name: 'Aula 101_102',
       floor: 'Piętro',
       category: 'Wykładowa',
-      description: 'Wykłady i pokazy: Rowerowe show, Naukowcy, Fizyka bez tajemnic',
-      capacity: 150,
+      description: '',
+      capacity: 0,
       isAvailable: true,
     ),
     Room(
       id: 3,
+      number: 'Aula 103_104',
+      name: 'Gwiezdne Wojny',
+      floor: 'Piętro',
+      category: 'EXTRAS',
+      description: 'Pokazy tematyczne Star Wars i robotyki kosmicznej',
+      capacity: 25,
+      isAvailable: true,
+    ),
+    Room(
+      id: 4,
+      number: '105',
+      name: '105',
+      floor: 'Piętro',
+      category: 'Laboratorium',
+      description: '',
+      capacity: 0,
+      isAvailable: true,
+    ),
+    Room(
+      id: 5,
       number: '112',
       name: 'Druk 3D',
       floor: 'Piętro',
@@ -36,17 +56,27 @@ List<Room> initialRooms() {
       isAvailable: true,
     ),
     Room(
-      id: 4,
+      id: 6,
       number: '113',
       name: 'Mikroświat w powiększeniu',
       floor: 'Piętro',
       category: 'Laboratorium',
       description: 'Mikroskopy elektronowe i optyczne dużej rozdzielczości',
       capacity: 15,
-      isAvailable: false,
+      isAvailable: true,
     ),
     Room(
-      id: 5,
+      id: 7,
+      number: '114',
+      name: '114',
+      floor: 'Piętro',
+      category: 'Laboratorium',
+      description: '',
+      capacity: 0,
+      isAvailable: true,
+    ),
+    Room(
+      id: 8,
       number: '115',
       name: 'Spawać każdy może',
       floor: 'Piętro',
@@ -56,7 +86,7 @@ List<Room> initialRooms() {
       isAvailable: true,
     ),
     Room(
-      id: 6,
+      id: 9,
       number: '116',
       name: 'OZE w pigułce',
       floor: 'Piętro',
@@ -66,17 +96,17 @@ List<Room> initialRooms() {
       isAvailable: true,
     ),
     Room(
-      id: 7,
+      id: 10,
       number: '117',
       name: 'Chemik czy alchemik?',
       floor: 'Piętro',
       category: 'Laboratorium',
       description: 'Eksperymenty chemiczne i reakcje barwne',
       capacity: 22,
-      isAvailable: false,
+      isAvailable: true,
     ),
     Room(
-      id: 8,
+      id: 11,
       number: '118_119',
       name: 'Gry internetowe',
       floor: 'Piętro',
@@ -86,7 +116,7 @@ List<Room> initialRooms() {
       isAvailable: true,
     ),
     Room(
-      id: 9,
+      id: 12,
       number: '120_121',
       name: 'Robota czy roboty?',
       floor: 'Piętro',
@@ -96,7 +126,7 @@ List<Room> initialRooms() {
       isAvailable: true,
     ),
     Room(
-      id: 10,
+      id: 13,
       number: '122',
       name: 'Latać każdy może',
       floor: 'Piętro',
@@ -105,11 +135,23 @@ List<Room> initialRooms() {
       capacity: 25,
       isAvailable: true,
     ),
-
     // PARTER
     Room(
-      id: 11,
-      number: '5',
+      id: 14,
+      number: '7',
+      name: '7',
+      floor: 'Parter',
+      category: 'Laboratorium',
+      description: '',
+      capacity: 0,
+      isAvailable: true,
+      lockStatus: true,
+      lockInfo: true,
+      lockLayout: true,
+    ),
+    Room(
+      id: 15,
+      number: '9',
       name: 'Bryłki bez kleju',
       floor: 'Parter',
       category: 'EXTRAS',
@@ -118,7 +160,7 @@ List<Room> initialRooms() {
       isAvailable: true,
     ),
     Room(
-      id: 12,
+      id: 16,
       number: '12',
       name: 'Zagraj w piłkarzyki',
       floor: 'Parter',
@@ -128,17 +170,17 @@ List<Room> initialRooms() {
       isAvailable: true,
     ),
     Room(
-      id: 13,
-      number: '7',
+      id: 17,
+      number: '13_14',
       name: 'Wirtualny świat',
       floor: 'Parter',
       category: 'Laboratorium',
       description: 'Gogle VR, interaktywne środowiska wirtualne',
       capacity: 15,
-      isAvailable: false,
+      isAvailable: true,
     ),
     Room(
-      id: 14,
+      id: 18,
       number: 'HOL',
       name: 'Piasek kinetyczny',
       floor: 'Parter',
@@ -147,10 +189,9 @@ List<Room> initialRooms() {
       capacity: 80,
       isAvailable: true,
     ),
-
     // GARAŻ PODZIEMNY
     Room(
-      id: 15,
+      id: 19,
       number: 'Garaż',
       name: 'Wystawa pojazdów zabytkowych',
       floor: 'Garaż podziemny',

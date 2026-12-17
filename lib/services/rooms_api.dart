@@ -316,6 +316,22 @@ class RoomsApi {
     return null;
   }
 
+  Future<List<Room>?> resetDefaultRooms() async {
+    if (!isAdmin()) return null;
+    try {
+      final uri = buildUri('/api/v1/admin/rooms/reset-defaults');
+      final res = await http.post(uri, headers: headers()).timeout(const Duration(seconds: 5));
+      if (res.statusCode == 200) {
+        final data = json.decode(utf8.decode(res.bodyBytes));
+        if (data['rooms'] != null) {
+          final List<dynamic> list = data['rooms'];
+          return list.map((item) => Room.fromMap(item as Map<String, dynamic>)).toList();
+        }
+      }
+    } catch (_) {}
+    return null;
+  }
+
   Future<List<Room>?> updateRoomSortOrder(List<String> roomIds) async {
     if (!isLoggedIn()) return null;
     try {

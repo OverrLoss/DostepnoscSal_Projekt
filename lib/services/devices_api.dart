@@ -194,10 +194,6 @@ class DevicesApi {
     return dev != null;
   }
 
-  Future<bool> resetRemoteRooms() async {
-    return true;
-  }
-
   Future<Room?> updateRemoteRoom(Room room) async {
     if (!isAdmin()) return room;
     try {

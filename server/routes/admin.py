@@ -37,6 +37,7 @@ try:
     from server.db.database import (
         get_db,
     )
+    from server.db.seed import DEFAULT_ROOM_METADATA
 except ImportError:
     from core.deps import (
         DomainException,
@@ -66,6 +67,7 @@ except ImportError:
     from db.database import (
         get_db,
     )
+    from db.seed import DEFAULT_ROOM_METADATA
 
 router = APIRouter()
 
@@ -247,6 +249,30 @@ def reset_room_positions(req: ResetPositionsRequest, admin: sqlite3.Row = Depend
     db.commit()
     cursor.execute("SELECT * FROM rooms ORDER BY sortOrder ASC, id ASC")
     rooms = [build_room_representation(r, db) for r in cursor.fetchall()]
+    return {"status": "success", "rooms": rooms}
+
+@router.post("/api/v1/admin/rooms/reset-defaults", tags=["Admin"])
+async def reset_default_rooms(admin: sqlite3.Row = Depends(require_admin), db: sqlite3.Connection = Depends(get_db)):
+    """Przywraca domyślne metadane sal z plakatu i oznacza wszystkie sale jako wolne."""
+    cursor = db.cursor()
+    now = utc_now()
+    actor = f"user:{admin['id']}"
+    cursor.execute(
+        "UPDATE occupancy_sessions SET ended_at = ?, ended_by = ? WHERE ended_at IS NULL",
+        (now, actor),
+    )
+    for room_id, meta in DEFAULT_ROOM_METADATA.items():
+        cursor.execute(
+            "UPDATE rooms SET name = ?, category = ?, description = ?, capacity = ?, customNote = '', updated_at = ? WHERE id = ?",
+            (meta["name"], meta["category"], meta["description"], meta["capacity"], now, room_id),
+        )
+    cursor.execute("UPDATE rooms SET status = 'free', is_break = 0, updated_at = ?", (now,))
+    db.commit()
+    log_audit(db, "user", admin["id"], "rooms_reset_defaults", "system", "rooms")
+    cursor.execute("SELECT * FROM rooms ORDER BY sortOrder ASC, id ASC")
+    rooms = [build_room_representation(r, db) for r in cursor.fetchall()]
+    for room in rooms:
+        await broadcast_ws_event("room.updated", room)
     return {"status": "success", "rooms": rooms}
 
 @router.post("/api/v1/admin/rooms/reorder", tags=["Admin"])

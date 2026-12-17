@@ -41,24 +41,144 @@ def new_pair_code(cursor: sqlite3.Cursor) -> str:
             return code
     raise RuntimeError("Nie udało się wygenerować unikalnego kodu urządzenia.")
 
+DEFAULT_ROOM_METADATA = {
+    "Aula 111": {
+        "name": "Aula 111",
+        "floor": "Piętro",
+        "category": "Wykładowa",
+        "description": "Wykłady i pokazy: 17:15 Rowerowe show, 17:45 Naukowcy, którzy zelektryzowali świat, 18:00 Potęga Potęgi, 18:15 Fizyka bez tajemnic, 18:30 Nowoczesna technika na co dzień, 18:45 Czemu samolot lata?, 19:00 Rozstrzygnięcie konkursu wiedzy o WMT",
+        "capacity": 150,
+    },
+    "Aula 101_102": {
+        "name": "Aula 101_102",
+        "floor": "Piętro",
+        "category": "Wykładowa",
+        "description": "",
+        "capacity": 0,
+    },
+    "Aula 103_104": {
+        "name": "Gwiezdne Wojny",
+        "floor": "Piętro",
+        "category": "EXTRAS",
+        "description": "Pokazy tematyczne Star Wars i robotyki kosmicznej",
+        "capacity": 25,
+    },
+    "105": {
+        "name": "105",
+        "floor": "Piętro",
+        "category": "Laboratorium",
+        "description": "",
+        "capacity": 0,
+    },
+    "112": {
+        "name": "Druk 3D",
+        "floor": "Piętro",
+        "category": "Laboratorium",
+        "description": "Warsztaty i pokazy druku przyrostowego 3D",
+        "capacity": 20,
+    },
+    "113": {
+        "name": "Mikroświat w powiększeniu",
+        "floor": "Piętro",
+        "category": "Laboratorium",
+        "description": "Mikroskopy elektronowe i optyczne dużej rozdzielczości",
+        "capacity": 15,
+    },
+    "114": {
+        "name": "114",
+        "floor": "Piętro",
+        "category": "Laboratorium",
+        "description": "",
+        "capacity": 0,
+    },
+    "115": {
+        "name": "Spawać każdy może",
+        "floor": "Piętro",
+        "category": "Laboratorium",
+        "description": "Symulator spawania i technologie łączenia metali",
+        "capacity": 18,
+    },
+    "116": {
+        "name": "OZE w pigułce",
+        "floor": "Piętro",
+        "category": "Laboratorium",
+        "description": "Odnawialne źródła energii, ogniwa fotowoltaiczne",
+        "capacity": 20,
+    },
+    "117": {
+        "name": "Chemik czy alchemik?",
+        "floor": "Piętro",
+        "category": "Laboratorium",
+        "description": "Eksperymenty chemiczne i reakcje barwne",
+        "capacity": 22,
+    },
+    "118_119": {
+        "name": "Gry internetowe",
+        "floor": "Piętro",
+        "category": "Laboratorium",
+        "description": "Stanowiska sieciowe, tworzenie i testowanie gier",
+        "capacity": 25,
+    },
+    "120_121": {
+        "name": "Robota czy roboty?",
+        "floor": "Piętro",
+        "category": "Laboratorium",
+        "description": "Programowanie robotów przemysłowych i ramion chwytnych",
+        "capacity": 20,
+    },
+    "122": {
+        "name": "Latać każdy może",
+        "floor": "Piętro",
+        "category": "Laboratorium",
+        "description": "Symulatory lotu, aerodynamika i tunel aerodynamiczny",
+        "capacity": 25,
+    },
+    "7": {
+        "name": "7",
+        "floor": "Parter",
+        "category": "Laboratorium",
+        "description": "",
+        "capacity": 0,
+    },
+    "9": {
+        "name": "Bryłki bez kleju",
+        "floor": "Parter",
+        "category": "EXTRAS",
+        "description": "Warsztaty kreatywne dla dzieci i młodzieży",
+        "capacity": 30,
+    },
+    "12": {
+        "name": "Zagraj w piłkarzyki",
+        "floor": "Parter",
+        "category": "EXTRAS",
+        "description": "Strefa rekreacyjna i mini turnieje piłkarzyków",
+        "capacity": 20,
+    },
+    "13_14": {
+        "name": "Wirtualny świat",
+        "floor": "Parter",
+        "category": "Laboratorium",
+        "description": "Gogle VR, interaktywne środowiska wirtualne",
+        "capacity": 15,
+    },
+    "HOL": {
+        "name": "Piasek kinetyczny",
+        "floor": "Parter",
+        "category": "EXTRAS",
+        "description": "Główna strefa wejściowa, piasek kinetyczny i punkt informacyjny",
+        "capacity": 80,
+    },
+    "Garaż": {
+        "name": "Wystawa pojazdów zabytkowych",
+        "floor": "Garaż podziemny",
+        "category": "Wystawa",
+        "description": "Ekspozycja unikalnych pojazdów i motocykli zabytkowych",
+        "capacity": 100,
+    },
+}
+
 INITIAL_ROOMS = [
-    {"number": "104", "name": "Gwiezdne Wojny", "floor": "Piętro", "category": "EXTRAS", "description": "Pokazy tematyczne Star Wars i robotyki kosmicznej", "capacity": 25, "posX": 70.0, "posY": 60.0},
-    {"number": "Aula 111", "name": "Aula 111", "floor": "Piętro", "category": "Wykładowa", "description": "Aula główna (I piętro)", "capacity": 150, "posX": 200.0, "posY": 60.0},
-    {"number": "Aula 101_102", "name": "Aula 101_102", "floor": "Piętro", "category": "Wykładowa", "description": "Sale 101 i 102 (łączone)", "capacity": 100, "posX": 70.0, "posY": 60.0},
-    {"number": "Aula 103_104", "name": "Aula 103_104", "floor": "Piętro", "category": "Wykładowa", "description": "Sale 103 i 104 (łączone)", "capacity": 100, "posX": 135.0, "posY": 60.0},
-    {"number": "112", "name": "Druk 3D", "floor": "Piętro", "category": "Laboratorium", "description": "Warsztaty druku 3D", "capacity": 20, "posX": 70.0, "posY": 160.0},
-    {"number": "113", "name": "Zabawa światłem", "floor": "Piętro", "category": "Laboratorium", "description": "Optyka i lasery", "capacity": 20, "posX": 200.0, "posY": 160.0},
-    {"number": "115", "name": "Projektowanie CAD", "floor": "Piętro", "category": "Laboratorium", "description": "Inżynieria komputerowa", "capacity": 25, "posX": 70.0, "posY": 240.0},
-    {"number": "116", "name": "Chemiczne czary", "floor": "Piętro", "category": "Laboratorium", "description": "Eksperymenty chemiczne", "capacity": 25, "posX": 200.0, "posY": 240.0},
-    {"number": "117", "name": "Elektronika", "floor": "Piętro", "category": "Laboratorium", "description": "Lutowanie i układy", "capacity": 20, "posX": 70.0, "posY": 320.0},
-    {"number": "118", "name": "Gry internetowe", "floor": "Piętro", "category": "Laboratorium", "description": "Stanowiska sieciowe", "capacity": 25, "posX": 200.0, "posY": 320.0},
-    {"number": "120", "name": "Robota czy roboty?", "floor": "Piętro", "category": "Laboratorium", "description": "Roboty przemysłowe", "capacity": 20, "posX": 70.0, "posY": 400.0},
-    {"number": "122", "name": "Latać każdy może", "floor": "Piętro", "category": "Laboratorium", "description": "Symulatory lotu", "capacity": 25, "posX": 200.0, "posY": 400.0},
-    {"number": "9", "name": "Bryłki bez kleju", "floor": "Parter", "category": "EXTRAS", "description": "Warsztaty origami i brył", "capacity": 30, "posX": 70.0, "posY": 100.0},
-    {"number": "12", "name": "Zagraj w piłkarzyki", "floor": "Parter", "category": "EXTRAS", "description": "Strefa rekreacyjna", "capacity": 20, "posX": 195.0, "posY": 250.0},
-    {"number": "14", "name": "Wirtualny świat", "floor": "Parter", "category": "Laboratorium", "description": "Gogle VR", "capacity": 15, "posX": 195.0, "posY": 195.0},
-    {"number": "HOL", "name": "Piasek kinetyczny", "floor": "Parter", "category": "EXTRAS", "description": "Strefa wejściowa", "capacity": 80, "posX": 70.0, "posY": 220.0},
-    {"number": "Garaż", "name": "Wystawa pojazdów zabytkowych", "floor": "Garaż podziemny", "category": "Wystawa", "description": "Ekspozycja zabytkowych aut", "capacity": 100, "posX": 65.0, "posY": 325.0}
+    {"number": room_id, **meta} for room_id, meta in DEFAULT_ROOM_METADATA.items()
 ]
 
 # Przypisanie sal do wielokątów rzutów SVG. Numery 1xx/0xx potwierdzone

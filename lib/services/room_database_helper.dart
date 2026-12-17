@@ -733,18 +733,14 @@ class RoomDatabaseHelper {
     return {'total': 0, 'free': 0, 'occupied': 0};
   }
 
-  Future<void> resetToDefaults() async {
+  Future<bool> resetToDefaults() async {
+    final rooms = await RoomSyncService.instance.resetRemoteRooms();
+    if (rooms == null) return false;
     if (kIsWeb) {
-      await RoomSyncService.instance.resetRemoteRooms();
-      _webRoomsCache = _getInitialRooms();
-      return;
+      _webRoomsCache = rooms;
+      return true;
     }
-
-    final db = await database;
-    await db.delete(tableName);
-    for (final room in _getInitialRooms()) {
-      await db.insert(tableName, room.toMap());
-    }
-    RoomSyncService.instance.resetRemoteRooms().ignore();
+    await _updateLocalDbFromRemote(rooms, fullSnapshot: true);
+    return true;
   }
 }

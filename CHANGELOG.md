@@ -10,6 +10,8 @@ Wpisy w sekcji bieżącej wersji opisują zmiany wprowadzone bez podnoszenia num
 - Naprawy: WebSocket `/api/v1/ws` — `websockets` w `requirements.txt` i instalacja w venv usługi przy autodeployu, klient obsługuje nieudany handshake bez nieobsłużonego wyjątku; usunięto logi SQLite `duplicate column name` przez sprawdzanie `PRAGMA table_info(rooms)`.
 - UI: przyciski „Usuń salę”/„Edytuj dane” w szczegółach sali widoczne tylko dla administratora; etykiety statystyk zawijane zamiast ucinane, przyciski statusu bez łamania wyrazów, krótszy podtytuł nagłówka, etykiety mapy dopasowane do wielokąta sali, responsywny nagłówek tablicy TV (`TvDashboardHeader`).
 - Backend: obsługa `customNote` przy tworzeniu i edycji sali (`POST /api/v1/admin/rooms`, `PATCH /api/v1/admin/rooms/{id}`).
+- Sale: zaktualizowano domyślne nazwy, kategorie, opisy i pojemności sal wg plakatu X Edycji Nocy Nauki PRz (`server/db/seed.py`, `lib/data/initial_rooms.dart`) oraz usunięto stare migracje renumeryzacji parteru; wszystkie sale domyślnie wolne, blokady i `SVG_ASSIGNED` bez zmian.
+- Backend: dodano `POST /api/v1/admin/rooms/reset-defaults` (tylko administrator) przywracający domyślne metadane sal i zwalniający wszystkie sale; przycisk „Przywróć domyślne sale PRz” jest tylko dla administratora i korzysta z tego endpointu.
 
 ## 1.3.37 (2026-12-16)
 

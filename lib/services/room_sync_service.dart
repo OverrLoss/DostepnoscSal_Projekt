@@ -821,7 +821,7 @@ class RoomSyncService {
 
   Future<Room?> updateRemoteRoom(Room room) => _devicesApi.updateRemoteRoom(room);
 
-  Future<bool> resetRemoteRooms() => _devicesApi.resetRemoteRooms();
+  Future<List<Room>?> resetRemoteRooms() => _roomsApi.resetDefaultRooms();
 
   // --- LIVE POLLING ---
 

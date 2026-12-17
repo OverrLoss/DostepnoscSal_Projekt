@@ -448,13 +448,14 @@ class _RoomMainScreenState extends State<RoomMainScreen> {
   }
 
   Future<void> _resetDefaultRooms() async {
+    if (!RoomSyncService.instance.isAdmin) return;
     final confirm = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: const Color(0xFF141414),
         title: const Text('Przywróć domyślne sale', style: TextStyle(color: Colors.white)),
         content: const Text(
-          'Czy chcesz przywrócić pierwotną listę sal z planu Politechniki Rzeszowskiej (Noc Nauki)?',
+          'Czy chcesz przywrócić domyślne nazwy, opisy i pojemności sal oraz oznaczyć wszystkie sale jako wolne?',
           style: TextStyle(color: Colors.white70),
         ),
         actions: [
@@ -472,8 +473,12 @@ class _RoomMainScreenState extends State<RoomMainScreen> {
     );
 
     if (confirm == true) {
-      await RoomDatabaseHelper.instance.resetToDefaults();
+      final ok = await RoomDatabaseHelper.instance.resetToDefaults();
       await _loadRooms();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(ok ? 'Przywrócono domyślne sale.' : 'Nie udało się przywrócić domyślnych sal.'), backgroundColor: ok ? AppColors.success : AppColors.danger,
+      ));
     }
   }
 

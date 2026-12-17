@@ -57,7 +57,7 @@ class TestFreshSeedEncoding(unittest.TestCase):
             categories = {row["category"] for row in conn.execute("SELECT DISTINCT category FROM rooms")}
         finally:
             conn.close()
-        self.assertIn("Zabawa światłem", names)
+        self.assertIn("Mikroświat w powiększeniu", names)
         self.assertIn("Wykładowa", categories)
         self.assertIn("Garaż podziemny", EXPECTED_FLOORS)
 

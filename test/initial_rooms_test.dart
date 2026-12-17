@@ -24,6 +24,20 @@ void main() {
         expect(numbers, contains(number));
       }
     });
+
+    test('ma docelowe metadane z plakatu i wszystkie sale wolne', () {
+      final rooms = {for (final room in initialRooms()) room.number: room};
+      expect(rooms.values.every((room) => room.isAvailable), isTrue);
+      expect(rooms['113']!.name, 'Mikroświat w powiększeniu');
+      expect(rooms['113']!.capacity, 15);
+      expect(rooms['113']!.description, 'Mikroskopy elektronowe i optyczne dużej rozdzielczości');
+      expect(rooms['7']!.name, '7');
+      expect(rooms['7']!.capacity, 0);
+      expect(rooms['7']!.description, isEmpty);
+      expect(rooms['7']!.lockStatus && rooms['7']!.lockInfo && rooms['7']!.lockLayout, isTrue);
+      expect(rooms['Aula 111']!.description, contains('17:15 Rowerowe show'));
+      expect(rooms['Aula 111']!.customNote, isEmpty);
+    });
   });
 
   group('formatLastSeen', () {

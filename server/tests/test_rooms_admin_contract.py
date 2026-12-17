@@ -170,6 +170,7 @@ class TestAdminRoomsContract(unittest.TestCase):
             ("post", "/api/v1/admin/rooms", {"id": "TEST-ROOM-OP", "name": "X", "floor": "Parter"}),
             ("delete", f"/api/v1/admin/rooms/{TEST_ROOM}", None),
             ("post", "/api/v1/admin/rooms/reorder", {"roomIds": [TEST_ROOM]}),
+            ("post", "/api/v1/admin/rooms/reset-defaults", None),
         ):
             response = getattr(self.client, method)(path, json=payload, headers=self.operator) if payload \
                 else getattr(self.client, method)(path, headers=self.operator)
@@ -181,6 +182,37 @@ class TestAdminRoomsContract(unittest.TestCase):
         self.assertEqual(self._public_room(TEST_ROOM).status_code, 404)
         repeated = self.client.delete(f"/api/v1/admin/rooms/{TEST_ROOM}", headers=self.admin)
         self.assertEqual(repeated.status_code, 404, repeated.text)
+
+
+    def test_08_reset_defaults_restores_metadata_and_frees_rooms(self):
+        changed = self.client.patch(
+            "/api/v1/admin/rooms/113",
+            json={"name": "Zmieniona", "category": "Inne", "description": "Inny opis", "capacity": 99, "customNote": "test"},
+            headers=self.admin,
+        )
+        self.assertEqual(changed.status_code, 200, changed.text)
+        occupied = self.client.post(
+            "/api/v1/rooms/113/status", json={"status": "occupied"}, headers=self.admin
+        )
+        self.assertEqual(occupied.status_code, 200, occupied.text)
+        reset = self.client.post("/api/v1/admin/rooms/reset-defaults", headers=self.admin)
+        self.assertEqual(reset.status_code, 200, reset.text)
+        room = self.client.get("/api/v1/rooms/113", headers=self.admin).json()
+        self.assertEqual(room["name"], "Mikroświat w powiększeniu")
+        self.assertEqual(room["category"], "Laboratorium")
+        self.assertEqual(room["description"], "Mikroskopy elektronowe i optyczne dużej rozdzielczości")
+        self.assertEqual(room["capacity"], 15)
+        self.assertEqual(room["customNote"], "")
+        self.assertEqual(room["status"], "free")
+        self.assertFalse(room["is_break"])
+        self.assertIsNone(room["active_session"])
+        locked7 = self.client.get("/api/v1/rooms/7", headers=self.admin).json()
+        self.assertEqual(locked7["name"], "7")
+        self.assertEqual(locked7["capacity"], 0)
+        self.assertEqual(locked7["description"], "")
+        self.assertTrue(locked7["lock_status"])
+        self.assertTrue(locked7["lock_info"])
+        self.assertTrue(locked7["lock_layout"])
 
 
 if __name__ == "__main__":
