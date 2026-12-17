@@ -60,7 +60,7 @@ class DiagnosticsService {
     return {
       'app_name': 'Dostępność Sal - Politechnika Rzeszowska',
       'package_name': 'io.github.overrloss.roomavailability',
-      'app_version': '1.3.38+43',
+      'app_version': '1.3.39+44',
       'platform': kIsWeb ? 'Web Browser' : Platform.operatingSystem,
       'os_version': kIsWeb ? 'HTML5 / WebAssembly' : Platform.operatingSystemVersion,
       'is_web': kIsWeb,

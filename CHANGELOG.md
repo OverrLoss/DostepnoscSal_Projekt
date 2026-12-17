@@ -2,6 +2,16 @@
 
 Wpisy w sekcji bieżącej wersji opisują zmiany wprowadzone bez podnoszenia numeru wersji. Dopisuj nowe pozycje, nigdy nie usuwaj ani nie nadpisuj istniejących. Przed commitem i przed wydaniem sprawdź `git log <ostatni tag>..HEAD` i uzupełnij brakujące wpisy — także zmiany innych kontrybutorów. Notatki Release powstają z tej sekcji.
 
+## 1.3.39 (2026-12-17)
+
+- Wersja: podniesiono do 1.3.39 (44).
+- Wydanie: AAB dla Google Play (1.3.39/44) bez uprawnienia `REQUEST_INSTALL_PACKAGES` oraz APK `direct` z samoaktualizacją; wdrożenie serwera 1.3.39 przez Release.
+- Android/Google Play: warianty produktu `play` i `direct`; wariant `play` usuwa z manifestu `REQUEST_INSTALL_PACKAGES`, a `direct` zachowuje samoaktualizację APK.
+- Sale: zaktualizowano domyślne nazwy, kategorie, opisy i pojemności sal wg plakatu X Edycji Nocy Nauki PRz (`server/db/seed.py`, `lib/data/initial_rooms.dart`) i usunięto stare migracje renumeryzacji parteru; wszystkie sale domyślnie wolne, blokady i `SVG_ASSIGNED` bez zmian.
+- Backend: obsługa `customNote` przy tworzeniu i edycji sali (`POST /api/v1/admin/rooms`, `PATCH /api/v1/admin/rooms/{id}`); dodano `POST /api/v1/admin/rooms/reset-defaults` (tylko administrator) przywracający domyślne metadane sal i zwalniający wszystkie sale; przycisk „Przywróć domyślne sale PRz” jest tylko dla administratora i korzysta z tego endpointu.
+- Naprawy: WebSocket `/api/v1/ws` — `websockets` w `requirements.txt` i instalacja w venv usługi przy autodeployu, klient obsługuje nieudany handshake bez nieobsłużonego wyjątku; usunięto logi SQLite `duplicate column name` przez sprawdzanie `PRAGMA table_info(rooms)`.
+- UI: przyciski „Usuń salę”/„Edytuj dane” w szczegółach sali widoczne tylko dla administratora; etykiety statystyk zawijane zamiast ucinane, przyciski statusu bez łamania wyrazów, krótszy podtytuł nagłówka, etykiety mapy dopasowane do wielokąta sali, responsywny nagłówek tablicy TV (`TvDashboardHeader`).
+
 ## 1.3.38 (2026-12-16)
 
 - Android/Google Play: dodano warianty produktu `play` i `direct`; wariant `play` usuwa z manifestu `REQUEST_INSTALL_PACKAGES`, bo Google Play nie dopuszcza samoaktualizacji APK, a wariant `direct` zachowuje ją dla instalacji z serwera.

@@ -1,9 +1,9 @@
 {
-  "versionCode": 43,
-  "versionName": "1.3.38",
+  "versionCode": 44,
+  "versionName": "1.3.39",
   "apkSize": 59368222,
-  "apkUrl": "https://sale.pwojtaszek.5g.in/DostepnoscSal.apk?v=43",
-  "releaseNotes": "Wydanie 1.3.38: osobne warianty Android play/direct, AAB dla Google Play bez uprawnienia REQUEST_INSTALL_PACKAGES, APK z serwera z samoaktualizacją.",
-  "builtAt": "2026-12-16T21:27:39Z",
+  "apkUrl": "https://sale.pwojtaszek.5g.in/DostepnoscSal.apk?v=44",
+  "releaseNotes": "Wydanie 1.3.39: dane sal wg plakatu Nocy Nauki, reset domyślnych sal tylko dla administratora, obsługa customNote oraz poprawki WebSocket, UI i SQLite.",
+  "builtAt": "2026-12-17T14:42:35Z",
   "build": ""
 }

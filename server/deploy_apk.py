@@ -161,8 +161,8 @@ def main():
             print(f"[deploy] Wersja z app_version.json: {version_name} (versionCode={version_code})")
         else:
             print("[deploy] Nie można ustalić wersji. Podaj ręcznie:")
-            version_name = input("  versionName (np. 1.4.0): ").strip() or "1.3.38"
-            version_code = int(input("  versionCode (np. 43): ").strip() or "43")
+            version_name = input("  versionName (np. 1.4.0): ").strip() or "1.3.39"
+            version_code = int(input("  versionCode (np. 44): ").strip() or "44")
 
     # Distribute APK
     copy_apk(SRC_APK, version_name, version_code)

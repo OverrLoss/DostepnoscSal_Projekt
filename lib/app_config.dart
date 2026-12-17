@@ -9,9 +9,9 @@ class AppConfig {
   static const String apkUrl = '$defaultServerUrl/DostepnoscSal.apk';
   /// Build iOS (symulatora) z najnowszego Release.
   static const String iosUrl =
-      'https://github.com/OverrLoss/DostepnoscSal_Projekt/releases/latest/download/DostepnoscSal_iOS_Simulator_v1.3.38.zip';
+      'https://github.com/OverrLoss/DostepnoscSal_Projekt/releases/latest/download/DostepnoscSal_iOS_Simulator_v1.3.39.zip';
 
   /// Wersja aplikacji — musi być spójna z pubspec.yaml i server/app_version.json.
-  static const String appVersion = '1.3.38';
-  static const int appVersionCode = 43;
+  static const String appVersion = '1.3.39';
+  static const int appVersionCode = 44;
 }

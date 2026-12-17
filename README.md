@@ -175,7 +175,7 @@ git tag -l
 git checkout v1.3.35
 ```
 
-Bieżąca wersja: **1.3.35 (build 40)**, firmware CYD **1.3.9**, ESP8266 **1.3.11**.
+Bieżąca wersja: **1.3.39 (build 44)**, firmware CYD **1.3.9**, ESP8266 **1.3.11**.
 
 ## Dokumentacja
 
