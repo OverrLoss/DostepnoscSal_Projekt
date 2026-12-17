@@ -24,7 +24,7 @@ BASELINE = {
     "lib/services/room_database_helper.dart": 747,
     "lib/screens/admin_device_dashboard_screen.dart": 737,
     "lib/screens/add_edit_room_screen.dart": 669,
-    "lib/screens/tv_dashboard_screen.dart": 660,
+    "lib/screens/tv_dashboard_screen.dart": 481,
     "lib/widgets/room_detail_sheet.dart": 658,
     "server/tests/test_contract.py": 501,
 }

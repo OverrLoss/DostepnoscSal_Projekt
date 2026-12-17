@@ -587,36 +587,38 @@ void showRoomDetailSheet({
                     const SizedBox(height: 10),
                   ],
 
-                  const SizedBox(height: 10),
+                  if (RoomSyncService.instance.isAdmin) ...[
+                    const SizedBox(height: 10),
 
-                  // Action Buttons: Edit and Delete
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.end,
-                    children: [
-                      TextButton.icon(
-                        onPressed: () {
-                          Navigator.of(ctx).pop();
-                          onDelete();
-                        },
-                        icon: const Icon(Icons.delete_outline, color: AppColors.danger, size: 18),
-                        label: const Text('Usuń salę', style: TextStyle(color: AppColors.danger)),
-                      ),
-                      const SizedBox(width: 8),
-                      ElevatedButton.icon(
-                        onPressed: () {
-                          Navigator.of(ctx).pop();
-                          onEdit();
-                        },
-                        icon: const Icon(Icons.edit_outlined, size: 18),
-                        label: const Text('Edytuj dane'),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFF000000),
-                          foregroundColor: Colors.white,
-                          side: const BorderSide(color: Colors.white24),
+                    // Action Buttons: Edit and Delete
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.end,
+                      children: [
+                        TextButton.icon(
+                          onPressed: () {
+                            Navigator.of(ctx).pop();
+                            onDelete();
+                          },
+                          icon: const Icon(Icons.delete_outline, color: AppColors.danger, size: 18),
+                          label: const Text('Usuń salę', style: TextStyle(color: AppColors.danger)),
                         ),
-                      ),
-                    ],
-                  ),
+                        const SizedBox(width: 8),
+                        ElevatedButton.icon(
+                          onPressed: () {
+                            Navigator.of(ctx).pop();
+                            onEdit();
+                          },
+                          icon: const Icon(Icons.edit_outlined, size: 18),
+                          label: const Text('Edytuj dane'),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: const Color(0xFF000000),
+                            foregroundColor: Colors.white,
+                            side: const BorderSide(color: Colors.white24),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
                 ],
               ),
             ),

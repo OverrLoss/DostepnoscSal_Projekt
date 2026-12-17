@@ -7,6 +7,9 @@ Wpisy w sekcji bieżącej wersji opisują zmiany wprowadzone bez podnoszenia num
 - Android/Google Play: dodano warianty produktu `play` i `direct`; wariant `play` usuwa z manifestu `REQUEST_INSTALL_PACKAGES`, bo Google Play nie dopuszcza samoaktualizacji APK, a wariant `direct` zachowuje ją dla instalacji z serwera.
 - Wydanie: nowy AAB dla Google Play (1.3.38/43) bez uprawnienia do instalowania pakietów; APK `app-direct-release.apk` pozostaje kanałem sideload z samoaktualizacją.
 - Wersja: podniesiono do 1.3.38 (43).
+- Naprawy: WebSocket `/api/v1/ws` — `websockets` w `requirements.txt` i instalacja w venv usługi przy autodeployu, klient obsługuje nieudany handshake bez nieobsłużonego wyjątku; usunięto logi SQLite `duplicate column name` przez sprawdzanie `PRAGMA table_info(rooms)`.
+- UI: przyciski „Usuń salę”/„Edytuj dane” w szczegółach sali widoczne tylko dla administratora; etykiety statystyk zawijane zamiast ucinane, przyciski statusu bez łamania wyrazów, krótszy podtytuł nagłówka, etykiety mapy dopasowane do wielokąta sali, responsywny nagłówek tablicy TV (`TvDashboardHeader`).
+- Backend: obsługa `customNote` przy tworzeniu i edycji sali (`POST /api/v1/admin/rooms`, `PATCH /api/v1/admin/rooms/{id}`).
 
 ## 1.3.37 (2026-12-16)
 

@@ -842,7 +842,10 @@ class _InteractiveFloorMapState extends State<InteractiveFloorMap> {
     final key = _roomKey(room);
     final pathD = room.customPath ?? d;
     final path = floor1Path(pathD);
-    final c = label ?? path.getBounds().center;
+    final bounds = path.getBounds();
+    final c = label ?? bounds.center;
+    final labelW = bounds.width.clamp(1.0, 60.0);
+    final labelH = bounds.height.clamp(1.0, 40.0);
     final color = roomStatusColor(room);
     final duration = room.isAvailable ? '' : room.durationFormatted;
     final editing = _isEditMode && _selectedKey == key && widget.onRoomPathChanged != null;
@@ -868,17 +871,19 @@ class _InteractiveFloorMapState extends State<InteractiveFloorMap> {
                 children: [
                   Positioned.fill(child: ColoredBox(color: color.withValues(alpha: 0.2))),
                   Positioned(
-                    left: c.dx - 30,
-                    top: c.dy - font,
-                    width: 60,
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
+                    left: c.dx - labelW / 2,
+                    top: c.dy - labelH / 2,
+                    width: labelW,
+                    height: labelH,
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Column(mainAxisSize: MainAxisSize.min, children: [
                         Text(number,
+                            maxLines: 1,
                             style: TextStyle(color: Colors.white, fontSize: font, fontWeight: FontWeight.w800)),
                         if (duration.isNotEmpty)
-                          Text(duration, style: const TextStyle(color: Colors.white70, fontSize: 7)),
-                      ],
+                          Text(duration, maxLines: 1, style: const TextStyle(color: Colors.white70, fontSize: 7)),
+                      ]),
                     ),
                   ),
                 ],

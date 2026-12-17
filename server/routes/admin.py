@@ -103,9 +103,9 @@ def create_room(req: CreateRoomRequest, admin: sqlite3.Row = Depends(require_adm
 
     now = utc_now()
     cursor.execute("""
-        INSERT INTO rooms (id, name, location, floor, category, description, capacity, posX, posY, svg_id, default_alert_limit_seconds, status, created_at, updated_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'free', ?, ?)
-    """, (req.id, req.name, req.location, req.floor, req.category, req.description, req.capacity, req.posX, req.posY, req.svg_id, req.default_alert_limit_seconds, now, now))
+        INSERT INTO rooms (id, name, location, floor, category, description, capacity, customNote, posX, posY, svg_id, default_alert_limit_seconds, status, created_at, updated_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'free', ?, ?)
+    """, (req.id, req.name, req.location, req.floor, req.category, req.description, req.capacity, req.customNote or "", req.posX, req.posY, req.svg_id, req.default_alert_limit_seconds, now, now))
     db.commit()
     log_audit(db, "user", admin["id"], "room_created", "room", req.id)
     return {"status": "success", "id": req.id}

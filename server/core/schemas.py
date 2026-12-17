@@ -62,6 +62,7 @@ class CreateRoomRequest(BaseModel):
     posX: float | None = Field(None, ge=-50000, le=50000)
     posY: float | None = Field(None, ge=-50000, le=50000)
     svg_id: str | None = Field(None, max_length=64)
+    customNote: str | None = Field("", max_length=500)
     default_alert_limit_seconds: int | None = Field(None, ge=1)
 
 class UpdateRoomRequest(BaseModel):
@@ -75,6 +76,7 @@ class UpdateRoomRequest(BaseModel):
     posY: float | None = Field(None, ge=-50000, le=50000)
     operator_id: str | None = Field(None, max_length=64)
     svg_id: str | None = Field(None, max_length=64)
+    customNote: str | None = Field(None, max_length=500)
     default_alert_limit_seconds: int | None = Field(None, ge=1)
 
 class RoomLocksRequest(BaseModel):

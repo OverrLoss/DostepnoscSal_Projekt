@@ -2,6 +2,7 @@
 # Instalacja: python -m pip install -r requirements.txt
 fastapi>=0.115,<1.0
 uvicorn>=0.30,<1.0
+websockets>=13,<17
 pydantic>=2.9,<3.0
 
 # Testy kontraktu (server/test_contract.py, fastapi.testclient)

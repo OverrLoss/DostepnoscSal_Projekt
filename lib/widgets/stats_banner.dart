@@ -24,9 +24,10 @@ class StatsBanner extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
         child: Column(
           children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.baseline,
-              textBaseline: TextBaseline.alphabetic,
+            Wrap(
+              spacing: 8,
+              runSpacing: 2,
+              crossAxisAlignment: WrapCrossAlignment.end,
               children: [
                 Text(
                   '$free',
@@ -37,25 +38,16 @@ class StatsBanner extends StatelessWidget {
                     height: 1,
                   ),
                 ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    '${pluralPl(free, 'wolna sala', 'wolne sale', 'wolnych sal')} z $total',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(color: AppColors.textSecondary, fontSize: 14),
-                  ),
+                Text(
+                  '${pluralPl(free, 'wolna sala', 'wolne sale', 'wolnych sal')} z $total',
+                  style: const TextStyle(color: AppColors.textSecondary, fontSize: 14),
                 ),
-                Flexible(
-                  child: Text(
-                    '$occupied ${pluralPl(occupied, 'zajęta', 'zajęte', 'zajętych')}',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: AppColors.danger,
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                    ),
+                Text(
+                  '$occupied ${pluralPl(occupied, 'zajęta', 'zajęte', 'zajętych')}',
+                  style: const TextStyle(
+                    color: AppColors.danger,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
               ],
@@ -114,7 +106,7 @@ class ViewWithSideStats extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             SizedBox(
-              width: 210,
+              width: 250,
               child: SingleChildScrollView(
                 child: Padding(
                   padding: const EdgeInsets.only(top: 8),

@@ -133,6 +133,20 @@ for fw in cyd_firmware.bin esp8266_firmware.bin; do
   fi
 done
 
+# Uvicorn potrzebuje websockets/wsproto do obslugi /api/v1/ws - bez tego handshake konczy sie 404.
+ensure_ws_lib() {
+  py="$BASE/.venv/bin/python"
+  if [ ! -x "$py" ]; then
+    py=$(systemctl show -p ExecStart --value dostepnosc-sal 2>/dev/null | grep -oE '/[^ ;]+/python[0-9.]*' | head -1)
+  fi
+  [ -z "$py" ] || [ ! -x "$py" ] && return 0
+  "$py" -c 'import websockets' 2>/dev/null && return 0
+  "$py" -c 'import wsproto' 2>/dev/null && return 0
+  "$py" -m pip install --quiet 'websockets>=13,<17' >> "$BASE/deploy.log" 2>&1 \
+    || echo "Ostrzezenie: nie zainstalowano websockets (WebSocket moze nie dzialac)"
+}
+ensure_ws_lib
+
 systemctl restart dostepnosc-sal
 sleep 4
 

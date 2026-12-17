@@ -141,40 +141,61 @@ class _SingleRoomPanelState extends State<SingleRoomPanel> {
                 children: [
                   Expanded(
                     child: ElevatedButton(
-                      style: ElevatedButton.styleFrom(backgroundColor: AppColors.success, foregroundColor: Colors.black),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppColors.success,
+                        foregroundColor: Colors.black,
+                        padding: const EdgeInsets.symmetric(horizontal: 6),
+                      ),
                       onPressed: _canEdit
                           ? () => _apply(
                                 () => RoomSyncService.instance.changeRoomStatus(room.number, 'free'),
                                 'Sala dostępna.',
                               )
                           : null,
-                      child: const Text('DOSTĘPNA', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+                      child: const FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text('DOSTĘPNA', maxLines: 1, style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+                      ),
                     ),
                   ),
                   const SizedBox(width: 6),
                   Expanded(
                     child: ElevatedButton(
-                      style: ElevatedButton.styleFrom(backgroundColor: AppColors.warning, foregroundColor: Colors.black),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppColors.warning,
+                        foregroundColor: Colors.black,
+                        padding: const EdgeInsets.symmetric(horizontal: 6),
+                      ),
                       onPressed: _canEdit
                           ? () => _apply(
                                 () => RoomDatabaseHelper.instance.setBreakStatus(room.id ?? 0, room.number, true),
                                 'Sala w przerwie.',
                               )
                           : null,
-                      child: const Text('PRZERWA', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+                      child: const FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text('PRZERWA', maxLines: 1, style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+                      ),
                     ),
                   ),
                   const SizedBox(width: 6),
                   Expanded(
                     child: ElevatedButton(
-                      style: ElevatedButton.styleFrom(backgroundColor: AppColors.danger, foregroundColor: Colors.white),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppColors.danger,
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(horizontal: 6),
+                      ),
                       onPressed: _canEdit
                           ? () => _apply(
                                 () => RoomSyncService.instance.changeRoomStatus(room.number, 'occupied'),
                                 'Sala zajęta.',
                               )
                           : null,
-                      child: const Text('ZAJĘTA', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+                      child: const FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text('ZAJĘTA', maxLines: 1, style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+                      ),
                     ),
                   ),
                 ],

@@ -6,6 +6,7 @@ import '../widgets/interactive_floor_map.dart';
 import '../theme/app_theme.dart';
 import '../services/room_sync_service.dart';
 import '../services/occupant_nick.dart';
+import '../widgets/tv_dashboard_header.dart';
 
 class TvDashboardScreen extends StatefulWidget {
   const TvDashboardScreen({super.key});
@@ -223,194 +224,14 @@ class _TvDashboardScreenState extends State<TvDashboardScreen> {
     );
   }
 
-  Widget _buildTvHeader() {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-      decoration: const BoxDecoration(
-        color: Color(0xFF000000),
-        border: Border(bottom: BorderSide(color: Colors.white12, width: 1)),
-      ),
-      child: Row(
-        children: [
-          // Left: University Logo & Title (skraca się, gdy brakuje miejsca)
-          Expanded(
-            child: Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  color: AppColors.primary.withValues(alpha: 0.2),
-                  borderRadius: BorderRadius.circular(6),
-                  border: Border.all(color: AppColors.primary.withValues(alpha: 0.5)),
-                ),
-                child: const Icon(Icons.school, color: AppColors.primary, size: 28),
-              ),
-              const SizedBox(width: 14),
-              const Flexible(
-                child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'POLITECHNIKA RZESZOWSKA',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold,
-                      letterSpacing: 1.2,
-                    ),
-                  ),
-                  Text(
-                    'Tablica informacyjna, dostępność sal',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      color: AppColors.primary,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                      letterSpacing: 0.8,
-                    ),
-                  ),
-                ],
-              ),
-              ),
-            ],
-          ),
-          ),
-
-          const SizedBox(width: 16),
-
-          // Center: Live Availability Counter (zmniejsza się zamiast wychodzić poza ekran)
-          Flexible(
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-            decoration: BoxDecoration(
-              color: const Color(0xFF141414),
-              borderRadius: BorderRadius.circular(6),
-              border: Border.all(color: Colors.white12),
-            ),
-            child: Row(
-              children: [
-                Container(
-                  width: 10,
-                  height: 10,
-                  decoration: const BoxDecoration(shape: BoxShape.circle, color: AppColors.success),
-                ),
-                const SizedBox(width: 8),
-                Text(
-                  'WOLNE: $_freeCount',
-                  style: const TextStyle(color: AppColors.success, fontWeight: FontWeight.bold, fontSize: 14),
-                ),
-                const SizedBox(width: 16),
-                Container(
-                  width: 10,
-                  height: 10,
-                  decoration: const BoxDecoration(shape: BoxShape.circle, color: AppColors.danger),
-                ),
-                const SizedBox(width: 8),
-                Text(
-                  'ZAJĘTE: $_occupiedCount',
-                  style: const TextStyle(color: AppColors.danger, fontWeight: FontWeight.bold, fontSize: 14),
-                ),
-                const SizedBox(width: 14),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                  decoration: BoxDecoration(
-                    color: AppColors.cyan.withValues(alpha: 0.15),
-                    borderRadius: BorderRadius.circular(4),
-                  ),
-                  child: const Row(
-                    children: [
-                      Icon(Icons.wifi, color: AppColors.cyan, size: 12),
-                      SizedBox(width: 4),
-                      Text(
-                        'LIVE',
-                        style: TextStyle(color: AppColors.cyan, fontSize: 11, fontWeight: FontWeight.bold),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-            ),
-          ),
-
-          const SizedBox(width: 16),
-
-          // Right: Real-time Clock & Controls
-          Expanded(
-            child: Align(
-              alignment: Alignment.centerRight,
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.centerRight,
-                child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  Text(
-                    _formattedTime(),
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 20,
-                      fontWeight: FontWeight.bold,
-                      letterSpacing: 1.5,
-                      fontFamily: 'monospace',
-                    ),
-                  ),
-                  Text(
-                    _formattedDate(),
-                    style: const TextStyle(color: Colors.white54, fontSize: 11),
-                  ),
-                ],
-              ),
-              if (_deviceCode.isNotEmpty)
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: AppColors.primary.withValues(alpha: 0.15),
-                    borderRadius: BorderRadius.circular(4),
-                    border: Border.all(color: AppColors.primary.withValues(alpha: 0.5)),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Icon(Icons.badge_outlined, color: AppColors.primary, size: 13),
-                      const SizedBox(width: 5),
-                      Text(
-                        'KOD: $_deviceCode',
-                        style: const TextStyle(
-                          color: AppColors.primary,
-                          fontSize: 12,
-                          fontWeight: FontWeight.bold,
-                          fontFamily: 'monospace',
-                          letterSpacing: 1.0,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              const SizedBox(width: 16),
-              IconButton(
-                tooltip: 'Zamknij widok TV',
-                icon: const Icon(Icons.close, color: Colors.white70),
-                onPressed: () => Navigator.of(context).pop(),
-              ),
-            ],
-          ),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+  Widget _buildTvHeader() => TvDashboardHeader(
+        freeCount: _freeCount,
+        occupiedCount: _occupiedCount,
+        deviceCode: _deviceCode,
+        time: _formattedTime(),
+        date: _formattedDate(),
+        onClose: () => Navigator.of(context).pop(),
+      );
 
   Widget _buildMainContent() {
     return LayoutBuilder(

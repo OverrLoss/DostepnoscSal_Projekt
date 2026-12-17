@@ -192,6 +192,24 @@ class TestAdminConsistencyContract(unittest.TestCase):
         self.assertEqual(allowed.status_code, 200, allowed.text)
         self.client.post(f"/api/v1/rooms/{ROOM_Y}/status", json={"status": "free"}, headers=headers_e)
 
+    def test_06_room_custom_note_is_saved_and_cleared(self):
+        room_id = "TEST-CONS-NOTE"
+        created = self.client.post(
+            "/api/v1/admin/rooms",
+            json={"id": room_id, "name": "Sala z uwagą", "floor": "Parter", "customNote": "pizza"},
+            headers=self.admin,
+        )
+        self.assertEqual(created.status_code, 200, created.text)
+        try:
+            self.assertEqual(self._room(room_id)["customNote"], "pizza")
+            res = self.client.patch(
+                f"/api/v1/admin/rooms/{room_id}", json={"customNote": ""}, headers=self.admin
+            )
+            self.assertEqual(res.status_code, 200, res.text)
+            self.assertEqual(self._room(room_id)["customNote"], "")
+        finally:
+            self.client.delete(f"/api/v1/admin/rooms/{room_id}", headers=self.admin)
+
 
 if __name__ == "__main__":
     unittest.main()

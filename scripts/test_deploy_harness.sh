@@ -158,6 +158,28 @@ else
   fail "brak health (exit=$code): $(tail -5 "$WORK/last.log")"
 fi
 
+# --- scenariusz 6: brak websockets w venv -> deploy instaluje biblioteke --------
+rm -rf "$WORK/base"; mkdir -p "$WORK/base/.venv/bin"
+cat > "$WORK/base/.venv/bin/python" <<'STUB'
+#!/bin/bash
+if [ "$1" = "-c" ]; then
+  case "$2" in *websockets*|*wsproto*) exit 1;; esac
+  exit 0
+fi
+if [ "$1" = "-m" ] && [ "$2" = "pip" ]; then
+  echo "$*" >> "$(dirname "$0")/pip.log"
+  exit 0
+fi
+exit 0
+STUB
+chmod +x "$WORK/base/.venv/bin/python"
+code=$(run_deploy "$WORK/base" release.json)
+if [ "$code" = "0" ] && grep -q 'websockets' "$WORK/base/.venv/bin/pip.log" 2>/dev/null; then
+  pass "brak websockets w venv uruchamia pip install"
+else
+  fail "pip install websockets (exit=$code): $(tail -5 "$WORK/last.log")"
+fi
+
 if [ "$FAILURES" -ne 0 ]; then
   echo "\n$FAILURES test(ów) autodeployu nie przeszło."
   exit 1

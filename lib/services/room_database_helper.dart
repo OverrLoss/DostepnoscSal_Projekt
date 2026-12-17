@@ -33,32 +33,35 @@ class RoomDatabaseHelper {
       path,
       version: 4,
       onCreate: _createDB,
-      onUpgrade: (db, oldVersion, newVersion) async {
-        try { await db.execute('ALTER TABLE $tableName ADD COLUMN posX REAL'); } catch (_) {}
-        try { await db.execute('ALTER TABLE $tableName ADD COLUMN posY REAL'); } catch (_) {}
-        try { await db.execute('ALTER TABLE $tableName ADD COLUMN sortOrder INTEGER DEFAULT 0'); } catch (_) {}
-        try { await db.execute('ALTER TABLE $tableName ADD COLUMN default_alert_limit_seconds INTEGER'); } catch (_) {}
-        try { await db.execute('ALTER TABLE $tableName ADD COLUMN layout_scale REAL'); } catch (_) {}
-        try { await db.execute('ALTER TABLE $tableName ADD COLUMN layout_angle REAL'); } catch (_) {}
-        try { await db.execute('ALTER TABLE $tableName ADD COLUMN svg_id TEXT'); } catch (_) {}
-try { await db.execute('ALTER TABLE $tableName ADD COLUMN custom_path TEXT'); } catch (_) {}
-        try { await db.execute('ALTER TABLE $tableName ADD COLUMN is_break INTEGER NOT NULL DEFAULT 0'); } catch (_) {}
-        try { await db.execute('ALTER TABLE $tableName ADD COLUMN lock_status INTEGER NOT NULL DEFAULT 0'); } catch (_) {}
-        try { await db.execute('ALTER TABLE $tableName ADD COLUMN lock_info INTEGER NOT NULL DEFAULT 0'); } catch (_) {}
-        try { await db.execute('ALTER TABLE $tableName ADD COLUMN lock_layout INTEGER NOT NULL DEFAULT 0'); } catch (_) {}
-      },
+      onUpgrade: (db, oldVersion, newVersion) => _ensureColumns(db),
     );
-
-    try { await db.execute('ALTER TABLE $tableName ADD COLUMN posX REAL'); } catch (_) {}
-    try { await db.execute('ALTER TABLE $tableName ADD COLUMN posY REAL'); } catch (_) {}
-    try { await db.execute('ALTER TABLE $tableName ADD COLUMN sortOrder INTEGER DEFAULT 0'); } catch (_) {}
-    try { await db.execute('ALTER TABLE $tableName ADD COLUMN default_alert_limit_seconds INTEGER'); } catch (_) {}
-    try { await db.execute('ALTER TABLE $tableName ADD COLUMN is_break INTEGER NOT NULL DEFAULT 0'); } catch (_) {}
-    try { await db.execute('ALTER TABLE $tableName ADD COLUMN lock_status INTEGER NOT NULL DEFAULT 0'); } catch (_) {}
-    try { await db.execute('ALTER TABLE $tableName ADD COLUMN lock_info INTEGER NOT NULL DEFAULT 0'); } catch (_) {}
-    try { await db.execute('ALTER TABLE $tableName ADD COLUMN lock_layout INTEGER NOT NULL DEFAULT 0'); } catch (_) {}
-
+    await _ensureColumns(db);
     return db;
+  }
+
+  static const Map<String, String> _roomColumns = {
+    'posX': 'REAL',
+    'posY': 'REAL',
+    'sortOrder': 'INTEGER DEFAULT 0',
+    'default_alert_limit_seconds': 'INTEGER',
+    'layout_scale': 'REAL',
+    'layout_angle': 'REAL',
+    'svg_id': 'TEXT',
+    'custom_path': 'TEXT',
+    'is_break': 'INTEGER NOT NULL DEFAULT 0',
+    'lock_status': 'INTEGER NOT NULL DEFAULT 0',
+    'lock_info': 'INTEGER NOT NULL DEFAULT 0',
+    'lock_layout': 'INTEGER NOT NULL DEFAULT 0',
+  };
+
+  Future<void> _ensureColumns(Database db) async {
+    final rows = await db.rawQuery('PRAGMA table_info($tableName)');
+    final existing = {for (final row in rows) row['name']};
+    for (final entry in _roomColumns.entries) {
+      if (!existing.contains(entry.key)) {
+        await db.execute('ALTER TABLE $tableName ADD COLUMN ${entry.key} ${entry.value}');
+      }
+    }
   }
 
   Future<void> _createDB(Database db, int version) async {

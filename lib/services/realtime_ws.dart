@@ -65,8 +65,13 @@ class RealtimeWebSocket {
       debugPrint('[WS] Connecting to $wsUri');
 
       _subscription?.cancel();
-      _channel = WebSocketChannel.connect(wsUri);
-      _subscription = _channel!.stream.listen(
+      final channel = WebSocketChannel.connect(wsUri);
+      _channel = channel;
+      unawaited(channel.ready.catchError((Object e) {
+        debugPrint('[WS] Handshake failed: $e — reconnecting');
+        if (identical(_channel, channel)) _scheduleReconnect();
+      }));
+      _subscription = channel.stream.listen(
         (raw) {
           _failures = 0;
           try {
@@ -85,17 +90,17 @@ class RealtimeWebSocket {
               case 'app.force_refresh':
                 onAppRefresh(data);
               case 'ping':
-                _channel?.sink.add(json.encode({'type': 'pong'}));
+                channel.sink.add(json.encode({'type': 'pong'}));
             }
           } catch (_) {}
         },
         onDone: () {
           debugPrint('[WS] Connection closed — reconnecting');
-          _scheduleReconnect();
+          if (identical(_channel, channel)) _scheduleReconnect();
         },
         onError: (e) {
           debugPrint('[WS] Error: $e — reconnecting');
-          _scheduleReconnect();
+          if (identical(_channel, channel)) _scheduleReconnect();
         },
         cancelOnError: true,
       );
