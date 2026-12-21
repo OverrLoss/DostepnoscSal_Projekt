@@ -7,24 +7,31 @@ Aktualny stan: aplikacja `1.3.39+44`, firmware CYD `1.3.9`, ESP8266 `1.3.11`. Pr
 ## 0. Przygotowanie stanowiska
 
 - [ ] Odnotuj wersję aplikacji z ekranu głównego i z `pubspec.yaml` (`1.3.39+44`), wersje firmware (CYD `1.3.9`, ESP8266 `1.3.11`) oraz numer tagu Git.
-- [ ] Uruchom backend poleceniem `python server/sync_server.py` i potwierdź dostęp do `http://localhost:8081/docs` oraz `http://localhost:8081/`.
+- [ ] Utwórz gałąź testową od aktualnego `main`: `git switch -c testy/v1.3.39-<data>-<nick>`. Wyniki i dowody commituj wyłącznie na tej gałęzi.
+- [ ] Uruchom backend poleceniem `python server/sync_server.py` i potwierdź dostęp do `http://localhost:8081/docs` oraz `http://localhost:8081/`. Sprawdź, że `lanUrl` serwera jest osiągalny z iPhone'a w tej samej sieci LAN (potrzebne do scenariuszy `[iPhone]`).
 - [ ] Przygotuj konta: `admin`, operator z przypisaną salą i dostęp do widoku gościa (przeglądarka bez tokenu).
 - [ ] Zrób kopię bazy przed testami mutującymi. Pełny zestaw testów uruchamia się przez `DB_PATH=/tmp/test.db python -m unittest discover -s server/tests -p "test_*.py"` na tymczasowej bazie; nie uruchamiaj testów mutujących na bazie produkcyjnej. Kompilacja sprawdza moduły z `.github/workflows/ci.yml` (server/core, server/db, server/routes, server/tests, build_and_deploy.py).
-- [ ] Przygotuj co najmniej dwa klientów jednocześnie (na przykład dwie karty przeglądarki albo przeglądarka i telefon), aby sprawdzić aktualizacje na żywo.
-- [ ] Narzędzia pomocnicze: przeglądarka z konsolą, telefon z APK, opcjonalnie `curl` lub `Invoke-RestMethod` do wywołań API.
+- [ ] Przygotuj klientów: Mac (przeglądarka) oraz iPhone (Safari + aplikacja dodana do ekranu głównego jako PWA). Do testów wielourządzeniowych nie potrzebujesz drugiego komputera, ale druga karta na Macu nie zastępuje iPhone'a.
+- [ ] Narzędzia pomocnicze: przeglądarka z konsolą na Macu, iPhone z Safari/PWA, `curl` lub `Invoke-RestMethod` do wywołań API, opcjonalnie płytki CYD/ESP8266 do scenariuszy `[HW]`.
 
 ### Zasady pracy osoby testującej
 
-- [ ] Nie edytuj żadnych plików w repozytorium (kod, konfiguracja, wersje, pliki `.ino`, `.json`, `.yaml`, `.py`, `.dart`) — twoim zadaniem jest wyłącznie wykonanie scenariuszy i spisanie raportu
-- [ ] Nie commituj, nie pushuj ani nie taguj niczego do Git
-- [ ] Nie podnoś wersji aplikacji ani firmware (`pubspec.yaml`, `app_version.json`, pliki `.ino`)
-- [ ] Testy mutujące wykonuj wyłącznie na tymczasowej bazie przez `DB_PATH`, nigdy na `server/rooms_backend.db`
-- [ ] Nie wdrażaj zmian na serwerze produkcyjnym ani nie dotykaj plików `.cloudflared/`, tokenów, `*.apk`, `*.bin`, `*.db`
-- [ ] Twoim jedynym wynikiem pracy jest raport z testów (identyfikator scenariusza, data, środowisko, wynik PASS/FAIL, uwagi)
+- [ ] Testy manualne wykonujesz osobiście na Macu i iPhonie. AI może pomagać technicznie (np. uruchomić serwer, przygotować notatki), ale każdy wynik manualny musi pochodzić z czynności faktycznie wykonanej i sprawdzonej przez Ciebie — nie oddawaj raportu wygenerowanego przez model bez wykonania kroków.
+- [ ] Nie edytuj kodu, konfiguracji, wersji ani plików `.ino`, `.json`, `.yaml`, `.py`, `.dart`; nie zmieniaj `main` i nie pushuj na `main`.
+- [ ] Commituj wyłącznie na gałęzi `testy/...` i tylko `TEST_PLAN.md` (wypełniona sekcja 15) oraz pliki dowodów w `testy/<wersja>/`. Nie twórz tagów ani nie wdrażaj zmian na produkcję.
+- [ ] Nie podnoś wersji aplikacji ani firmware (`pubspec.yaml`, `app_version.json`, pliki `.ino`).
+- [ ] Testy mutujące wykonuj wyłącznie na tymczasowej bazie przez `DB_PATH`, nigdy na `server/rooms_backend.db`.
+- [ ] Nie dotykaj plików `.cloudflared/`, tokenów, `*.apk`, `*.bin`, `*.db` ani serwera produkcyjnego.
+- [ ] Testy automatyczne deweloperskie (`server/tests/*.py`, `server/e2e_smoke.py`, `scripts/test_deploy_harness.sh`, CI) nie są testami manualnymi. Nie wpisuj ich jako scenariuszy wykonanych manualnie — ich wynik odnotuj wyłącznie w sekcji 15.2 i nie wliczaj do manualnego pokrycia.
 
-**Rygory:** każda nieautoryzowana zmiana w kodzie, commit, testy na bazie produkcyjnej, zmiana wersji lub wdrożenie na produkcję powoduje uznanie pracy za nieważną i konieczność jej powtórzenia.
+**Rygory:** zmiana kodu/konfiguracji/wersji, push na `main`, testy na bazie produkcyjnej, wdrożenie na produkcję, wpisanie testu deweloperskiego jako testu manualnego albo wynik manualny bez wymaganego dowodu powoduje uznanie pracy za nieważną i konieczność jej powtórzenia.
 
-Wyniki wpisuj w tabelę na końcu pliku albo w osobny arkusz: identyfikator scenariusza, data, środowisko, wynik (PASS/FAIL), uwagi.
+### Dowody i raport
+
+- [ ] Wyniki wpisuj na bieżąco w sekcji 15.1 (nie z pamięci po całym dniu); po każdym bloku scenariuszy zrób commit na gałęzi testowej.
+- [ ] Każdy scenariusz manualny wymaga: daty i godziny, środowiska (Mac/iPhone + system), wyniku `PASS`/`FAIL`/`BRAK`, 1–2 zdań „co zaobserwowałem” (konkretnie: komunikat, ekran, zachowanie) oraz dowodu.
+- [ ] Dowody zapisuj w `testy/v1.3.39/` i commituj razem z raportem: zrzuty ekranu PNG, nagrania MP4, zdjęcia sprzętu. Scenariusze `[iPhone]` wymagają dowodu z iPhone'a (zrzut lub nagranie ekranu pokazujące interfejs i pasek statusu/zegar); scenariusze `[HW]` wymagają zdjęcia płytki lub ekranu urządzenia.
+- [ ] Oznaczenia: `[iPhone]` — wymaga fizycznego iPhone'a; `[HW]` — wymaga fizycznej płytki CYD/ESP8266 (brak sprzętu wpisz jako `BRAK`, nie `PASS`); `[AUTO]` — kontrola deweloperska/CI, nie jest testem manualnym (wynik tylko w sekcji 15.2).
 
 ---
 
@@ -71,7 +78,7 @@ Wyniki wpisuj w tabelę na końcu pliku albo w osobny arkusz: identyfikator scen
 | ROOM-04 | Z przerwy przejdź ponownie na `occupied` bez `is_break` | Tworzy się nowa sesja z czasem liczonym od nowa |
 | ROOM-05 | Ustaw `free` | Sesja zamknięta, licznik znika, sala wolna u wszystkich klientów |
 | ROOM-06 | Sprawdź `GET /rooms/{id}/sessions` i `/alerts` | Historia zawiera sesje i alerty, maksymalnie 50 wpisów, poprawne znaczniki czasu UTC |
-| ROOM-07 | Zmień status tej samej sali z dwóch klientów niemal jednocześnie | Ostatnia zmiana wygrywa, obaj klienci ostatecznie pokazują ten sam stan, nie ma dwóch aktywnych sesji |
+| ROOM-07 [iPhone] | Zmień status tej samej sali niemal jednocześnie z Maca i iPhone'a | Ostatnia zmiana wygrywa, obaj klienci ostatecznie pokazują ten sam stan, nie ma dwóch aktywnych sesji; dowód: nagranie ekranu iPhone'a pokazujące aktualizację na żywo |
 | ROOM-08 | Ustaw `occupied` z `occupant_name` dłuższym niż 40 znaków | Walidacja odrzuca żądanie (`422`) |
 
 ---
@@ -130,6 +137,7 @@ Wyniki wpisuj w tabelę na końcu pliku albo w osobny arkusz: identyfikator scen
 | UI-05 | Otwórz tryb TV / kiosk | Widoczne są oba rzuty, zegar z serwera i liczniki wolnych/zajętych sal |
 | UI-06 | Przełącz widok mapa / lista i filtr statusów | Lista i mapa pokazują ten sam zestaw sal, filtr działa poprawnie |
 | UI-07 | Otwórz kartę sali z różnymi statusami | Wolna, zajęta z timerem i przerwa wyświetlają się odmiennie, przerwa nie ma licznika |
+| UI-08 [iPhone] | Otwórz plan sal w Safari na iPhonie: dotknij sali, przesuń i przeskaluj plan gestami, otwórz szczegóły sali | Karta sali otwiera się po dotknięciu, plan daje się przesuwać i skalować bez rozjeżdżania układu; dowód: zrzut/nagranie ekranu iPhone'a |
 
 ---
 
@@ -137,17 +145,22 @@ Wyniki wpisuj w tabelę na końcu pliku albo w osobny arkusz: identyfikator scen
 
 | ID | Scenariusz | Oczekiwany wynik |
 |---|---|---|
-| APP-01 | Otwórz aplikację w Chrome na różnych szerokościach okna | Układ nie łamie się, plan skaluje się do kontenera |
-| APP-02 | Uruchom APK na telefonie w sieci LAN i przez Internet | Połączenie ustanowione, auto-discovery działa w LAN, publiczny URL działa poza LAN |
+| APP-01 [iPhone] | Otwórz aplikację w Chrome na Macu (różne szerokości okna) oraz w Safari na iPhonie (pion/poziom) | Układ nie łamie się, plan skaluje się do kontenera, na iPhonie nic nie jest ucięte ani nie przewija się w poziomie |
+| APP-02 [Android] | Uruchom APK na telefonie w sieci LAN i przez Internet | Połączenie ustanowione, auto-discovery działa w LAN, publiczny URL działa poza LAN |
 | APP-03 | Sprawdź ekran aktualizacji aplikacji | Informacja o wersji zgodna z `app_version.json`, przy starszej wersji pojawia się powiadomienie o aktualizacji |
-| APP-04 | Pobierz i zainstaluj APK z poziomu aplikacji (na urządzeniu testowym) | Pobieranie postępuje, instalacja kończy się sukcesem, wersja po restarcie jest aktualna |
-| APP-05 | Wyłącz Wi-Fi i włącz ponownie | Klient przechodzi w stan offline i wraca do synchronizacji bez restartu aplikacji |
-| APP-06 | Sprawdź wersję z Google Play (wariant `play`) oraz APK `direct` z serwera | W wariancie `play` brak uprawnienia `REQUEST_INSTALL_PACKAGES` i samoaktualizacji APK — „Sprawdź aktualizacje” pokazuje komunikat „Aktualizacje instaluje Google Play.”; w wariancie `direct` samoaktualizacja APK działa |
+| APP-04 [Android] | Pobierz i zainstaluj APK z poziomu aplikacji (na urządzeniu testowym) | Pobieranie postępuje, instalacja kończy się sukcesem, wersja po restarcie jest aktualna |
+| APP-05 [iPhone] | Wyłącz Wi-Fi i włącz ponownie na iPhonie z otwartą aplikacją | Klient przechodzi w stan offline (widoczny komunikat/stan) i wraca do synchronizacji bez restartu aplikacji |
+| APP-06 [Android] | Sprawdź wersję z Google Play (wariant `play`) oraz APK `direct` z serwera | W wariancie `play` brak uprawnienia `REQUEST_INSTALL_PACKAGES` i samoaktualizacji APK — „Sprawdź aktualizacje” pokazuje komunikat „Aktualizacje instaluje Google Play.”; w wariancie `direct` samoaktualizacja APK działa |
 | APP-07 | W menu web sprawdź „Pobierz aplikację na iOS” oraz „Zainstaluj na iOS (PWA)” | Pierwsze pobiera build symulatora iOS z najnowszego Release; drugie otwiera stronę serwera i pokazuje podpowiedź „W Safari: Udostępnij → Dodaj do ekranu głównego.” |
+| APP-08 [iPhone] | Dodaj aplikację web do ekranu głównego iPhone'a (Safari → Udostępnij → Dodaj do ekranu głównego) i uruchom ją z ikony | Aplikacja otwiera się w trybie PWA bez paska adresu, logowanie i widok sal działają; dowód: zrzut/nagranie ekranu iPhone'a |
+| APP-09 [iPhone] | Test dwóch urządzeń: admin na Macu zmienia status sali, iPhone (gość lub operator) ma otwarty widok sal | Zmiana pojawia się na iPhonie na żywo bez odświeżania; oba widoki pokazują ten sam status; dowód: nagranie ekranu iPhone'a |
+| APP-10 [iPhone] | Zrestartuj serwer na Macu, gdy aplikacja jest otwarta na iPhonie; następnie przywróć serwer | Aplikacja pokazuje utratę połączenia i sama wraca do synchronizacji po restarcie serwera, bez ręcznego przeładowania strony; dowód: nagranie ekranu iPhone'a |
 
 ---
 
 ## 9. Urządzenia IoT i OTA
+
+Scenariusze DEV-01…06 i DEV-08 można wykonać wywołaniami API z tokenem urządzenia; DEV-07 wymaga fizycznych płytek.
 
 | ID | Scenariusz | Oczekiwany wynik |
 |---|---|---|
@@ -157,7 +170,7 @@ Wyniki wpisuj w tabelę na końcu pliku albo w osobny arkusz: identyfikator scen
 | DEV-04 | Sprawdź `/api/v1/cyd-version` i `/api/v1/esp8266-version` | Wersje `1.3.9` i `1.3.11`, zgodne ze stałymi w plikach `.ino` |
 | DEV-05 | Pobierz firmware z `/api/v1/cyd-firmware.bin` i `/api/v1/esp8266-firmware.bin?chip=esp8266` | Pliki binarne pobierają się i odpowiadają właściwym układom |
 | DEV-06 | Sprawdź alias `/api/v1/esp8266-firmware.bin` bez parametru `chip` | Serwer zwraca binarkę ESP8266 (`esp8266_firmware.bin`), nie CYD |
-| DEV-07 | Uruchom OTA na obu urządzeniach | Aktualizacja kończy się i nie wchodzi w pętlę restartów; rozjazd wersji jest wykluczony |
+| DEV-07 [HW] | Uruchom OTA na obu urządzeniach | Aktualizacja kończy się i nie wchodzi w pętlę restartów; rozjazd wersji jest wykluczony; dowód: zdjęcie/ekran urządzenia po aktualizacji |
 | DEV-08 | Wyślij `X-Firmware-Version` i `X-Chip-Type` w żądaniu stanu | Serwer zapisuje te wartości w rekordzie urządzenia |
 
 ---
@@ -168,7 +181,7 @@ Wyniki wpisuj w tabelę na końcu pliku albo w osobny arkusz: identyfikator scen
 |---|---|---|
 | REL-01 | Otwórz dialog diagnostyki z menu ekranu sal | Raport zawiera platformę, wersję `1.3.39+44`, ping `/api/v1/health`, liczbę sal i dane `/api/service-info` |
 | REL-02 | Skopiuj raport diagnostyczny | Schowek zawiera poprawny JSON |
-| REL-03 | Porównaj wersje we wszystkich miejscach z `AGENTS.md` | `pubspec.yaml`, `app_update_service.dart`, `diagnostics_service.dart`, nagłówek `room_app_bar.dart`, fallback w `server/db/database.py`, `deploy_apk.py` i `app_version.json` są spójne; `python scripts/check_versions.py` zwraca 18/18 OK; numery wersji w `README.md`, `TEST_PLAN.md`, `ROADMAP.md`, `API_REFERENCE.md` i `DEVELOPER_GUIDE.md` są aktualne |
+| REL-03 [AUTO] | Porównaj wersje we wszystkich miejscach z `AGENTS.md` | `pubspec.yaml`, `app_update_service.dart`, `diagnostics_service.dart`, nagłówek `room_app_bar.dart`, fallback w `server/db/database.py`, `deploy_apk.py` i `app_version.json` są spójne; `python scripts/check_versions.py` zwraca 18/18 OK; numery wersji w `README.md`, `TEST_PLAN.md`, `ROADMAP.md`, `API_REFERENCE.md` i `DEVELOPER_GUIDE.md` są aktualne (wynik odnotuj w 15.2) |
 | REL-04 | Sprawdź tag i Release na GitHubie | Dla wersji istnieje annotowany tag `vX.Y.Z` i Release z APK, SPA i firmware |
 | REL-05 | Sprawdź zawartość repozytorium | Brak `.cloudflared/`, tokenów, `*.apk`, `*.bin`, `*.db` i `__pycache__/` w Git |
 | REL-06 | Zmień wersję w `pubspec.yaml` na wyższą (np. `1.3.40+45`), uruchom aplikację i sprawdź czy dialog aktualizacji pokazuje nową wersję | Aplikacja wykrywa wersję `1.3.40+45` i proponuje aktualizację |
@@ -222,22 +235,24 @@ Kod to 6 znaków (cyfry `2-9` i litery `A-Z` bez `I`/`O`), stabilny do momentu r
 | QR-11 | W zakładce Przypisanie zmień salę i typ urządzenia (`controller`/`kiosk`/`display`) | Przypisanie i typ zapisane, dashboard odświeżony |
 | QR-12 | W zakładce Token i operator wygeneruj nowy token i nowy kod | Wartości pokazane jednorazowo; stare przestają działać; audyt zawiera rotacje |
 | QR-13 | W zakładce Audyt sprawdź historię urządzenia | Wpisy `device_registered`, `device_resolved`, `device_updated`, rotacje — bez surowych tokenów i kodów |
-| QR-14 | Uruchom `python -m py_compile server/sync_server.py server/core/*.py server/db/*.py server/routes/*.py server/tests/*.py build_and_deploy.py`, `python -m unittest discover -s server/tests -p "test_*.py"` na tymczasowej bazie przez `DB_PATH` oraz `python scripts/check_versions.py` i `python scripts/check_file_lengths.py` | Brak błędów składni, 169 testów kontraktowych na zielono; testy nie modyfikują `server/rooms_backend.db` |
+| QR-14 [AUTO] | Uruchom `python -m py_compile server/sync_server.py server/core/*.py server/db/*.py server/routes/*.py server/tests/*.py build_and_deploy.py`, `python -m unittest discover -s server/tests -p "test_*.py"` na tymczasowej bazie przez `DB_PATH` oraz `python scripts/check_versions.py` i `python scripts/check_file_lengths.py` | Brak błędów składni, 169 testów kontraktowych na zielono; testy nie modyfikują `server/rooms_backend.db`; to test deweloperski — wynik tylko w 15.2 |
 | QR-15 | Wywołaj `POST /api/v1/public/devices/claim` dwukrotnie z tym samym `client_id`, a potem rotuj kod w terminalu i odczytaj `GET /public/devices/{client_id}/code` | Ponowny claim zwraca ten sam kod; po rotacji endpoint zwraca nowy kod, a TV odświeża go w ciągu 30 s |
 
 ---
 
-## 12. Struktura serwera, skrypty weryfikacyjne i CI
+## 12. Kontrola automatyczna (deweloperska) — nie jest testem manualnym
+
+Wyniki z tej sekcji wpisz wyłącznie do tabeli 15.2. Nie zaliczają się one do testów manualnych wykonanych przez testera.
 
 | ID | Scenariusz | Oczekiwany wynik |
 |---|---|---|
-| SRV-01 | Uruchom `python -m py_compile` dla `server/core/*.py`, `server/db/*.py`, `server/routes/*.py`, `server/tests/*.py` i `build_and_deploy.py` | Brak błędów składni; serwer nadal eksportuje `app`, `get_db_direct`, `init_db` z `server/sync_server.py` |
-| SRV-02 | Uruchom `python scripts/check_versions.py` | Wszystkie wersje spójne (pubspec.yaml, app_version.json, database.py, app_update_service.dart, diagnostics_service.dart, room_app_bar.dart, deploy_apk.py, firmware .ino i endpointy serwera) |
-| SRV-03 | Uruchom `python scripts/check_file_lengths.py` | Brak błędów — nowe pliki ≤ 500 linii, pliki z BASELINE nie rosną ponad dopuszczony przyrost |
-| SRV-04 | Uruchom `bash scripts/test_deploy_harness.sh` (na atrapach) | Pełne wdrożenie, pominięcie po markerze, brak APK, zły sha256 z rollbackiem - wszystkie ścieżki przechodzą |
-| SRV-05 | Uruchom `server/e2e_smoke.py` na tymczasowej bazie | Dokładnie te same testy co CI (`unittest discover`) kończą się sukcesem |
+| SRV-01 [AUTO] | Uruchom `python -m py_compile` dla `server/core/*.py`, `server/db/*.py`, `server/routes/*.py`, `server/tests/*.py` i `build_and_deploy.py` | Brak błędów składni; serwer nadal eksportuje `app`, `get_db_direct`, `init_db` z `server/sync_server.py` |
+| SRV-02 [AUTO] | Uruchom `python scripts/check_versions.py` | Wszystkie wersje spójne (pubspec.yaml, app_version.json, database.py, app_update_service.dart, diagnostics_service.dart, room_app_bar.dart, deploy_apk.py, firmware .ino i endpointy serwera) |
+| SRV-03 [AUTO] | Uruchom `python scripts/check_file_lengths.py` | Brak błędów — nowe pliki ≤ 500 linii, pliki z BASELINE nie rosną ponad dopuszczony przyrost |
+| SRV-04 [AUTO] | Uruchom `bash scripts/test_deploy_harness.sh` (na atrapach) | Pełne wdrożenie, pominięcie po markerze, brak APK, zły sha256 z rollbackiem - wszystkie ścieżki przechodzą |
+| SRV-05 [AUTO] | Uruchom `server/e2e_smoke.py` na tymczasowej bazie | Dokładnie te same testy co CI (`unittest discover`) kończą się sukcesem |
 | SRV-06 | Otwórz `/docs` i `/api/v1/openapi.json` | Swagger zawiera grupy Public, Auth, Rooms, Limits, Admin, Devices, System, Firmware |
-| SRV-07 | Sprawdź wyniki CI z `.github/workflows/ci.yml`: `ruff check .`, `python -m compileall -q server build_and_deploy.py`, `bash -n server/deploy_from_github.sh`, `flutter analyze`, `flutter test` | Wszystkie kroki zielone; workflow CI na `main` nie jest czerwony |
+| SRV-07 [AUTO] | Sprawdź wyniki CI z `.github/workflows/ci.yml`: `ruff check .`, `python -m compileall -q server build_and_deploy.py`, `bash -n server/deploy_from_github.sh`, `flutter analyze`, `flutter test` | Wszystkie kroki zielone; workflow CI na `main` nie jest czerwony |
 
 ## 13. Użytkownicy, hasła, tokeny i bezpieczeństwo
 
@@ -262,8 +277,31 @@ Kod to 6 znaków (cyfry `2-9` i litery `A-Z` bez `I`/`O`), stabilny do momentu r
 | MET-01 | Otwórz `GET /api/service-info` | Rzeczywiste `traffic_metrics`: żądania 2xx–5xx, średni/maksymalny czas odpowiedzi, pobrania APK/firmware, aktywne WebSockety; pełna ścieżka bazy ukryta |
 | MET-02 | Sprawdź limity WebSocket | Limit 200 połączeń; nadmiarowe zamykane kodem 1013; równoległy broadcast z czyszczeniem zerwanych połączeń |
 
-## 15. Wyniki
+## 15. Raport z testów
 
-| ID | Data | Środowisko | Wynik | Uwagi |
+Wypełniaj ten plik na gałęzi `testy/v1.3.39-<data>-<nick>` i commituj po każdym bloku scenariuszy. Nie usuwaj wierszy tabel; brak testu oznacz `BRAK` i podaj powód. Raport ma opisywać wyłącznie testy wykonane osobiście przez testera.
+
+### 15.1 Testy manualne (wykonane osobiście przez testera)
+
+Dopisz wiersz dla każdego wykonanego scenariusza z sekcji 1–11 i 13–14 (pomiń `[AUTO]`). W polu „Co zaobserwowałem” opisz konkretnie to, co widziałeś na ekranie/urządzeniu (komunikat, kolor, zachowanie), a nie ogólnikowe „działa”.
+
+| ID | Data i godzina | Środowisko (Mac/iPhone + system) | Wynik | Co zaobserwowałem | Dowód (plik) |
+|---|---|---|---|---|---|
+|  |  |  |  |  |  |
+
+### 15.2 Testy automatyczne deweloperskie (nie są testami manualnymi)
+
+| Test / polecenie | Źródło (deweloperskie / CI) | Data i commit | Wynik | Uwagi |
 |---|---|---|---|---|
-|  |  |  |  |  |
+| `python -m unittest discover -s server/tests -p "test_*.py"` (`DB_PATH=...`) | deweloperskie / CI |  |  |  |
+| `server/e2e_smoke.py` (tymczasowa baza) | deweloperskie / CI |  |  |  |
+| `bash scripts/test_deploy_harness.sh` | deweloperskie / CI |  |  |  |
+| `python scripts/check_versions.py` / `python scripts/check_file_lengths.py` | deweloperskie / CI |  |  |  |
+
+### 15.3 Podsumowanie
+
+- Wykonane manualnie (liczba i lista ID):
+- Niewykonane (`BRAK`) i powód:
+- Błędy/zastrzeżenia do naprawy:
+
+Po zakończeniu zrób commit na gałęzi testowej (`git add TEST_PLAN.md testy/v1.3.39 && git commit -m "testy: raport v1.3.39"`), wypchnij gałąź (`git push -u origin testy/v1.3.39-<data>-<nick>`) i zgłoś ją prowadzącemu. Nie merguj jej samodzielnie do `main`.
