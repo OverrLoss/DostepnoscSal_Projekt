@@ -2,6 +2,8 @@
 
 Dokument przeznaczony dla osoby wykonującej testy przed wydaniem nowej wersji. Nie wymaga automatyzacji. Każdy scenariusz należy wykonać na instancji testowej lub na kopii bazy, nie na produkcyjnej `server/rooms_backend.db`.
 
+Aktualny stan: aplikacja `1.3.39+44`, firmware CYD `1.3.9`, ESP8266 `1.3.11`. Przy podnoszeniu wersji zaktualizuj numer w tym dokumencie (sekcja 0 i REL-01) oraz w `README.md`/`ROADMAP.md`/`API_REFERENCE.md`/`DEVELOPER_GUIDE.md`.
+
 ## 0. Przygotowanie stanowiska
 
 - [ ] Odnotuj wersję aplikacji z ekranu głównego i z `pubspec.yaml` (`1.3.39+44`), wersje firmware (CYD `1.3.9`, ESP8266 `1.3.11`) oraz numer tagu Git.
@@ -39,7 +41,6 @@ Wyniki wpisuj w tabelę na końcu pliku albo w osobny arkusz: identyfikator scen
 | INF-07 | Sprawdź nagłówki odpowiedzi (`curl -I`) dla `/` i `/api/v1/health` | `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, `Permissions-Policy`; po HTTPS także `Strict-Transport-Security` |
 | INF-08 | Sprawdź cache wersjonowanych zasobów SPA oraz `index.html` | Zasoby wersjonowane: `Cache-Control: public, max-age=31536000, immutable`; `index.html`/`flutter_bootstrap.js`: `no-cache, no-store, must-revalidate` |
 | INF-09 | Wywołaj `GET /../etc/passwd` oraz nieznany `/api/nie-ma-takiego` | Próba wyjścia poza katalog SPA odrzucona; nieznane `/api/*` zwraca JSON `404`, nie HTML |
-| INF-10 | Uruchom `python scripts/sprawdz_wszystko.py` i potwierdź, że wszystkie moduły przechodzą walidację | Skrypt istnieje i raportuje brak błędów we wszystkich modułach |
 
 ---
 
@@ -82,7 +83,7 @@ Wyniki wpisuj w tabelę na końcu pliku albo w osobny arkusz: identyfikator scen
 | LOCK-01 | Włącz `lock_status`, spróbuj zmienić status jako operator i jako admin | Operator dostaje błąd blokady, admin przechodzi (administrator omija blokady) |
 | LOCK-02 | Włącz `lock_status`, wyślij `POST /api/v1/device/status` tokenem urządzenia | Zmiana odrzucona mimo uprawnień urządzenia |
 | LOCK-03 | Włącz `lock_info`, spróbuj zmienić imię zajmującego i limit sali | Zmiana odrzucona dla użytkownika, admin przechodzi |
-| LOCK-04 | Włącz `lock_layout`, spróbuj przesunąć salę w trybie edycji | **Znany rozjazd:** frontend może zablokować edycję, ale backend nie egzekwuje `lock_layout`. Sprawdź zachowanie i odnotuj |
+| LOCK-04 | Włącz `lock_layout`, spróbuj edytować układ sali (pozycję, skalę, kąt) jako operator | Edycja układu (pozycje/skala/kąt) jest dostępna tylko dla administratora; `lock_layout` jest flagą informacyjną zwracaną w API i nie blokuje dodatkowo admina |
 | LOCK-05 | Wyłącz blokady przez `PATCH /admin/rooms/{id}/locks` | Pola w odpowiedzi i w reprezentacji sali wracają do `false` |
 
 ---
@@ -95,8 +96,8 @@ Wyniki wpisuj w tabelę na końcu pliku albo w osobny arkusz: identyfikator scen
 | LIMIT-02 | Ustaw limit sali na krótki czas testowy i zajmij salę | Po upływie limitu pojawia się alert `occupancy_limit_exceeded`, zdarzenie WS `alert.created`, licznik pokazuje przekroczenie |
 | LIMIT-03 | Zmień limit aktywnej sesji przez `PATCH /sessions/{id}/alert-limit` | `alert_due_at` przesuwa się zgodnie z nowym limitem; limit liczony jest jednak od `started_at`, nie od chwili zmiany |
 | LIMIT-04 | Ustaw limit powyżej 7200 s przez `PATCH /rooms/{id}/alert-limit` | Błąd `ALERT_LIMIT_EXCEEDS_MAXIMUM` z `details.maximum_seconds` |
-| LIMIT-05 | Wyślij `POST /api/v1/device/alert-limit` z wartością powyżej maksimum | **Znany rozjazd:** endpoint nie sprawdza maksimum. Odnotuj faktyczne zachowanie |
-| LIMIT-06 | Wyślij `PATCH /rooms/{id}/alert-limit` bez tokenu | **Znany rozjazd:** endpoint jest osiągalny anonimowo. Odnotuj faktyczne zachowanie |
+| LIMIT-05 | Wyślij `POST /api/v1/device/alert-limit` z wartością powyżej maksimum | `400 ALERT_LIMIT_EXCEEDS_MAXIMUM` — endpoint respektuje `max_alert_limit_seconds` |
+| LIMIT-06 | Wyślij `PATCH /rooms/{id}/alert-limit` bez tokenu | `401 UNAUTHENTICATED` — gość nie zmienia limitu sali |
 | LIMIT-07 | Sprawdź alerty dwukrotnie dla tej samej sesji | W bazie jest najwyżej jeden alert danego typu na sesję (unique constraint) |
 
 ---
@@ -113,6 +114,8 @@ Wyniki wpisuj w tabelę na końcu pliku albo w osobny arkusz: identyfikator scen
 | ADMIN-06 | Zresetuj hasło użytkownika | Nowe hasło działa, stare tokeny użytkownika przestają być ważne |
 | ADMIN-07 | Zarejestruj urządzenie | Token zwracany tylko raz, w bazie zapisany jako hash SHA-256, urządzenie widoczne na liście |
 | ADMIN-08 | Zmień i usuń urządzenie | Przypisanie sali do urządzenia aktualizuje się poprawnie, usunięcie czyści `rooms.device_id` |
+| ADMIN-09 | Utwórz i edytuj salę z polem `customNote` | `customNote` zapisane i zwracane w reprezentacji sali oraz widoczne w szczegółach sali |
+| ADMIN-10 | Wywołaj `POST /api/v1/admin/rooms/reset-defaults` jako admin, operator i gość oraz sprawdź przycisk „Przywróć domyślne sale PRz” | Admin: `200`, domyślne nazwy/kategorie/opisy/pojemności przywrócone, `customNote` wyczyszczone, wszystkie sale wolne; operator: `403`, gość: `401`; przycisk w menu widoczny tylko dla admina |
 
 ---
 
@@ -139,6 +142,8 @@ Wyniki wpisuj w tabelę na końcu pliku albo w osobny arkusz: identyfikator scen
 | APP-03 | Sprawdź ekran aktualizacji aplikacji | Informacja o wersji zgodna z `app_version.json`, przy starszej wersji pojawia się powiadomienie o aktualizacji |
 | APP-04 | Pobierz i zainstaluj APK z poziomu aplikacji (na urządzeniu testowym) | Pobieranie postępuje, instalacja kończy się sukcesem, wersja po restarcie jest aktualna |
 | APP-05 | Wyłącz Wi-Fi i włącz ponownie | Klient przechodzi w stan offline i wraca do synchronizacji bez restartu aplikacji |
+| APP-06 | Sprawdź wersję z Google Play (wariant `play`) oraz APK `direct` z serwera | W wariancie `play` brak uprawnienia `REQUEST_INSTALL_PACKAGES` i samoaktualizacji APK — „Sprawdź aktualizacje” pokazuje komunikat „Aktualizacje instaluje Google Play.”; w wariancie `direct` samoaktualizacja APK działa |
+| APP-07 | W menu web sprawdź „Pobierz aplikację na iOS” oraz „Zainstaluj na iOS (PWA)” | Pierwsze pobiera build symulatora iOS z najnowszego Release; drugie otwiera stronę serwera i pokazuje podpowiedź „W Safari: Udostępnij → Dodaj do ekranu głównego.” |
 
 ---
 
@@ -163,7 +168,7 @@ Wyniki wpisuj w tabelę na końcu pliku albo w osobny arkusz: identyfikator scen
 |---|---|---|
 | REL-01 | Otwórz dialog diagnostyki z menu ekranu sal | Raport zawiera platformę, wersję `1.3.39+44`, ping `/api/v1/health`, liczbę sal i dane `/api/service-info` |
 | REL-02 | Skopiuj raport diagnostyczny | Schowek zawiera poprawny JSON |
-| REL-03 | Porównaj wersje we wszystkich miejscach z `AGENTS.md` | `pubspec.yaml`, `app_update_service.dart`, `diagnostics_service.dart`, nagłówek `room_app_bar.dart`, fallback w `server/db/database.py`, `deploy_apk.py` i `app_version.json` są spójne; uruchom `python scripts/check_versions.py` |
+| REL-03 | Porównaj wersje we wszystkich miejscach z `AGENTS.md` | `pubspec.yaml`, `app_update_service.dart`, `diagnostics_service.dart`, nagłówek `room_app_bar.dart`, fallback w `server/db/database.py`, `deploy_apk.py` i `app_version.json` są spójne; `python scripts/check_versions.py` zwraca 18/18 OK; numery wersji w `README.md`, `TEST_PLAN.md`, `ROADMAP.md`, `API_REFERENCE.md` i `DEVELOPER_GUIDE.md` są aktualne |
 | REL-04 | Sprawdź tag i Release na GitHubie | Dla wersji istnieje annotowany tag `vX.Y.Z` i Release z APK, SPA i firmware |
 | REL-05 | Sprawdź zawartość repozytorium | Brak `.cloudflared/`, tokenów, `*.apk`, `*.bin`, `*.db` i `__pycache__/` w Git |
 | REL-06 | Zmień wersję w `pubspec.yaml` na wyższą (np. `1.3.40+45`), uruchom aplikację i sprawdź czy dialog aktualizacji pokazuje nową wersję | Aplikacja wykrywa wersję `1.3.40+45` i proponuje aktualizację |
@@ -217,7 +222,7 @@ Kod to 6 znaków (cyfry `2-9` i litery `A-Z` bez `I`/`O`), stabilny do momentu r
 | QR-11 | W zakładce Przypisanie zmień salę i typ urządzenia (`controller`/`kiosk`/`display`) | Przypisanie i typ zapisane, dashboard odświeżony |
 | QR-12 | W zakładce Token i operator wygeneruj nowy token i nowy kod | Wartości pokazane jednorazowo; stare przestają działać; audyt zawiera rotacje |
 | QR-13 | W zakładce Audyt sprawdź historię urządzenia | Wpisy `device_registered`, `device_resolved`, `device_updated`, rotacje — bez surowych tokenów i kodów |
-| QR-14 | Uruchom `python -m py_compile server/sync_server.py server/core/*.py server/db/*.py server/routes/*.py build_and_deploy.py`, `python -m unittest discover -s server/tests -p "test_*.py"` na tymczasowej bazie przez `DB_PATH` oraz `python scripts/check_versions.py` i `python scripts/check_file_lengths.py` | Brak błędów składni, testy kontraktowe na zielono; testy nie modyfikują `server/rooms_backend.db` |
+| QR-14 | Uruchom `python -m py_compile server/sync_server.py server/core/*.py server/db/*.py server/routes/*.py server/tests/*.py build_and_deploy.py`, `python -m unittest discover -s server/tests -p "test_*.py"` na tymczasowej bazie przez `DB_PATH` oraz `python scripts/check_versions.py` i `python scripts/check_file_lengths.py` | Brak błędów składni, 169 testów kontraktowych na zielono; testy nie modyfikują `server/rooms_backend.db` |
 | QR-15 | Wywołaj `POST /api/v1/public/devices/claim` dwukrotnie z tym samym `client_id`, a potem rotuj kod w terminalu i odczytaj `GET /public/devices/{client_id}/code` | Ponowny claim zwraca ten sam kod; po rotacji endpoint zwraca nowy kod, a TV odświeża go w ciągu 30 s |
 
 ---
@@ -232,6 +237,7 @@ Kod to 6 znaków (cyfry `2-9` i litery `A-Z` bez `I`/`O`), stabilny do momentu r
 | SRV-04 | Uruchom `bash scripts/test_deploy_harness.sh` (na atrapach) | Pełne wdrożenie, pominięcie po markerze, brak APK, zły sha256 z rollbackiem - wszystkie ścieżki przechodzą |
 | SRV-05 | Uruchom `server/e2e_smoke.py` na tymczasowej bazie | Dokładnie te same testy co CI (`unittest discover`) kończą się sukcesem |
 | SRV-06 | Otwórz `/docs` i `/api/v1/openapi.json` | Swagger zawiera grupy Public, Auth, Rooms, Limits, Admin, Devices, System, Firmware |
+| SRV-07 | Sprawdź wyniki CI z `.github/workflows/ci.yml`: `ruff check .`, `python -m compileall -q server build_and_deploy.py`, `bash -n server/deploy_from_github.sh`, `flutter analyze`, `flutter test` | Wszystkie kroki zielone; workflow CI na `main` nie jest czerwony |
 
 ## 13. Użytkownicy, hasła, tokeny i bezpieczeństwo
 
@@ -250,8 +256,8 @@ Kod to 6 znaków (cyfry `2-9` i litery `A-Z` bez `I`/`O`), stabilny do momentu r
 
 | ID | Scenariusz | Oczekiwany wynik |
 |---|---|---|
-| BKP-01 | Uruchom `server/backup_db.py` na kopii bazy | Kopia przez `sqlite3.backup`, `integrity_check` przechodzi, retencja kopii działa, pliki `*.db-wal/-shm` w `.gitignore` |
-| BKP-02 | Przywróć bazę z kopii (`server/restore_backup.py`) | Baza odtworzona poprawnie, naprawiony docstring, brak uszkodzeń referencyjnych |
+| BKP-01 | Uruchom `server/backup_db.py --keep 3` na kopii bazy (przez `DB_PATH`) | Kopia przez `sqlite3.backup` zapisana w `<katalog bazy>/backups/<nazwa>.<timestamp>.bak`, `integrity_check: ok`, retencja kopii działa, pliki `*.db-wal/-shm` w `.gitignore` |
+| BKP-02 | Sprawdź `server/restore_backup.py --list` i `--restore` z `DB_PATH` ustawionym na bazę testową | `--list` wykrywa kopie z katalogu `<katalog bazy>/backups` (`<nazwa bazy>.*.bak`, respektuje `DB_PATH`/`BACKUP_DIR`); `--restore` odtwarza bazę z pełnej ścieżki lub nazwy pliku, tworzy kopię `.before-restore-*`, `integrity_check: ok`, brak uszkodzeń referencyjnych |
 | BKP-03 | Sprawdź konfigurację bazy | Tryb WAL, `busy_timeout=5000`, `synchronous=NORMAL`; mniej blokad przy równoległych zapisach |
 | MET-01 | Otwórz `GET /api/service-info` | Rzeczywiste `traffic_metrics`: żądania 2xx–5xx, średni/maksymalny czas odpowiedzi, pobrania APK/firmware, aktywne WebSockety; pełna ścieżka bazy ukryta |
 | MET-02 | Sprawdź limity WebSocket | Limit 200 połączeń; nadmiarowe zamykane kodem 1013; równoległy broadcast z czyszczeniem zerwanych połączeń |

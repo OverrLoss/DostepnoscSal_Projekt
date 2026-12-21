@@ -13,6 +13,7 @@ Wpisy w sekcji bieżącej wersji opisują zmiany wprowadzone bez podnoszenia num
 - UI: przyciski „Usuń salę”/„Edytuj dane” w szczegółach sali widoczne tylko dla administratora; etykiety statystyk zawijane zamiast ucinane, przyciski statusu bez łamania wyrazów, krótszy podtytuł nagłówka, etykiety mapy dopasowane do wielokąta sali, responsywny nagłówek tablicy TV (`TvDashboardHeader`).
 - Naprawy: autodeploy przycina białe znaki z `wc -c` (zgodność z macOS/BSD), harness testuje stub `wc` z wiodącymi spacjami; `server/restore_backup.py --list/--restore` korzysta z `DB_PATH`/`BACKUP_DIR` i katalogu `<baza>/backups`; alias `/api/v1/esp8266-firmware.bin` bez parametru `chip` zwraca firmware ESP8266.
 - Testy i dokumentacja: zaktualizowano wersje i opis testów w README, TEST_PLAN, DEVELOPER_GUIDE, API_REFERENCE i ROADMAP.
+- Plan testów: odświeżono `TEST_PLAN.md` do 1.3.39+44 — usunięto wiersz INF-10 wskazujący nieistniejący skrypt `sprawdz_wszystko.py`, zaktualizowano LIMIT-05/06, LOCK-04 i BKP-01/02, dodano scenariusze ADMIN-09/10 (`customNote`, `reset-defaults`), APP-06/07 (Google Play, iOS/PWA) i SRV-07 (CI) oraz notkę o aktualizacji numeru wersji przy wydaniu.
 
 ## 1.3.38 (2026-12-16)
 
