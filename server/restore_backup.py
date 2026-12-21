@@ -15,11 +15,16 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DB_PATH = os.environ.get("DB_PATH") or os.path.join(BASE_DIR, "rooms_backend.db")
 
 
+def backup_dir():
+    return os.environ.get("BACKUP_DIR") or os.path.join(os.path.dirname(os.path.abspath(DB_PATH)), "backups")
+
+
 def list_backups():
-    pattern = os.path.join(BASE_DIR, "rooms_backend.db.bak-*")
+    directory = backup_dir()
+    pattern = os.path.join(directory, f"{os.path.basename(DB_PATH)}.*.bak")
     files = sorted(glob.glob(pattern), key=os.path.getmtime, reverse=True)
     if not files:
-        print("Brak kopii zapasowych w", BASE_DIR)
+        print("Brak kopii zapasowych w", directory)
         return 0
     print("Dostępne kopie zapasowe:")
     for path in files:
@@ -31,7 +36,13 @@ def list_backups():
 
 def restore(path: str, assume_yes: bool = False):
     if not os.path.isabs(path):
-        path = os.path.join(BASE_DIR, path)
+        for base in (backup_dir(), BASE_DIR):
+            candidate = os.path.join(base, path)
+            if os.path.exists(candidate):
+                path = candidate
+                break
+        else:
+            path = os.path.join(backup_dir(), path)
     if not os.path.exists(path):
         print(f"Nie znaleziono kopii: {path}")
         return 1

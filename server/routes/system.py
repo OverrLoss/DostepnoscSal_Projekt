@@ -240,10 +240,7 @@ def get_cyd_version():
 def get_esp8266_version():
     return get_firmware_version("esp8266")
 
-@router.get("/api/v1/firmware/download", tags=["Firmware"])
-@router.get("/api/v1/cyd-firmware.bin", tags=["Firmware"])
-@router.get("/api/v1/esp8266-firmware.bin", tags=["Firmware"])
-def download_firmware(chip: str = "esp32"):
+def _firmware_download_response(chip: str):
     fw_path = _get_firmware_file(chip)
     filename = os.path.basename(fw_path)
     if os.path.exists(fw_path):
@@ -255,6 +252,18 @@ def download_firmware(chip: str = "esp32"):
             headers={"Cache-Control": "no-cache, no-store, must-revalidate"}
         )
     raise HTTPException(status_code=404, detail="Brak pliku oprogramowania firmware dla tego układu.")
+
+@router.get("/api/v1/firmware/download", tags=["Firmware"])
+def download_firmware(chip: str = "esp32"):
+    return _firmware_download_response(chip)
+
+@router.get("/api/v1/cyd-firmware.bin", tags=["Firmware"])
+def download_cyd_firmware(chip: str = "esp32"):
+    return _firmware_download_response(chip)
+
+@router.get("/api/v1/esp8266-firmware.bin", tags=["Firmware"])
+def download_esp8266_firmware(chip: str | None = None):
+    return _firmware_download_response(chip or "esp8266")
 
 # Static Web SPA serving (fallback for frontend build)
 @router.get("/{full_path:path}", include_in_schema=False)

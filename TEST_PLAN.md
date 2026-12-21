@@ -4,7 +4,7 @@ Dokument przeznaczony dla osoby wykonującej testy przed wydaniem nowej wersji. 
 
 ## 0. Przygotowanie stanowiska
 
-- [ ] Odnotuj wersję aplikacji z ekranu głównego i z `pubspec.yaml` (`1.3.36+41`), wersje firmware (CYD `1.3.9`, ESP8266 `1.3.11`) oraz numer tagu Git.
+- [ ] Odnotuj wersję aplikacji z ekranu głównego i z `pubspec.yaml` (`1.3.39+44`), wersje firmware (CYD `1.3.9`, ESP8266 `1.3.11`) oraz numer tagu Git.
 - [ ] Uruchom backend poleceniem `python server/sync_server.py` i potwierdź dostęp do `http://localhost:8081/docs` oraz `http://localhost:8081/`.
 - [ ] Przygotuj konta: `admin`, operator z przypisaną salą i dostęp do widoku gościa (przeglądarka bez tokenu).
 - [ ] Zrób kopię bazy przed testami mutującymi. Pełny zestaw testów uruchamia się przez `DB_PATH=/tmp/test.db python -m unittest discover -s server/tests -p "test_*.py"` na tymczasowej bazie; nie uruchamiaj testów mutujących na bazie produkcyjnej. Kompilacja sprawdza moduły z `.github/workflows/ci.yml` (server/core, server/db, server/routes, server/tests, build_and_deploy.py).
@@ -151,7 +151,7 @@ Wyniki wpisuj w tabelę na końcu pliku albo w osobny arkusz: identyfikator scen
 | DEV-03 | Wyślij heartbeat i status z urządzenia | `last_seen_at` aktualizuje się, zmiana statusu pojawia się na ekranach jako `room.updated` |
 | DEV-04 | Sprawdź `/api/v1/cyd-version` i `/api/v1/esp8266-version` | Wersje `1.3.9` i `1.3.11`, zgodne ze stałymi w plikach `.ino` |
 | DEV-05 | Pobierz firmware z `/api/v1/cyd-firmware.bin` i `/api/v1/esp8266-firmware.bin?chip=esp8266` | Pliki binarne pobierają się i odpowiadają właściwym układom |
-| DEV-06 | Sprawdź alias `/api/v1/esp8266-firmware.bin` bez parametru `chip` | **Znany rozjazd:** serwer zwraca binarkę CYD, bo domyślnie `chip=esp32`. Odnotuj |
+| DEV-06 | Sprawdź alias `/api/v1/esp8266-firmware.bin` bez parametru `chip` | Serwer zwraca binarkę ESP8266 (`esp8266_firmware.bin`), nie CYD |
 | DEV-07 | Uruchom OTA na obu urządzeniach | Aktualizacja kończy się i nie wchodzi w pętlę restartów; rozjazd wersji jest wykluczony |
 | DEV-08 | Wyślij `X-Firmware-Version` i `X-Chip-Type` w żądaniu stanu | Serwer zapisuje te wartości w rekordzie urządzenia |
 
@@ -161,14 +161,14 @@ Wyniki wpisuj w tabelę na końcu pliku albo w osobny arkusz: identyfikator scen
 
 | ID | Scenariusz | Oczekiwany wynik |
 |---|---|---|
-| REL-01 | Otwórz dialog diagnostyki z menu ekranu sal | Raport zawiera platformę, wersję `1.3.36+41`, ping `/api/v1/health`, liczbę sal i dane `/api/service-info` |
+| REL-01 | Otwórz dialog diagnostyki z menu ekranu sal | Raport zawiera platformę, wersję `1.3.39+44`, ping `/api/v1/health`, liczbę sal i dane `/api/service-info` |
 | REL-02 | Skopiuj raport diagnostyczny | Schowek zawiera poprawny JSON |
 | REL-03 | Porównaj wersje we wszystkich miejscach z `AGENTS.md` | `pubspec.yaml`, `app_update_service.dart`, `diagnostics_service.dart`, nagłówek `room_app_bar.dart`, fallback w `server/db/database.py`, `deploy_apk.py` i `app_version.json` są spójne; uruchom `python scripts/check_versions.py` |
 | REL-04 | Sprawdź tag i Release na GitHubie | Dla wersji istnieje annotowany tag `vX.Y.Z` i Release z APK, SPA i firmware |
 | REL-05 | Sprawdź zawartość repozytorium | Brak `.cloudflared/`, tokenów, `*.apk`, `*.bin`, `*.db` i `__pycache__/` w Git |
-| REL-06 | Zmień wersję w `pubspec.yaml` na `1.3.37+42`, uruchom aplikację i sprawdź czy dialog aktualizacji pokazuje nową wersję | Aplikacja wykrywa wersję `1.3.37+42` i proponuje aktualizację |
+| REL-06 | Zmień wersję w `pubspec.yaml` na wyższą (np. `1.3.40+45`), uruchom aplikację i sprawdź czy dialog aktualizacji pokazuje nową wersję | Aplikacja wykrywa wersję `1.3.40+45` i proponuje aktualizację |
 | REL-07 | Uruchom pełny zestaw testów mutujących na `server/rooms_backend.db` i porównaj wyniki z kopią testową | Testy przechodzą na bazie produkcyjnej i testowej z identycznymi wynikami |
-| REL-08 | Stwórz annotowany tag `v1.3.37` na commicie z nową wersją i wypchnij go (`git push origin --tags`) | Tag `v1.3.37` istnieje na GitHubie |
+| REL-08 | Stwórz annotowany tag `vX.Y.Z` na commicie z nową wersją i wypchnij go (`git push origin --tags`) | Tag `vX.Y.Z` istnieje na GitHubie (dla bieżącej wersji `v1.3.39`) |
 
 ### Przydział sal dla oprowadzających (API)
 
@@ -229,7 +229,7 @@ Kod to 6 znaków (cyfry `2-9` i litery `A-Z` bez `I`/`O`), stabilny do momentu r
 | SRV-01 | Uruchom `python -m py_compile` dla `server/core/*.py`, `server/db/*.py`, `server/routes/*.py`, `server/tests/*.py` i `build_and_deploy.py` | Brak błędów składni; serwer nadal eksportuje `app`, `get_db_direct`, `init_db` z `server/sync_server.py` |
 | SRV-02 | Uruchom `python scripts/check_versions.py` | Wszystkie wersje spójne (pubspec.yaml, app_version.json, database.py, app_update_service.dart, diagnostics_service.dart, room_app_bar.dart, deploy_apk.py, firmware .ino i endpointy serwera) |
 | SRV-03 | Uruchom `python scripts/check_file_lengths.py` | Brak błędów — nowe pliki ≤ 500 linii, pliki z BASELINE nie rosną ponad dopuszczony przyrost |
-| SRV-04 | Uruchom `python scripts/test_deploy_harness.sh` (na atrapach) | Pełne wdrożenie, pominięcie po markerze, brak APK, zły sha256 z rollbackiem — wszystkie ścieżki przechodzą |
+| SRV-04 | Uruchom `bash scripts/test_deploy_harness.sh` (na atrapach) | Pełne wdrożenie, pominięcie po markerze, brak APK, zły sha256 z rollbackiem - wszystkie ścieżki przechodzą |
 | SRV-05 | Uruchom `server/e2e_smoke.py` na tymczasowej bazie | Dokładnie te same testy co CI (`unittest discover`) kończą się sukcesem |
 | SRV-06 | Otwórz `/docs` i `/api/v1/openapi.json` | Swagger zawiera grupy Public, Auth, Rooms, Limits, Admin, Devices, System, Firmware |
 

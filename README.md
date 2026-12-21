@@ -4,7 +4,7 @@
 [![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](https://python.org)
 [![FastAPI](https://img.shields.io/badge/FastAPI-0.115%2B-009485?logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com)
 [![SQLite](https://img.shields.io/badge/SQLite-3-003B57?logo=sqlite&logoColor=white)](https://sqlite.org)
-[![Wersja](https://img.shields.io/badge/Wersja-1.3.35%20%2B40-brightgreen)](#wersjonowanie-i-powrót)
+[![Wersja](https://img.shields.io/badge/Wersja-1.3.39%20%2B44-brightgreen)](#wersjonowanie-i-powrót)
 
 System monitorowania i zarządzania dostępnością sal wykładowych, laboratoriów oraz stref specjalnych budynku Politechniki Rzeszowskiej. Łączy plan piętra w przeglądarce i aplikacji mobilnej, backend HTTP/WebSocket, bazę SQLite oraz kontrolery ESP32 CYD i ESP8266 przy salach.
 
@@ -172,7 +172,7 @@ Każda wydana wersja ma annotowany tag `vX.Y.Z` oraz GitHub Release z APK, paczk
 
 ```bash
 git tag -l
-git checkout v1.3.35
+git checkout v1.3.39
 ```
 
 Bieżąca wersja: **1.3.39 (build 44)**, firmware CYD **1.3.9**, ESP8266 **1.3.11**.

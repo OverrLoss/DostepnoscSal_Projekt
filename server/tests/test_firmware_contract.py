@@ -70,13 +70,30 @@ class TestFirmwareContract(unittest.TestCase):
             fw_path = fw.name
         try:
             before = metrics.snapshot()["firmware_downloads"]
-            with patch("server.routes.system._get_firmware_file", return_value=fw_path):
+            with patch("server.routes.system._get_firmware_file", return_value=fw_path) as get_file:
                 res = self.client.get("/api/v1/cyd-firmware.bin")
+            get_file.assert_called_once_with("esp32")
             self.assertEqual(res.status_code, 200, res.text)
             self.assertEqual(res.headers.get("content-type"), "application/octet-stream")
             self.assertEqual(res.content, b"\x01\x02\x03firmware")
             after = metrics.snapshot()["firmware_downloads"]
             self.assertEqual(after, before + 1)
+        finally:
+            os.unlink(fw_path)
+
+    def test_06_esp8266_alias_defaults_to_esp8266(self):
+        with tempfile.NamedTemporaryFile(prefix="fw8266_", suffix=".bin", delete=False) as fw:
+            fw.write(b"esp8266")
+            fw_path = fw.name
+        try:
+            with patch("server.routes.system._get_firmware_file", return_value=fw_path) as get_file:
+                res = self.client.get("/api/v1/esp8266-firmware.bin")
+                self.assertEqual(res.status_code, 200, res.text)
+                get_file.assert_called_once_with("esp8266")
+                get_file.reset_mock()
+                res = self.client.get("/api/v1/esp8266-firmware.bin", params={"chip": "esp32"})
+                self.assertEqual(res.status_code, 200, res.text)
+                get_file.assert_called_once_with("esp32")
         finally:
             os.unlink(fw_path)
 

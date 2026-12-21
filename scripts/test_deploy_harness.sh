@@ -46,6 +46,17 @@ cat > "$WORK/bin/systemctl" <<'STUB'
 exit 0
 STUB
 chmod +x "$WORK/bin/systemctl"
+# BSD/macOS wc zwraca wiodace spacje - symulujemy to na kazdej platformie.
+cat > "$WORK/bin/wc" <<'STUB'
+#!/bin/bash
+if [ "$1" = "-c" ] && [ "$#" -eq 1 ]; then
+  size=$(/usr/bin/wc -c)
+  printf '   %s\n' "$size"
+  exit 0
+fi
+exec /usr/bin/wc "$@"
+STUB
+chmod +x "$WORK/bin/wc"
 
 # --- fixtures -----------------------------------------------------------------
 mkdir -p "$WORK/src/DostepnoscSal_Projekt-9.9.9/server" "$WORK/src/DostepnoscSal_Projekt-9.9.9/build/web"
@@ -60,11 +71,15 @@ python3 -c 'import sys,zipfile; z=zipfile.ZipFile(sys.argv[1],"w"); z.write(sys.
 printf 'FW1' > "$WORK/fixtures/cyd_firmware.bin"
 printf 'FW2' > "$WORK/fixtures/esp8266_firmware.bin"
 
-APK_SIZE=$(wc -c < "$WORK/fixtures/app.apk")
+file_size() {
+  wc -c < "$1" | tr -d '[:space:]'
+}
+
+APK_SIZE=$(file_size "$WORK/fixtures/app.apk")
 APK_SHA=$(sha256sum "$WORK/fixtures/app.apk" | cut -d' ' -f1)
-WEB_SIZE=$(wc -c < "$WORK/fixtures/web.zip")
+WEB_SIZE=$(file_size "$WORK/fixtures/web.zip")
 WEB_SHA=$(sha256sum "$WORK/fixtures/web.zip" | cut -d' ' -f1)
-FW_SIZE=$(wc -c < "$WORK/fixtures/cyd_firmware.bin")
+FW_SIZE=$(file_size "$WORK/fixtures/cyd_firmware.bin")
 FW_SHA=$(sha256sum "$WORK/fixtures/cyd_firmware.bin" | cut -d' ' -f1)
 
 release_json() { # $1 = sha APK

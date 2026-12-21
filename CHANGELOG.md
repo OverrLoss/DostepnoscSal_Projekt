@@ -11,6 +11,8 @@ Wpisy w sekcji bieżącej wersji opisują zmiany wprowadzone bez podnoszenia num
 - Backend: obsługa `customNote` przy tworzeniu i edycji sali (`POST /api/v1/admin/rooms`, `PATCH /api/v1/admin/rooms/{id}`); dodano `POST /api/v1/admin/rooms/reset-defaults` (tylko administrator) przywracający domyślne metadane sal i zwalniający wszystkie sale; przycisk „Przywróć domyślne sale PRz” jest tylko dla administratora i korzysta z tego endpointu.
 - Naprawy: WebSocket `/api/v1/ws` — `websockets` w `requirements.txt` i instalacja w venv usługi przy autodeployu, klient obsługuje nieudany handshake bez nieobsłużonego wyjątku; usunięto logi SQLite `duplicate column name` przez sprawdzanie `PRAGMA table_info(rooms)`.
 - UI: przyciski „Usuń salę”/„Edytuj dane” w szczegółach sali widoczne tylko dla administratora; etykiety statystyk zawijane zamiast ucinane, przyciski statusu bez łamania wyrazów, krótszy podtytuł nagłówka, etykiety mapy dopasowane do wielokąta sali, responsywny nagłówek tablicy TV (`TvDashboardHeader`).
+- Naprawy: autodeploy przycina białe znaki z `wc -c` (zgodność z macOS/BSD), harness testuje stub `wc` z wiodącymi spacjami; `server/restore_backup.py --list/--restore` korzysta z `DB_PATH`/`BACKUP_DIR` i katalogu `<baza>/backups`; alias `/api/v1/esp8266-firmware.bin` bez parametru `chip` zwraca firmware ESP8266.
+- Testy i dokumentacja: dodano `scripts/sprawdz_wszystko.py` (walidacja wszystkich modułów, INF-10) oraz zaktualizowano wersje i opis testów w README, TEST_PLAN, DEVELOPER_GUIDE, API_REFERENCE i ROADMAP.
 
 ## 1.3.38 (2026-12-16)
 

@@ -11,6 +11,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 BACKUP_SCRIPT = ROOT / "server" / "backup_db.py"
+RESTORE_SCRIPT = ROOT / "server" / "restore_backup.py"
 
 
 class TestBackupContract(unittest.TestCase):
@@ -89,6 +90,48 @@ class TestBackupContract(unittest.TestCase):
         )
         self.assertEqual(result.returncode, 1)
         self.assertIn("BŁĄD", result.stderr)
+
+
+    def test_04_list_finds_backups_next_to_db(self):
+        env = os.environ.copy()
+        env["DB_PATH"] = self.db_path
+        env.pop("BACKUP_DIR", None)
+        result = subprocess.run(
+            [sys.executable, str(BACKUP_SCRIPT), "--keep", "2"],
+            cwd=str(ROOT),
+            env=env,
+            capture_output=True,
+            text=True,
+            check=False,
+            timeout=120,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        files = glob.glob(os.path.join(self.tmp, "backups", "test.db.*.bak"))
+        self.assertEqual(len(files), 1, result.stdout)
+
+        listed = subprocess.run(
+            [sys.executable, str(RESTORE_SCRIPT), "--list"],
+            cwd=str(ROOT),
+            env=env,
+            capture_output=True,
+            text=True,
+            check=False,
+            timeout=120,
+        )
+        self.assertEqual(listed.returncode, 0, listed.stderr)
+        self.assertIn(os.path.basename(files[0]), listed.stdout)
+
+        restored = subprocess.run(
+            [sys.executable, str(RESTORE_SCRIPT), "--restore", os.path.basename(files[0]), "--yes"],
+            cwd=str(ROOT),
+            env=env,
+            capture_output=True,
+            text=True,
+            check=False,
+            timeout=120,
+        )
+        self.assertEqual(restored.returncode, 0, restored.stderr)
+        self.assertIn("Odtworzono", restored.stdout)
 
 
 if __name__ == "__main__":

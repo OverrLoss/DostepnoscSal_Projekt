@@ -74,7 +74,7 @@ rollback() {
 download_asset() {
   url=$1; out=$2; size=$3; digest=$4; label=$5
   curl -fsSL --max-time 180 "$url" -o "$out" || { echo "ERROR: nie pobrano $label"; return 1; }
-  if [ -n "$size" ] && [ "$(wc -c < "$out")" != "$size" ]; then
+  if [ -n "$size" ] && [ "$(wc -c < "$out" | tr -d '[:space:]')" != "$size" ]; then
     echo "ERROR: zly rozmiar $label"; return 1
   fi
   case "$digest" in
