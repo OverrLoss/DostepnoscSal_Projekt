@@ -34,7 +34,7 @@ Błędy domenowe mają postać:
 {"error": {"code": "FORBIDDEN", "message": "...", "details": {}, "request_id": "..."}}
 ```
 
-Błędy prostych endpointów (APK, firmware) zwracają `{"detail": "..."}`. Każde żądanie dostaje `X-Request-ID`. Odpowiedzi wersji, APK i firmware mają `Cache-Control: no-cache, no-store, must-revalidate`. CORS jest otwarty dla wszystkich originów z credentials.
+Błędy prostych endpointów (APK, firmware) zwracają `{"detail": "..."}`. Każde żądanie dostaje `X-Request-ID`. Odpowiedzi wersji, APK i firmware mają `Cache-Control: no-cache, no-store, must-revalidate`. CORS dopuszcza tylko originy z `CORS_ORIGINS` (domyślnie domena produkcyjna i `localhost:8081`); credentials są wyłączone.
 
 ---
 

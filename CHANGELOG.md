@@ -15,6 +15,12 @@ Wpisy w sekcji bieżącej wersji opisują zmiany wprowadzone bez podnoszenia num
 - Testy i dokumentacja: zaktualizowano wersje i opis testów w README, TEST_PLAN, DEVELOPER_GUIDE, API_REFERENCE i ROADMAP.
 - Plan testów: odświeżono `TEST_PLAN.md` do 1.3.39+44 — usunięto wiersz INF-10 wskazujący nieistniejący skrypt `sprawdz_wszystko.py`, zaktualizowano LIMIT-05/06, LOCK-04 i BKP-01/02, dodano scenariusze ADMIN-09/10 (`customNote`, `reset-defaults`), APP-06/07 (Google Play, iOS/PWA) i SRV-07 (CI) oraz notkę o aktualizacji numeru wersji przy wydaniu.
 
+- Bezpieczeństwo: ArduinoOTA w CYD używa losowego, unikalnego dla urządzenia hasła zapisanego w NVS (`cyd_config/ota_pass`) i wypisywanego na porcie szeregowym zamiast `admin123`; zaktualizowano `esp32_cyd/README_CYD.md` i przebudowano `server/cyd_firmware.bin`.
+- Backend: migracja z przestarzałego `@app.on_event("startup")` na `lifespan` (z anulowaniem zadań w tle przy zamknięciu); CORS domyślnie dopuszcza tylko domenę produkcyjną i lokalne adresy (`CORS_ORIGINS`), bez credentials.
+- Refaktor: podzielono `server/routes/public_auth.py` na moduły `public_auth.py`, `public_devices.py` i `public_rooms.py`; rozdzielono `app_update_service.dart` na części `app_update_info.dart` i `app_update_dialogs.dart`; wydzielono `EspPairingBanner` i `WebAppInfoCard`; cztery pliki powyżej miękkiego limitu 400 linii zmniejszono poniżej progu i usunięto `esp_devices_dialog.dart` z baseline.
+- Desktop: poprawiono branding Linux/Windows/macOS (`dostepnosc_sal`, `io.github.overrloss.roomavailability`, `pl.prz.dostepnoscsal.RunnerTests`, tytuły okien i metadane plików „Dostępność Sal”).
+- Dokumentacja: README i API_REFERENCE opisują `CORS_ORIGINS` oraz nowe hasło ArduinoOTA CYD.
+
 ## 1.3.38 (2026-12-16)
 
 - Android/Google Play: dodano warianty produktu `play` i `direct`; wariant `play` usuwa z manifestu `REQUEST_INSTALL_PACKAGES`, bo Google Play nie dopuszcza samoaktualizacji APK, a wariant `direct` zachowuje ją dla instalacji z serwera.

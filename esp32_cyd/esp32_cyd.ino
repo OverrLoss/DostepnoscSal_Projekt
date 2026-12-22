@@ -205,6 +205,7 @@ void checkForFirmwareUpdate();
 void startOtaUpdate(const String& firmwareUrl);
 void drawOtaProgressScreen(int percent, const String& statusText);
 String formatDuration(int totalSecs);
+String loadOtaPassword();
 
 // ============================================================================
 // SETUP
@@ -271,7 +272,8 @@ void setup() {
 
     // Konfiguracja ArduinoOTA do aktualizacji bezprzewodowej
     ArduinoOTA.setHostname(("cyd-sala-" + roomNumber).c_str());
-    ArduinoOTA.setPassword("admin123");
+    // Haslo OTA jest losowe i unikalne dla urzadzenia (NVS: cyd_config/ota_pass).
+    ArduinoOTA.setPassword(loadOtaPassword().c_str());
     ArduinoOTA.begin();
 
     // Sprawdzenie i wykonanie automatycznej aktualizacji firmware (Auto-OTA)
@@ -1453,6 +1455,21 @@ void loadSettings() {
   devicePairCode = prefs.getString("pair_code", devicePairCode);
   isDisplayInverted = prefs.getBool("disp_inv", true); // Domyślnie włączona inwersja dla CYD!
   prefs.end();
+}
+
+String loadOtaPassword() {
+  prefs.begin("cyd_config", false);
+  String pass = prefs.getString("ota_pass", "");
+  if (pass.length() < 16) {
+    pass = "";
+    for (int i = 0; i < 16; i++) {
+      pass += String(esp_random() & 0xF, HEX);
+    }
+    prefs.putString("ota_pass", pass);
+  }
+  prefs.end();
+  Serial.println("[OTA] Haslo ArduinoOTA (NVS cyd_config/ota_pass): " + pass);
+  return pass;
 }
 
 void saveSettings() {

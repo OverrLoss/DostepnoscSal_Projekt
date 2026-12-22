@@ -11,6 +11,7 @@ import secrets
 import socket
 import sys
 import threading
+from contextlib import asynccontextmanager
 from datetime import UTC, datetime
 
 import uvicorn
@@ -27,6 +28,8 @@ try:
     from server.routes.devices_runtime import router as devices_runtime_router
     from server.routes.guide import router as guide_router
     from server.routes.public_auth import router as public_auth_router
+    from server.routes.public_devices import router as public_devices_router
+    from server.routes.public_rooms import router as public_rooms_router
     from server.routes.rooms import router as rooms_router
     from server.routes.settings import router as settings_router
     from server.routes.system import router as system_router
@@ -39,6 +42,8 @@ except ImportError:
     from routes.devices_runtime import router as devices_runtime_router
     from routes.guide import router as guide_router
     from routes.public_auth import router as public_auth_router
+    from routes.public_devices import router as public_devices_router
+    from routes.public_rooms import router as public_rooms_router
     from routes.rooms import router as rooms_router
     from routes.settings import router as settings_router
     from routes.system import router as system_router
@@ -47,21 +52,37 @@ PORT = int(os.environ.get("PORT", "8081"))
 SECRET_KEY = os.environ.get("SERVER_SECRET_KEY") or secrets.token_hex(32)
 SERVER_START_TIME = datetime.now(UTC)
 
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    init_db()
+    alert_task = asyncio.create_task(alert_monitor_loop())
+    clock_task = asyncio.create_task(clock_tick_loop())
+    try:
+        yield
+    finally:
+        alert_task.cancel()
+        clock_task.cancel()
+
+
 app = FastAPI(
     title="Dostępność Sal API",
     version="1.0.0",
     docs_url="/docs",
     redoc_url="/redoc",
     openapi_url="/api/v1/openapi.json",
+    lifespan=lifespan,
 )
 
 # Aplikacja i SPA są serwowane z tego samego originu, a logowanie używa nagłówka
-# Bearer (bez ciasteczek), więc wildcard CORS nie wymaga allow_credentials.
-# Dozwolone originy można zawęzić przez CORS_ORIGINS (lista po przecinku).
-cors_origins = [origin.strip() for origin in os.environ.get("CORS_ORIGINS", "*").split(",") if origin.strip()]
+# Bearer (bez ciasteczek), więc CORS nie wymaga allow_credentials.
+# Dozwolone originy ustawia CORS_ORIGINS (lista po przecinku); domyślnie tylko
+# domena produkcyjna i lokalny serwer deweloperski.
+DEFAULT_CORS_ORIGINS = "https://sale.pwojtaszek.5g.in,http://localhost:8081,http://127.0.0.1:8081"
+cors_origins = [origin.strip() for origin in os.environ.get("CORS_ORIGINS", DEFAULT_CORS_ORIGINS).split(",") if origin.strip()]
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=cors_origins or ["*"],
+    allow_origins=cors_origins,
     allow_credentials=False,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -87,14 +108,9 @@ app.add_exception_handler(DomainException, domain_exception_handler)
 app.middleware("http")(add_request_id)
 
 
-@app.on_event("startup")
-async def startup_event():
-    init_db()
-    asyncio.create_task(alert_monitor_loop())
-    asyncio.create_task(clock_tick_loop())
-
-
 app.include_router(public_auth_router)
+app.include_router(public_devices_router)
+app.include_router(public_rooms_router)
 app.include_router(rooms_router)
 app.include_router(guide_router)
 app.include_router(admin_router)

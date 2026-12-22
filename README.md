@@ -75,7 +75,7 @@ Dostępne adresy:
 ## Konfiguracja i bezpieczeństwo
 
 - Domena `sale.pwojtaszek.5g.in` jest obsługiwana przez tunel Cloudflare; konfiguracja tunelu nie jest częścią repozytorium.
-- Zmienne środowiskowe backendu: `PORT` (domyślnie `8081`), `SERVER_SECRET_KEY` (domyślnie losowy klucz przy każdym starcie) oraz `DB_PATH` (domyślnie `server/rooms_backend.db`).
+- Zmienne środowiskowe backendu: `PORT` (domyślnie `8081`), `SERVER_SECRET_KEY` (domyślnie losowy klucz przy każdym starcie), `CORS_ORIGINS` (lista originów po przecinku; domyślnie domena produkcyjna i `localhost:8081`) oraz `DB_PATH` (domyślnie `server/rooms_backend.db`).
 - Konfiguracja serwera jest względna względem katalogu projektu; skrypty używają `%~dp0`, `$PSScriptRoot` i `__file__`.
 - Pliki `*.apk`, `*.bin`, `*.db` oraz konfiguracja tunelu są wykluczone z Git — nie trafiają do repozytorium.
 - Hasła kont demo (`admin`, operatorzy) i tokeny urządzeń przed wdrożeniem produkcyjnym należy zmienić.

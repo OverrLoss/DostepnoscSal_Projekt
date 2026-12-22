@@ -32,7 +32,7 @@ Program dla modułu **ESP32-2432S028R** (Cheap Yellow Display / CYD) z 2.8-calow
 5. **Zdalna Automatyczna Aktualizacja (Auto-OTA over Wi-Fi)**:
    - **Automatyczny Update w Tle**: Za każdym razem po połączeniu z Wi-Fi oraz cyklicznie co 5 minut w tle urządzenie odpytuje endpoint `https://sale.pwojtaszek.5g.in/api/v1/cyd-version`.
    - **Samoczynne Pobranie i Wgranie**: Jeśli na serwerze pojawi się nowsza wersja firmware (np. po kompilacji nowego pliku `.bin`), CYD przełącza się w widok aktualizacji, wyświetla graficzny pasek postępu (0-100%), wgrywa nowy kod do pamięci Flash i samoczynnie się restartuje.
-   - **ArduinoOTA**: Dodatkowo urządzenie rozgłasza się w sieci lokalnej jako `cyd-sala-104` (hasło: `admin123`) dla bezpośredniego flashowania z Arduino IDE bez kabla USB.
+   - **ArduinoOTA**: Dodatkowo urządzenie rozgłasza się w sieci lokalnej jako `cyd-sala-104` dla bezpośredniego flashowania z Arduino IDE bez kabla USB. Hasło OTA jest losowe, unikalne dla urządzenia, zapisane w NVS (`cyd_config/ota_pass`) i wypisywane na porcie szeregowym przy starcie.
 
 ---
 

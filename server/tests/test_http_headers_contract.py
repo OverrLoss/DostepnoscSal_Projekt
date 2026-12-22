@@ -44,10 +44,12 @@ class TestHttpHeadersContract(unittest.TestCase):
         secure = self.client.get("/api/v1/health", headers={"X-Forwarded-Proto": "https"})
         self.assertIn("max-age=31536000", secure.headers.get("strict-transport-security", ""))
 
-    def test_03_cors_does_not_allow_credentials(self):
+    def test_03_cors_only_allows_configured_origins(self):
         res = self.client.get("/api/v1/health", headers={"Origin": "https://przyklad.example"})
-        self.assertEqual(res.headers.get("access-control-allow-origin"), "*")
-        self.assertNotIn("access-control-allow-credentials", res.headers)
+        self.assertIsNone(res.headers.get("access-control-allow-origin"))
+        allowed = self.client.get("/api/v1/health", headers={"Origin": "https://sale.pwojtaszek.5g.in"})
+        self.assertEqual(allowed.headers.get("access-control-allow-origin"), "https://sale.pwojtaszek.5g.in")
+        self.assertNotIn("access-control-allow-credentials", allowed.headers)
 
     def test_04_large_responses_are_compressed(self):
         res = self.client.get("/api/v1/public/rooms", headers={"Accept-Encoding": "gzip"})

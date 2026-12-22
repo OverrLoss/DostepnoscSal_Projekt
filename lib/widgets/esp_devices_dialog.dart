@@ -7,6 +7,7 @@ import '../theme/app_theme.dart';
 import 'esp_device_dialogs.dart';
 import 'esp_device_tile.dart';
 import 'esp_guide_card.dart';
+import 'esp_pairing_banner.dart';
 
 class EspDevicesDialog extends StatefulWidget {
   const EspDevicesDialog({super.key});
@@ -277,105 +278,17 @@ class _EspDevicesDialogState extends State<EspDevicesDialog> {
                       children: [
                         // Pairing Alert / Banner
                         if (_pairingDevices.isNotEmpty) ...[
-                          Container(
-                            padding: const EdgeInsets.all(12),
-                            decoration: BoxDecoration(
-                              gradient: LinearGradient(
-                                colors: [
-                                  Colors.orange.withValues(alpha: 0.25),
-                                  Colors.amber.withValues(alpha: 0.15),
-                                ],
-                              ),
-                              borderRadius: BorderRadius.circular(6),
-                              border: Border.all(color: AppColors.warning, width: 1.5),
-                            ),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                const Row(
-                                  children: [
-                                    Icon(Icons.sensors, color: AppColors.warning, size: 18),
-                                    SizedBox(width: 8),
-                                    Text(
-                                      'Wykryto urządzenie w trybie parowania!',
-                                      style: TextStyle(
-                                        color: AppColors.warning,
-                                        fontWeight: FontWeight.bold,
-                                        fontSize: 13,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                                const SizedBox(height: 6),
-                                const Text(
-                                  'Wciśnięto przyciski konfiguracji. Wybierz salę, aby przypisać kontroler:',
-                                  style: TextStyle(color: Colors.white70, fontSize: 11),
-                                ),
-                                const SizedBox(height: 10),
-                                ..._pairingDevices.map((dev) {
-                                  final devId = dev['deviceId'] as String? ?? dev['id'] as String? ?? 'ESP_???';
-                                  final currentSelection = _selectedRoomForDevice[devId] ?? (_allRooms.isNotEmpty ? _allRooms.first.number : '');
-
-                                  return Container(
-                                    margin: const EdgeInsets.only(bottom: 8),
-                                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                                    decoration: BoxDecoration(
-                                      color: const Color(0xFF000000),
-                                      borderRadius: BorderRadius.circular(4),
-                                    ),
-                                    child: Row(
-                                      children: [
-                                        Text(
-                                          devId,
-                                          style: const TextStyle(
-                                            color: Colors.white,
-                                            fontWeight: FontWeight.bold,
-                                            fontFamily: 'monospace',
-                                            fontSize: 12,
-                                          ),
-                                        ),
-                                        const Spacer(),
-                                        DropdownButton<String>(
-                                          value: currentSelection,
-                                          dropdownColor: const Color(0xFF141414),
-                                          style: const TextStyle(color: Colors.white, fontSize: 12),
-                                          underline: const SizedBox(),
-                                          items: _allRooms.map((r) {
-                                            return DropdownMenuItem<String>(
-                                              value: r.number,
-                                              child: Text('Sala ${r.number} (${r.name})'),
-                                            );
-                                          }).toList(),
-                                          onChanged: (val) {
-                                            if (val != null) {
-                                              setState(() {
-                                                _selectedRoomForDevice[devId] = val;
-                                              });
-                                            }
-                                          },
-                                        ),
-                                        const SizedBox(width: 8),
-                                        ElevatedButton.icon(
-                                          style: ElevatedButton.styleFrom(
-                                            backgroundColor: AppColors.warning,
-                                            foregroundColor: Colors.black,
-                                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                                            textStyle: const TextStyle(fontWeight: FontWeight.bold, fontSize: 11),
-                                          ),
-                                          icon: const Icon(Icons.link, size: 14),
-                                          label: const Text('Przypisz'),
-                                          onPressed: () => _assignDevice(devId, currentSelection),
-                                        ),
-                                      ],
-                                    ),
-                                  );
-                                }),
-                              ],
-                            ),
+                          EspPairingBanner(
+                            pairingDevices: _pairingDevices,
+                            allRooms: _allRooms,
+                            selectedRoomForDevice: _selectedRoomForDevice,
+                            onSelectRoom: (devId, value) {
+                              setState(() => _selectedRoomForDevice[devId] = value);
+                            },
+                            onAssign: _assignDevice,
                           ),
                           const SizedBox(height: 14),
                         ],
-
                         // Registered Devices List
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
